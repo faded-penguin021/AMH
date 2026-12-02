@@ -858,6 +858,35 @@ if [ "$rc" -eq 0 ] && grep -qF 'unknown argument --json=additional-contxt' <<<"$
 else
 	report no "an unknown session-start argument is announced and the banner still runs" "rc=$rc" "$out"
 fi
+# A branch with no commits yet, as in a repository freshly installed into: `git rev-parse
+# --abbrev-ref HEAD` prints `HEAD` and THEN fails there, so a `|| echo unknown` fallback put
+# both on the banner's branch line and the branch went unnamed (AMH ledger row DD129).
+d=$(mk ss_unborn_branch)
+git -C "$d" symbolic-ref HEAD refs/heads/session/unborn
+out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh </dev/null 2>/dev/null)
+if grep -qxF '· branch: session/unborn' <<<"$out" && ! grep -qxF 'unknown' <<<"$out"; then
+	report ok "session-start names a branch with no commits yet"
+else
+	report no "session-start names a branch with no commits yet" "$out"
+fi
+# The same on the default branch, which is where a fresh install sits: the warning must fire.
+d=$(mk ss_unborn_default)
+sed_in_place 's/^DEFAULT_BRANCH=.*/DEFAULT_BRANCH=trunk/' "$d/amh.conf"
+git -C "$d" symbolic-ref HEAD refs/heads/trunk
+out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh </dev/null 2>/dev/null)
+if grep -qF "You are on 'trunk'" <<<"$out" && ! grep -qxF 'unknown' <<<"$out"; then
+	report ok "session-start warns on a default branch with no commits yet"
+else
+	report no "session-start warns on a default branch with no commits yet" "$out"
+fi
+d=$(mk ss_detached_head)
+git -C "$d" checkout -q --detach
+out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh </dev/null 2>/dev/null)
+if grep -qF 'DETACHED HEAD' <<<"$out"; then
+	report ok "session-start still warns on a detached HEAD"
+else
+	report no "session-start still warns on a detached HEAD" "$out"
+fi
 
 # --- command-guard.sh: machine mode (`--machine`) -----------------------------
 # The user-level install: the guard copied OUTSIDE any repository, to the path the Claude machine

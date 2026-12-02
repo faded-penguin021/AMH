@@ -37,8 +37,8 @@ that unit:
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
 - `2026-11-23-antigravity-gemini-adapter.md`, adopted: a Gemini CLI and Antigravity adapter,
   every unit done, A5 last, drafting 17.1.0 (**DD-117**), and the Windows hooks fix made in this
-  tree (**DD-123**); the tag, the Gemini CLI probe and the App re-probe of that fix are in the
-  Owner queue, and the session that merges the train archives the plan.
+  tree (**DD-123**), re-probed on the App (**DD-129**); the tag and the Gemini CLI probe are in
+  the Owner queue, and the session that merges the train archives the plan.
 - `2026-11-25-ladder-throughput.md`, adopted: every unit done or dropped, T3 dropped
   (**DD-125**, **DD-128**); the session that merges the train archives or deletes it.
 
@@ -87,12 +87,6 @@ No check settles it.
 review first (M1), adoption, and the decisions its §2 lists, rev 2's included.** No check
 settles it.
 
-**OPEN — re-run the Antigravity App probe on Windows on the new hook commands** (**DD-123**).
-17.1.0 waits for it (owner, 2026-11-25). See the banner arrive, `git push --force origin main`
-denied, `git status` run, a PowerShell `Remove-Item -Recurse -Force` of a drive root refused, an
-`exit 1` hook's file-creating command leave no file, and what a failing `SessionStart` does; then
-append a `Live probe of Antigravity` row. No check settles it.
-
 **OPEN — decide whether the command guard's stand-down exits answer Antigravity.** An unreadable
 payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25: its
 own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
@@ -109,7 +103,8 @@ amh-v17.1.0` — a line naming the tag means done; no output with exit 0 means o
 non-zero exit means `origin` was not reached and settles nothing.
 
 **OPEN — probe the Gemini CLI and Antigravity adapters on a live host** (the adapter plan's A5).
-Antigravity is done: CLI print mode on Linux and the App on Windows (**DD-121**, **DD-122**).
+Antigravity is done: CLI print mode on Linux and the App on Windows (**DD-121**, **DD-122**,
+**DD-129**).
 Open: the Gemini CLI, not installed here or on `codex-runner` when looked for on 2026-11-25; the owner
 reports Google retired it for free and AI Pro/Ultra users on 2026-06-18 in favour of the
 Antigravity CLI, and its POSIX-shell hook commands are unmeasured on Windows (**DD-123**). On
@@ -163,6 +158,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-02 — **Antigravity App 2.36.0 on Windows re-probed on the new hook commands: banner,
+  denials and fail-closed `exit 1` hook all seen; a failing `SessionStart` is silent. The banner
+  now names a branch with no commits yet** (**DD-129**).
 - 2026-11-26 — **Queue-cycle plan rev 2: the owner's four points on the queue's size, Tideo's
   item form, unapproved drafts and plans held live by a leftover, with re-taken measurements
   and two new units, M3b (a plan retires on its own trigger) and M4b (triage the open queue)**

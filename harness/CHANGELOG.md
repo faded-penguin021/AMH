@@ -50,8 +50,11 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   no syntax of either shell, run by git from the work tree's top level through Git for Windows'
   own bash, never WSL's. Outside a work tree, or when git refuses the repository as unsafe, the
   hook exits non-zero with nothing on stdout, where the first draft exited 0 and allowed the
-  call; that blocked the call on the CLI on Linux, and is still to be confirmed on the App on
-  Windows.
+  call; that blocked the call on the CLI on Linux, and on App 2.36.0 on Windows an `exit 1`
+  hook kept its command from running.
+- **Fix: `session-start.sh` named no branch on a branch with no commits yet**, as in a repository
+  freshly installed into: the banner printed `HEAD` and `unknown` on two lines and gave neither
+  the detached-HEAD nor the default-branch warning. It now asks `git symbolic-ref` first.
 - **Fix: on Windows the command guard's `python3` reader misnamed the tool.** CPython there
   writes `\r\n` line ends, so a Claude `PowerShell` payload reached the bash reader, which passed
   `Remove-Item -Recurse -Force C:\`, the Gemini CLI's Windows routing never fired, and
@@ -96,13 +99,15 @@ changed against 17.0.0, and the manifest changes with them:
   its `python3` reader writes `\n` line ends on Windows too; its `--self-test` splits across
   `AMH_JOBS` workers, as above.
 - `redact-tool-output.sh` decides the host explicitly and answers the Gemini CLI's `AfterTool`.
-- `session-start.sh` gains `--json=additional-context` and `--json=inject-steps`.
+- `session-start.sh` gains `--json=additional-context` and `--json=inject-steps`, and names a
+  branch with no commits yet.
 - `test-ladder-guards.sh` gains fixtures for both new payloads through both readers, the
   Windows-only PowerShell routing of both, a `python3` whose stdout writes `\r\n`,
   Antigravity's `allow` on a recognised payload with no command,
   Claude's and Codex's answers unchanged, an unrecognised event or tool of either host answered
   with nothing, both JSON envelopes decoding to the bare banner byte for byte, and
-  `--json=inject-steps` draining a stdin past the pipe buffer, and nine for the split self-test:
+  `--json=inject-steps` draining a stdin past the pipe buffer, the banner on a branch and on the
+  default branch with no commits yet and on a detached HEAD, and nine for the split self-test:
   a worker that judges too few cases, a failing case in the last worker, serial and three-worker
   verdicts compared case by case, an unusable `AMH_JOBS`, `AMH_JOBS=1` running one serial pass,
   and a run failing, named, when no case is counted, when workers see different totals, when a

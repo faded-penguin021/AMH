@@ -314,7 +314,17 @@ esac
 install_prepush_hook
 
 # 2. Branch check. The first misplaced commit is the expensive one.
-branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+#
+# `symbolic-ref` names a branch with no commits yet, as in a repository freshly installed into,
+# where `rev-parse --abbrev-ref HEAD` prints `HEAD` and THEN fails, so a fallback after it put
+# two lines on the banner and named no branch. A detached HEAD is the one left to `rev-parse`.
+if branch=$(git symbolic-ref --short -q HEAD 2>/dev/null); then
+	:
+elif git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+	branch=HEAD
+else
+	branch=unknown
+fi
 if [ "$branch" = "HEAD" ]; then
 	say "· ⚠ DETACHED HEAD — commits here are easy to lose. Check out a $BRANCH_PREFIX/<codename> branch."
 elif [ "$branch" = "$DEFAULT_BRANCH" ]; then

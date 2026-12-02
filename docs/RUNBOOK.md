@@ -380,29 +380,32 @@ run, so this entry is its full honesty text, of which the adapter's host-rails r
 summary written before any probe: configured, and never observed firing (**DD-111**,
 **DD-112**). On CLI 1.5.15 in print mode on Linux both hooks have since fired and the rules been
 listed by description (**DD-121**); on App 2.35.1 on Windows the hooks ran and the commands then
-shipped did nothing (**DD-122**), and the commands that replaced them have not yet been run on
-the App (**DD-123**).
+shipped did nothing (**DD-122**), and on App 2.36.0 on Windows the commands that replaced them
+(**DD-123**) injected the banner and denied what they should (**DD-129**).
 
 - *Rails it has*, in `.agents/hooks.json`, which the CLI, the App and the IDE all read. A
   `PreToolUse` hook on `run_command` runs the command guard, which answers
   `{"decision":"deny","reason":…}` or `{"decision":"allow"}` on stdout and exits 0. A
-  `SessionStart` hook runs the bootstrap and injects its banner as a system message. The host
+  `SessionStart` hook runs the bootstrap and injects its banner as a system message; on App
+  2.36.0 on Windows one that exits 1 left the agent with no banner and no error, so a missing
+  banner is the only sign (**DD-129**). The host
   runs each `command` under `cmd /c` on Windows and `sh -c` elsewhere, in `.agents/`, so each is
   one string with no syntax of either shell: `git -c alias.amh-guard=!bash amh-guard
   scripts/command-guard.sh`. Git runs the alias's `bash` from the work tree's top level with the
   script as its argument, and on Windows that is Git for Windows' own bash, with its `grep` and
   `awk`, even with WSL's `bash.exe` ahead of Git on `PATH`; outside a work tree, under a
   `safe.directory` refusal or with no `git` on `PATH` the hook exits non-zero with nothing on
-  stdout, which blocked the call in Linux CLI print mode (**DD-121**) and on the App is still to
-  be confirmed, as this entry's *Unverified* line says. Measured on Windows by spawning `cmd.exe` both ways a runtime
+  stdout, which blocked the call in Linux CLI print mode (**DD-121**) and, as an `exit 1` hook
+  showed, on App 2.36.0 on Windows (**DD-129**). Measured on Windows by spawning `cmd.exe` both ways a runtime
   quotes a command line, which CI's Windows leg repeats (`scripts/tests/windows-hook-spawn.py`),
-  and not yet on the App (**DD-123**); `adapter-set.sh` refuses any other character in these
+  and on App 2.36.0, where both hooks fired (**DD-123**, **DD-129**); `adapter-set.sh` refuses any other character in these
   commands. On Linux the commands then shipped ran in `.agents/` (**DD-121**), as the vendor's
   hooks page says of every OS. On Linux CLI print mode a `PreToolUse` hook that
   exits non-zero, times out or answers with anything but JSON blocks the call, so a broken guard
   fails closed (**DD-121**); on App 2.35.1 on Windows an `exit 1` hook returned the host's hook
   error in place of the command's output, and one that exits 0 with no answer let the call run
-  (**DD-122**). On App 2.35.1 on Windows the commands then shipped, POSIX shell, ended in
+  (**DD-122**); on App 2.36.0 an `exit 1` hook kept a file-creating command from running, its file
+  absent afterwards (**DD-129**). On App 2.35.1 on Windows the commands then shipped, POSIX shell, ended in
   `cmd.exe` at their own `|| exit 0` with no answer, so the guard allowed every command and no
   banner arrived (**DD-122**); the guard's own stand-down exits, such as a payload it cannot
   read, still answer nothing, which this host takes as allow (Owner queue). The `pre-push` rail binds as it
@@ -433,12 +436,12 @@ the App (**DD-123**).
   silently discarded), and the read-only reviewer `.agents/agents/amh-rule-reviewer.md`, with no
   shell or write tool and `commandExecutionPolicy: "off"`, which starts with none of the parent's
   history. They help a session find the binding documents and enforce nothing.
-- *Unverified* (**DD-112**, less what **DD-121** and **DD-122** settled): whether the
+- *Unverified* (**DD-112**, less what **DD-121**, **DD-122** and **DD-129** settled): whether the
   interactive CLI and the IDE behave as print mode did, and the CLI and the IDE on Windows at
-  all, their hook and `run_command` shells included; on Windows, whether an `exit 1` hook keeps
-  the command from running, as a side effect would show, and what a timeout or a non-JSON answer
-  does; on Linux, what a `PreToolUse` exit 0 with no answer does; what a failing `SessionStart`
-  hook does anywhere; the hooks' working directory on Windows; any trust gate on workspace hooks
+  all, their hook and `run_command` shells included; on Windows, what a timeout or a non-JSON
+  answer does; on Linux, what a `PreToolUse` exit 0 with no answer does; what a `SessionStart`
+  hook that times out or answers with anything but JSON does anywhere, and what one that exits
+  non-zero does anywhere but the App on Windows; the hooks' working directory on Windows; any trust gate on workspace hooks
   outside print mode; any other flag or mode that skips them or the rules; whether the App keeps
   a project's settings in `~/.gemini/config/projects/`, the likeliest place (**DD-122**); and
   whether the terminal sandbox is on in a given session and enforces what its page describes.
