@@ -29,6 +29,17 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   none becomes a queue item by default.
 - **A measuring unit states beforehand what result triggers its fix,** approved with the plan.
   A trigger that does not fire still owes the planned fix's review pass.
+- **A plan retires on its own trigger, never on the forge's.** `docs/PROTOCOLS.md` →
+  **Session discipline** 5 now says a plan is finished once every unit is done, parked or
+  declined. A unit the owner has not decided keeps it live, and so does one stopped at a blocker
+  or a fork, which waits on the owner; only the owner parks or declines an approved unit. The
+  commit that settles the last unit archives or deletes the plan and drops its state-file line,
+  with no merge, tag or release gating that. A parked unit leaves as a ledger row naming its
+  reopening condition, a declined one keeps the record of its decline, and a reopened unit
+  starts a new plan. Where an automated runner reads its done markers in the plan, the plan
+  waits one commit: the last unit's commit marks it finished on its state-file line, and the
+  next session that commits on that branch retires it in a checkpoint of its own. P2 and P16
+  state the same.
 - **Item 7 says what a non-fork finding is:** not queued. Outside any plan it goes to a ledger
   row with its reopening condition unless the default class fixes it, and reaches the queue only when it asks the owner for
   something. P8, P9 and P16 state the same.
@@ -65,8 +76,16 @@ Only then give each live plan's line in `docs/STATE.md` the count of findings on
 you adopted before this keeps its approved units as they are. The trigger rule binds plans
 adopted from now on.
 
+Hand-apply the plan retirement trigger the same way: copy the paragraph that opens
+**A plan retires on its own trigger** in **Session discipline** 5 of the seed's
+`docs/PROTOCOLS.md`. Then reword any plan of yours whose status names a merge, a tag or a
+release as the moment it is archived, and retire any plan whose units are all done, parked or
+declined.
+
 Nothing enforces any of this. The triage, the fix class, the count and the closing triage are
 prose-only: no guard reads where a finding went, and nothing compares a count with its list.
+Nor does anything judge whether a plan's units are all settled, so a missed retirement is seen
+by no check.
 
 The suite fixes were drafted earlier in this train as PATCH 17.1.1, which was never tagged. The
 finding triage made the release MAJOR: queueing a non-fork finding was correct under 17.1.0 and

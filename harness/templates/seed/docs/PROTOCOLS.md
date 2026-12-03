@@ -30,8 +30,9 @@ The task-specific half — the module map, the change-type playbooks, CI triage 
 4. **You are the last reviewer.** The review protocols below are mandatory. There is no
    stronger pass behind you.
 5. **Multi-unit work** persists an owner-approved plan file plus a STATE checklist; segments
-   run sequentially and each ends shippable. At the end, move a completed plan worth retaining
-   whole to `docs/history/` if this repository has the archive tier; otherwise delete it. Its
+   run sequentially and each ends shippable. When a plan retires (below), move it whole to
+   `docs/history/` if it is worth retaining and this repository has the archive tier; otherwise
+   delete it. Its
    durable outcomes live in changelog lines and ledger rows either way. Code cites ledger rows,
    never plans: an archived plan is a historical record, not permanent memory. **And no ledger
    row may cite a plan's PATH** — not in backticks, not as a link, not as a bare filename. A plan
@@ -44,6 +45,30 @@ The task-specific half — the module map, the change-type playbooks, CI triage 
    tree where its row is authored, and a target that moves or disappears afterwards is historical
    path drift, reported as unknown rather than guessed at when the history that would settle it
    is missing from the checkout.
+
+   **A plan retires on its own trigger, never on the forge's.** It is finished once every unit
+   it holds is done, parked or declined. A unit on the default branch or in a release tag counts
+   as done. Parked means set aside with a condition a session could observe that reopens it, and
+   a unit the owner deferred on a stated condition counts; declined is the owner's. A unit
+   stopped at a blocker or a fork (items 6 and 7), or parked unreviewed under the **Rule-review
+   protocol**, waits on the owner and is not parked: it keeps the plan live, and so does a unit
+   nobody has decided, an open draft's above all. Only the owner moves an approved unit to parked
+   or declined, so no session retires a plan early. A finding's proposed unit the owner has not
+   approved is a finding, which the closing triage below parks. The commit that settles the last
+   unit retires the plan, after that triage: each parked unit becomes one ledger row naming its
+   reopening condition, a declined unit keeps the record of its decline — a ledger row and, where
+   one is due, a Decided non-items line, which owes its own pass — and the plan, with any file
+   beside it that serves only that plan, is archived or deleted and its line dropped from
+   `docs/STATE.md`. No merge, tag or release gates that, and the retirement travels with the
+   branch like any other change. **Leftovers do not pin a plan:** a reopened unit starts a new
+   plan. **A plan an automated runner drives waits one commit,** where the runner reads each
+   unit's done marker in the file: the last unit's commit makes the triage and the rows above
+   and marks the plan finished on its `docs/STATE.md` line, and the next session that commits on
+   a branch whose state file carries that mark moves the file and drops the line first, as a
+   checkpoint of its own (item 3). A session the owner confined to other work leaves the mark for
+   the next. Prose-only: whether every unit is settled is a judgement no check makes, and a
+   tripwire that only looks for a plan's name in `docs/STATE.md` cannot see a retirement that was
+   missed.
 
    **A plan keeps its own findings; the Owner queue does not.** What a plan's unit finds outside
    its scope is triaged in this order, and the first test it meets decides it:

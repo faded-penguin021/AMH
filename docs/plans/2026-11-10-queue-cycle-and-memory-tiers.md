@@ -2,14 +2,17 @@
 
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
-> is done (DD-139), and M3, the finding triage (DD-140, DD-141).** Rev 1 was committed
+> is done (DD-139), M3, the finding triage (DD-140, DD-141), and M3b, the retirement trigger
+> (DD-142).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** Every unit is
 > run by the plan runner on `session/windows-suite-fix` while the owner is away, and Gemini 4
 > Carbon decides each fork, never the owner (§2, items 12 and 13; DD-137). **Do not archive or
-> delete this file in any unit**: the runner reads each unit's done marker here.
+> delete this file in any unit**: the runner reads each unit's done marker here. The last unit's
+> commit marks it finished on its `docs/STATE.md` line, and the next session that commits on this
+> branch retires it (`docs/PROTOCOLS.md` → **Session discipline** 5).
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -450,7 +453,7 @@ ordinary vocabulary there).
   P16 now state them. Every live plan's line got its findings count. The ladder was re-run on the
   corrected tree.
 
-### M3b — a plan retires on its own trigger
+### M3b — a plan retires on its own trigger: done 2026-12-03
 
 - **Why:** the owner's point 8 (§1); §3.2; §4's second added driver. Rule (d) answered point 7
   and the first driver, and is declined (**DD-131**).
@@ -497,6 +500,19 @@ ordinary vocabulary there).
 - **Acceptance:** the full ladder green, dist-drift included; no live plan's status line names
   the merge as its archive trigger (`grep -n '^> .*merges the train' docs/plans/*.md` prints
   nothing; this plan quotes the phrase outside its status line). (d) is declined (**DD-131**), so the unit adds no rule about drafts.
+- **What ran (2026-12-03, DD-142):** Carbon chose (a), (b) and (c), with (e) kept as it stands;
+  "the next session" is any session on the checkout, and it retires a runner-finished plan in a
+  commit of its own before its own work; a unit the owner has not decided keeps a plan live; the
+  change rides MAJOR 18.0.0 as one more bullet and Upgrading step; P16 changes beside P2; and
+  the build-output plan's status says B1 alone does not finish it. Written into **Session
+  discipline** 5, the seed's copy, and P2 and P16. Rule review: Gemini 4 Neon at `-e high`,
+  one pass, on the full ladder green: revise, with 4 high, 3 medium and 5 low findings. All were
+  applied but one: a stopped unit waits on the owner and keeps the plan live, a conditional
+  deferral is a park, the retirement is made by the next session that commits on the branch as a
+  checkpoint of its own, the last unit writes the leftover rows, this plan's status names its
+  retirement, and the scaffolds' tripwire description now matches the code. Not applied: a
+  retirement that leaves the state file over its trigger meets the compression rules like any
+  edit. The ladder was re-run on the corrected tree.
 
 ### M4 — size the protected sections without an uncounted one
 

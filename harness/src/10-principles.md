@@ -141,8 +141,19 @@ becomes a changelog line pointing at that row. Narrative whose durable content h
 been extracted is cache, not data, and cold storage is not where cache goes to be safe. The
 archive is for documents retired **whole** — a completed plan, a frozen prior-era design doc,
 a reference superseded outright — never the residue of a compression pass. A plan stops being
-live when all of its work is complete; if it remains useful as a record, move the whole file
-from `docs/plans/` to `docs/history/` rather than deleting it. Its durable outcomes still
+live when every unit it holds is done, parked or declined, and it retires on that trigger, not
+on the forge's: the commit that settles its last unit archives or deletes it, and no merge, tag
+or release gates the move, which would otherwise hold a finished plan in the tier every session
+reads until a step no session takes. A unit the owner has not yet decided keeps it live, and so
+does one stopped at a blocker or a fork, which waits on the owner; a unit deferred on a stated
+condition is parked, and only the owner parks or declines an approved unit. Leftovers do not
+pin a plan: each parked unit leaves as a ledger row naming the condition that reopens it, a
+declined one as a non-item, and a reopened unit starts a new plan. The one wait allowed is on a
+file, not the forge — where an automated runner reads its done markers in the plan, the plan is
+retired in a commit of its own after the runner's last unit, by the next session that commits
+on that branch. If a
+retired plan remains useful as a record, move the whole file from `docs/plans/` to
+`docs/history/` rather than deleting it. Its durable outcomes still
 belong in ledger rows and changelog lines: archiving preserves the plan, but does not promote
 it to permanent memory or make it a valid implementation citation.
 
@@ -606,9 +617,10 @@ runbook must always describe how changes are *actually* made now.
 **P16. Multi-session features use provisional persisted plans.** An owner-approved plan file
 plus a checklist mirrored in the state file; segments run sequentially, each ending shippable
 (P5). Treat the plan as provisional — the owner may pivot mid-feature, and per-segment
-checkpoints are what make removal of an entire segment cheap. At the final segment, move a
-completed plan worth retaining whole into the archive if that tier exists; otherwise delete
-it. Either way its durable outcomes must live in changelog lines and ledger rows (P11 — code
+checkpoints are what make removal of an entire segment cheap. When every unit is done, parked
+or declined, the commit that settles the last one moves a plan worth retaining whole into the
+archive if that tier exists, and otherwise deletes it; a plan an automated runner drives goes
+one commit later, and a parked or declined unit leaves as a ledger row (P2). Either way its durable outcomes must live in changelog lines and ledger rows (P11 — code
 never cites a plan, because even an archived plan is historical context while the ledger is
 permanent memory).
 

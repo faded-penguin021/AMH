@@ -32,7 +32,7 @@ that unit, given for it or in advance when the plan was adopted:
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved, no findings listed in either; G1, one review of both, comes first (Owner queue).
 - `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 3 findings listed, all parked (its §7): M1,
-  its review, M2, its measurement, and M3, the finding triage, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  its review, M2, its measurement, M3, the finding triage, and M3b, the retirement trigger, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -119,6 +119,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Queue-cycle plan M3b: a plan retires on its own trigger — the commit that
+  settles its last unit archives it, no merge gating, a parked or declined unit leaving as a
+  ledger row, a runner-driven plan one commit later — in Session discipline 5, the seed, P2 and
+  P16, riding 18.0.0; the build-output plan's archive trigger reworded** (**DD-142**).
 - 2026-12-03 — **Queue-cycle plan M3: a non-fork finding gets a default other than the Owner
   queue — the plan's findings list, a fix class chosen at adoption, triggers stated beforehand,
   and triage at a plan's close — in Session discipline 5 and 7, the seed and P8, P9 and P16;
