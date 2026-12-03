@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 17.1.0** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 17.1.1** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -85,13 +85,9 @@ payload or an early exit answers nothing, which that host takes as allow (owner,
 own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
 output means open.
 
-**OPEN — the shipped suite fails on Git Bash on Windows; the twelve failures seen come from two
-defects of its own harness:** its no-Python shim copies tools that then exit 127, and its
-JSON-banner decode compares Python's `\r\n` with `\n` (**DD-133**). A fix to the suite is owed,
-fixture-first; the guard's own no-Python fallback on Windows, and the suite past its 114th case
-there, are still unmeasured. Check: on a Windows host,
-`bash scripts/test-ladder-guards.sh 2>&1 | grep -E 'FAIL.*(without Python|by both readers|--json=)'`
-— any line means open.
+**OPEN — tag `amh-v17.1.1` once the train carrying the 17.1.1 suite fix merges** (Cut a
+harness release: tagging is the owner's step). Check: `git ls-remote --tags origin amh-v17.1.1`
+— no output means open.
 
 
 
@@ -123,6 +119,12 @@ from.
 
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
+
+- 2026-12-03 — **The shipped suite's Windows harness defects fixed, drafted as PATCH 17.1.1:
+  wrapper-script shims, strict native symlinks, a byte-exact `--json` decode and
+  `core.longpaths` for two long-path cases; a native run of the final suite on Git Bash gave 300
+  passed, 0 failed, so the Windows queue item closed. The unit's second rule-review pass breached
+  "ONE pass per unit"** (**DD-134**, **DD-135**, **DD-136**).
 
 - 2026-12-03 — **The Windows suite failures investigated: both causes seen are in the suite's own
   harness, the guard's no-Python path there still unmeasured; the queue item restated with them,

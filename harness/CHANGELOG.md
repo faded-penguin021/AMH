@@ -11,6 +11,34 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
+## 17.1.1 — 2026-12-03
+
+- **The shipped fixture suite no longer fails on Git Bash on Windows from its own test
+  harness.** `test-ladder-guards.sh` built its PATH shims and its symlink fixtures with `ln -s`.
+  Unless native symlinks are enabled, Git Bash turns that into a copy, and it fails outright on
+  a missing target. A copied MSYS tool outside `/usr/bin` cannot load its runtime library, so
+  every case that hid Python exited 127 before its subject ran, and the case that hides the
+  hashing tools was built the same way. The shims are now small wrapper scripts, each running
+  the real tool by its absolute path. A new case checks that every tool in the no-Python shim
+  runs and that no Python is found under it. The three cases that need a real symlink ask Git
+  Bash for a native one, which fails rather than copies where the host cannot make it. A host
+  that makes no symlinks skips the symlink half of each case by name and still runs the rest.
+  On such a host a plain `ln -s /tmp` had begun copying the whole temporary directory.
+- **The two `session-start --json` cases compare bytes on every host.** Their Python decoder
+  read and wrote text, which on Windows means `\r\n` line endings and the locale's code page.
+  It now reads and writes UTF-8 bytes, and the comparison is unchanged.
+- **Two cases that build very long paths set `core.longpaths` in their fixture repository.**
+  Under a Windows temporary directory their paths pass 260 characters, which Git for Windows
+  refuses without it. Git elsewhere ignores the setting.
+- No guard, rail or bootstrap changed.
+
+### Upgrading
+
+Copy the 17.1.1 `test-ladder-guards.sh` and manifest through the normal upgrade procedure.
+Nothing else is required.
+
+This release is PATCH: it fixes the suite and changes nothing an adopter does.
+
 ## 17.1.0 — 2026-11-24
 
 - **Two more hosts get adapters: the Gemini CLI and Antigravity.** Both were written from each

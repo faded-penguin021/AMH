@@ -542,14 +542,61 @@ out=$(cd "$d" && printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Power
 rc=$?
 if [ "$rc" -eq 0 ]; then report ok "an allowed PowerShell payload passes"; else report no "an allowed PowerShell payload passes" "rc=$rc" "$out"; fi
 
+# shim_bin <dir> <tool>...: one wrapper per tool found, each exec'ing the real tool by its
+# absolute path, for a PATH that holds those tools and nothing else. Not a symlink: Git Bash
+# without native symlinks makes `ln -s` a COPY, and a copy away from /usr/bin cannot load the
+# MSYS runtime, so every case built on one exited 127 before its subject ran (AMH ledger row
+# DD133). A tool not found is left out, as the shim that lists it decides.
+shim_bin() {
+	local dir=$1 tool tool_path bash_path
+	shift
+	bash_path=$(type -P bash)
+	mkdir -p "$dir"
+	for tool in "$@"; do
+		tool_path=$(type -P "$tool") || continue
+		[ -n "$tool_path" ] || continue
+		printf '#!%s\nexec %q "$@"\n' "$bash_path" "$tool_path" >"$dir/$tool"
+		chmod +x "$dir/$tool"
+	done
+}
+no_python_bin() { shim_bin "$1" bash cat dirname git grep head sed; }
+# real_symlink <target> <link>: a real symlink, or a failure. Git Bash without native symlinks
+# fails `ln -s` on a missing target and COPIES an existing one, a directory whole: asked for
+# /tmp, it copied gigabytes of the temporary directory (AMH ledger row DD134). Native links
+# asked for strictly fail instead of copying where the host cannot make them; elsewhere `MSYS`
+# means nothing.
+real_symlink() { MSYS=winsymlinks:nativestrict ln -s -- "$1" "$2" 2>/dev/null && [ -L "$2" ]; }
+# Whether this host makes symlinks at all is probed once, so that a case whose own link fails
+# on a host that makes them FAILS, and only a host that makes none skips by name.
+CAN_SYMLINK=0
+real_symlink "$WORK/symlink-probe-target" "$WORK/symlink-probe" && CAN_SYMLINK=1
+rm -f -- "$WORK/symlink-probe"
+need_symlink() { # need_symlink <case> <target> <link>: 0 with the link made; otherwise reported
+	if [ "$CAN_SYMLINK" -eq 0 ]; then
+		report skip "$1 (this host cannot make a symlink)"
+	elif real_symlink "$2" "$3"; then
+		return 0
+	else
+		report no "$1" "could not make the symlink $3 -> $2, on a host that makes them"
+	fi
+	return 1
+}
+
 # The distributed baseline does not require Python. Hide it from command lookup and prove
 # the conservative coreutils fallback still enforces a straightforward Codex Bash payload.
 fallback_path="$d/no-python-bin"
-mkdir -p "$fallback_path"
-for tool in bash cat dirname git grep head sed; do
-	tool_path=$(command -v "$tool")
-	ln -s "$tool_path" "$fallback_path/$tool"
-done
+no_python_bin "$fallback_path"
+# Every case "without Python" stands on the shim, so the shim is asserted first: each tool it
+# carries runs under it and no Python is found. A shim whose tools cannot run fails here by
+# name, not as a bare 127 from each case below. It carries only these seven, so the guard's
+# fallback meets no `sort`, `tr` or `uname` here, on any host.
+shim_out=$(env PATH="$fallback_path" bash -c 'command -v python3 python; printf "a\n" | grep a | sed -n p | head -n 1 | cat; dirname /x/y; git --version >/dev/null && echo git' 2>&1)
+rc=$?
+if [ "$rc" -eq 0 ] && [ "$shim_out" = $'a\n/x\ngit' ]; then
+	report ok "the no-Python shim runs each tool it carries and hides Python"
+else
+	report no "the no-Python shim runs each tool it carries and hides Python" "rc=$rc" "$shim_out"
+fi
 out=$(cd "$d" && printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat .env"}}' |
 	env PATH="$fallback_path" scripts/command-guard.sh 2>&1)
 rc=$?
@@ -820,13 +867,16 @@ else for shape in additional-context inject-steps; do
 	# keeps an open pipe on stdin, as Antigravity's run_command does, hung here until it timed
 	# out. The piped-payload case below poses the drain on purpose.
 	out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh --json="$shape" </dev/null 2>/dev/null)
+	# Bytes in and bytes out, UTF-8 both ways: Windows text-mode streams turn "\n" into "\r\n"
+	# and use the locale's code page, so a text-mode decode never equals the bash banner there
+	# (AMH ledger rows DD133, DD134). The comparison below stays byte for byte.
 	decoded=$(printf '%s' "$out" | python3 -I -c 'import json,sys
-d = json.load(sys.stdin)
+d = json.loads(sys.stdin.buffer.read().decode("utf-8"))
 if sys.argv[1] == "additional-context":
     t = d["hookSpecificOutput"]["additionalContext"]
 else:
     t = d["injectSteps"][0]["systemMessage"]["systemMessage"]
-sys.stdout.write(t)' "$shape" 2>&1)
+sys.stdout.buffer.write(t.encode("utf-8"))' "$shape" 2>&1)
 	if [ -n "$plain" ] && [ "$decoded" = "$plain" ] && [ "$(printf '%s\n' "$out" | wc -l)" -eq 1 ]; then
 		report ok "session-start --json=$shape carries the whole banner as one JSON string"
 	else
@@ -1004,11 +1054,7 @@ fi
 # most bytes are left over.
 d=$(mk codex_hook_payload_large)
 fallback_path="$d/no-python-bin"
-mkdir -p "$fallback_path"
-for tool in bash cat dirname git grep head sed; do
-	tool_path=$(command -v "$tool")
-	ln -s "$tool_path" "$fallback_path/$tool"
-done
+no_python_bin "$fallback_path"
 big_pad=$(awk 'BEGIN { for (i = 0; i < 4000; i++) printf "  \"pad%d\": \"%s\",\n", i, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }')
 big_payload='{
   "tool_name": "Bash",
@@ -2198,10 +2244,14 @@ expect_pass_saying "an empty scripts/guards says so too" "$d" \
 # `[ -f ]` alone dropped these silently and the count line then claimed the directory
 # held no *.sh at all, which is not silence but an affirmative false.
 d=$(mk guard_unrunnable)
-ln -s ../../nowhere "$d/scripts/guards/dangling.sh"
 mkdir -p "$d/scripts/guards/adirectory.sh"
-expect_pass_saying "an entry that is not a runnable file is named, not dropped" "$d" \
-	"   skip  dangling.sh is not a regular file — NOT run"
+if need_symlink "an entry that is not a runnable file is named, not dropped" ../../nowhere "$d/scripts/guards/dangling.sh"; then
+	expect_pass_saying "an entry that is not a runnable file is named, not dropped" "$d" \
+		"   skip  dangling.sh is not a regular file — NOT run"
+fi
+# The directory needs no symlink, so it is named on every host.
+expect_pass_saying "a directory matched as *.sh is named, not dropped" "$d" \
+	"   skip  adirectory.sh is not a regular file — NOT run"
 expect_pass_saying "...and the count says nothing ran rather than nothing matched" "$d" \
 	"   skip  nothing in scripts/guards was runnable — 0 repo-local guard(s) ran"
 
@@ -2506,7 +2556,20 @@ fi
 # directories must exist first: a marker that cannot be written prints the same sentence.
 d=$(mk cg_advisory_marker_not_a_file)
 mkdir -p "$d/state.dotenv" "$d/state.keymaterial"
-ln -s "$d/no-such-target" "$d/state.dangling"
+if ! need_symlink "a directory or dangling symlink at the .env or key-material marker's path fires the advisory as unusable state" "$d/no-such-target" "$d/state.dangling"; then
+	# The two directories need no symlink, so a host that makes none still judges them.
+	out=$(cd "$d" && DOTENV_ADVISORY_STATE="$d/state.dotenv" scripts/command-guard.sh --command 'cat .env.example' 2>&1)
+	rc=$?
+	out2=$(cd "$d" && KEYMATERIAL_ADVISORY_STATE="$d/state.keymaterial" scripts/command-guard.sh --command 'cat cert.pem' 2>&1)
+	rc2=$?
+	if [ -d "$d/state.dotenv" ] && [ -d "$d/state.keymaterial" ] && [ "$rc" -eq 2 ] && [ "$rc2" -eq 2 ] &&
+		grep -qF 'something other than a regular file at its path' <<<"$out" &&
+		grep -qF 'something other than a regular file at its path' <<<"$out2"; then
+		report ok "a directory at the .env or key-material marker's path fires the advisory as unusable state"
+	else
+		report no "a directory at the .env or key-material marker's path fires the advisory as unusable state" "rc=$rc rc2=$rc2" "$out" "$out2"
+	fi
+else
 out=$(cd "$d" && DOTENV_ADVISORY_STATE="$d/state.dotenv" scripts/command-guard.sh --command 'cat .env.example' 2>&1)
 rc=$?
 out2=$(cd "$d" && KEYMATERIAL_ADVISORY_STATE="$d/state.keymaterial" scripts/command-guard.sh --command 'cat cert.pem' 2>&1)
@@ -2521,6 +2584,7 @@ if [ -d "$d/state.dotenv" ] && [ -d "$d/state.keymaterial" ] && [ -L "$d/state.d
 	report ok "a directory or dangling symlink at the .env or key-material marker's path fires the advisory as unusable state"
 else
 	report no "a directory or dangling symlink at the .env or key-material marker's path fires the advisory as unusable state" "rc=$rc rc2=$rc2 rc3=$rc3" "$out" "$out2" "$out3"
+fi
 fi
 
 # The three below read /tmp, the second state directory, and are skipped by name without it.
@@ -2579,7 +2643,7 @@ $ovr/second" scripts/command-guard.sh --advisory-report 2>&1)
 	# (d) A TMPDIR that is /tmp by another spelling is one directory, read once: the spawn report
 	# counted every spawn twice through a symlink to /tmp.
 	d=$(mk cg_spawn_count_one_dir_two_spellings)
-	ln -s /tmp "$WORK/cg_tmp_link"
+	if need_symlink "one spawn through a TMPDIR symlinked to /tmp is counted once" /tmp "$WORK/cg_tmp_link"; then
 	(cd "$d" && printf '{}' | TMPDIR="$WORK/cg_tmp_link" scripts/command-guard.sh --pre-task >/dev/null 2>&1)
 	(cd "$d" && printf '{}' | TMPDIR="$WORK/cg_tmp_link" scripts/command-guard.sh --pre-task >/dev/null 2>&1) # proceeds
 	out=$(cd "$d" && TMPDIR="$WORK/cg_tmp_link" scripts/command-guard.sh --spawn-report 2>&1)
@@ -2596,6 +2660,7 @@ $ovr/second" scripts/command-guard.sh --advisory-report 2>&1)
 		report ok "one spawn through a TMPDIR symlinked to /tmp is counted once"
 	else
 		report no "one spawn through a TMPDIR symlinked to /tmp is counted once" "via=$via" "spawn report was: [$out]"
+	fi
 	fi
 else
 	for f in "an override under TMPDIR is the only file the report reads" \
@@ -2787,10 +2852,13 @@ ss_unanswered default_uncountable 'rev-list*' \
 # printed `x newer commit(s)` as an answer instead of NOT checked — on every run, past two pipe
 # buffers (AMH ledger row DD110). A thousand branches, each on its own commit built on this
 # checkout, made in one fast-import; the shim fails every count, so every line is a failed one.
+# Each loose ref's path passes Windows' 260-character limit under a temporary directory, and
+# Git for Windows refused them as "Filename too long" until `core.longpaths` was set; Git
+# elsewhere ignores it (AMH ledger row DD135).
 d=$(mk ss_newer_state_uncountable_many)
 shim="$WORK/ss_newer_state_uncountable_many_shim"
 pad=$(printf '%0180d' 0)
-if ss_git "$d" checkout -q -b session/x 2>/dev/null && ss_state_commit "$d" "- unit 1" &&
+if ss_git "$d" config core.longpaths true && ss_git "$d" checkout -q -b session/x 2>/dev/null && ss_state_commit "$d" "- unit 1" &&
 	head=$(ss_git "$d" rev-parse HEAD) &&
 	for ((i = 1; i <= 1000; i++)); do
 		printf 'commit refs/heads/many/%s-%04d\ncommitter f <f@example.invalid> 0 +0000\ndata 5\nc%04d\nfrom %s\n\n' \
@@ -3488,11 +3556,7 @@ else
 	# /usr/bin on most machines and every rung then dies at exit 127.
 	d=$(mk_integrity integrity_no_hasher)
 	SHIM="$WORK/nohash_path"
-	mkdir -p "$SHIM"
-	for t in bash sh env git grep sed awk sort uniq comm xargs cmp diff mktemp wc tr head cut find basename dirname cat rm mv cp chmod ls; do
-		p=$(command -v "$t" 2>/dev/null) || continue
-		[ -n "$p" ] && ln -sf "$p" "$SHIM/$t"
-	done
+	shim_bin "$SHIM" bash sh env git grep sed awk sort uniq comm xargs cmp diff mktemp wc tr head cut find basename dirname cat rm mv cp chmod ls
 	if [ -e "$SHIM/sha256sum" ] || [ -e "$SHIM/shasum" ]; then
 		report no "the no-hasher fixture really has no hasher" "the shim PATH contains one"
 	else
@@ -4071,6 +4135,9 @@ fi
 d=$(mk advisory_state_file_long_list)
 (
 	cd "$d" || exit 1
+	# Git for Windows cannot index a path past 260 characters without this (AMH ledger row
+	# DD135); Git elsewhere ignores it.
+	git config core.longpaths true || exit 1
 	mkdir zz || exit 1
 	pad=$(printf '%0200d' 0)
 	for ((i = 1; i <= 1000; i++)); do : >"zz/$pad-$i" || exit 1; done
