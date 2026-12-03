@@ -32,7 +32,9 @@ that unit:
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; G1, one review of both, comes first (Owner queue).
 - `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 3, provisionally adopted: every unit runs
-  unless M1, its review, advises against it (**DD-130**); M1 is in the Owner queue.
+  unless M1, its review, advises against it (**DD-130**). The plan runner runs it on this branch,
+  M1 first, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner queue
+  (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
 
@@ -77,9 +79,6 @@ Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap 
 The review's first question is whether the incident bar admits the plan at all (its §2, item 2).
 No check settles it.
 
-**OPEN — run M1, Neon `-e high` through neon.sh, on the queue-cycle plan** (owner,
-2026-12-03, its §2 items 1 and 2). No check settles it.
-
 **OPEN — decide whether the command guard's stand-down exits answer Antigravity.** An unreadable
 payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25: its
 own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
@@ -120,6 +119,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Queue-cycle plan handed to the plan runner: Carbon decides each fork, no unit
+  adds to the Owner queue, M4b moves each queue item into the plan that carries it, and the M1
+  item left the queue** (**DD-137**).
 - 2026-12-03 — **The shipped suite's Windows harness defects fixed, drafted as PATCH 17.1.1:
   wrapper-script shims, strict native symlinks, a byte-exact `--json` decode and
   `core.longpaths` for two long-path cases; a native run of the final suite on Git Bash gave 300

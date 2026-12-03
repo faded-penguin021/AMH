@@ -4,7 +4,10 @@
 > against it (§2, item 2; DD-130).** Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the
 > owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b and M4b. Rev 3 records the owner's
 > answers in §2 and changes no unit. M1 runs first; nothing else starts before it folds.
-> **Every measurement in §3 is re-taken when the unit that acts on it starts.**
+> **Every measurement in §3 is re-taken when the unit that acts on it starts.** Every unit is
+> run by the plan runner on `session/windows-suite-fix` while the owner is away, and Gemini 4
+> Carbon decides each fork, never the owner (§2, items 12 and 13; DD-137). **Do not archive or
+> delete this file in any unit**: the runner reads each unit's done marker here.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -66,11 +69,12 @@ plan's read bears on those.
 
 ## 2. Owner decisions this plan needs
 
-Answered by the owner on 2026-12-03 (**DD-130**) unless marked open. An open choice is asked when
-its unit starts, with M1's view beside it.
+Answered by the owner on 2026-12-03 (**DD-130**, **DD-137**) unless marked open. An open choice
+is put to Carbon when its unit starts, with M1's view beside it (item 12).
 
-1. **Review (M1):** Neon at `-e high`, run by the owner's Docker Claude through neon.sh and
-   `agy -p`. Mandate: correctness, and the bug classes in `docs/PROTOCOLS.md` → **Adversarial
+1. **Review (M1):** Neon at `-e high`, through neon.sh and `agy -p`, run by the plan runner's
+   own session in the owner's Docker container, which is the owner's Docker Claude: it waits
+   for no one. Mandate: correctness, and the bug classes in `docs/PROTOCOLS.md` → **Adversarial
    review protocol**; it also recommends which units to adopt.
 2. **Adoption:** provisionally every unit, unless M1 gives a genuine reason against one. Every
    unit M1 advises is approved to run, in §5's order.
@@ -81,7 +85,8 @@ its unit starts, with M1's view beside it.
    new file is 3,072 B and nothing bounds it (`git grep DECIDED_NON_ITEMS` names no script, and
    its PROTOCOLS says the file is not in `RULE_FILES`). Re-proposals since: M2 measures them.
 4. **M3:** a correctness finding that one more unit resolves becomes a unit of the plan, appended
-   or inserted; one with no single-unit resolution goes to the queue, which should be rare.
+   or inserted; one with no single-unit resolution goes to §7 with its reopening condition and
+   a ledger row, never to the queue (item 12), which should be rare.
    No limit on plans in progress (M3(e) declined, **DD-131**).
    **M3b:** the plan's durable content reaching `main` retires it; anything not adopted, or
    queued, goes to a ledger row and the archived plan, so nobody re-derives it. An unapproved
@@ -94,13 +99,42 @@ its unit starts, with M1's view beside it.
 7. **M7:** P2 keeps the analogy as stated; add the context window's role only where it fits.
 8. **M8 and M9:** the session running them decides.
 9. **Versions:** not an owner question. Each version follows `CONTRIBUTING.md` and
-   `docs/RUNBOOK.md` → **Cut a harness release**; only an ambiguous major-vs-minor call is
-   queued.
+   `docs/RUNBOOK.md` → **Cut a harness release**; an ambiguous major-vs-minor call is a fork
+   for Carbon (item 12), never queued.
 10. **Reviewer for M3, M3b, M4, M5a's seed half, M6, M7, M8 and M9:** Neon at `-e high`, run by
-    the owner as in item 1. The no-subagents instruction stands.
+    the unit's own runner session as in item 1. The no-subagents instruction stands.
 11. **Where M3, M3b and M4 ship:** settled by events. `amh-v17.1.0` was seen tagged on `origin`
     on 2026-12-03, so they ship in a later version (item 9). M4(c) adds a check that can fail an
     adopter's ladder.
+12. **Forks go to Carbon, and no unit adds to the Owner queue** (owner, 2026-12-03, **DD-137**).
+    The plan runner runs every unit while the owner is away. Every fork a unit meets is decided
+    by Gemini 4 Carbon through the `neon-advisor` skill, never by the owner: the choices this
+    section leaves open (M4's option, whether M5a carries the seed half, M5b's options, an
+    ambiguous version call), the options M3 and M3b list, any of the four fork kinds in
+    `docs/PROTOCOLS.md` → **Session discipline** 7, and anything a unit finds outside its scope.
+    The session puts all of its unit's forks to Carbon in one call, each with its options and
+    the session's recommendation, applies the choice, and records each choice with Carbon's
+    reason in the unit's ledger row. No fork here is an owner gate and no unit asks before it
+    starts: for this plan only, this overrides **Session discipline** 7's routing to the Owner
+    queue and the standing habit of asking the owner a unit's decisions first. No unit adds an
+    Owner-queue item for a fork or a finding; what it cannot resolve goes to §7 with the
+    condition that reopens it, and a ledger row. Not forks, and not Carbon's: what a binding
+    procedure reserves to the owner by name, namely a leaked credential (**Incident: leaked
+    credential**), a second review pass or a parked unreviewed unit (**Rule-review protocol**),
+    a blocker that survives two retries (**Session discipline** 6), and a grant to move a section
+    out of `docs/STATE.md` (**Working-memory compression**). Those follow their own procedure,
+    Owner-queue item included, and the run stops there. A finished unit's Status says done and
+    uses none of the words the runner reads as waiting: parked, blocked, unreviewed, Owner
+    queue, needs the owner, waits for or on the owner. One
+    Carbon call costs about 15% of the Gemini 5-hour window the reviews also use: at most one
+    per unit, and above about 80% of the window ask Neon at `-e high` instead. The hard
+    boundaries in `AGENTS.md` are not forks and still bind.
+13. **M4b's dispositions** (owner, 2026-12-03, **DD-137**): every Owner-queue item that a live
+    plan carries leaves the queue for that plan, written into its Status, where the owner picks
+    it up when the plan runs: G1 to both command-guard plans, B1 to the build-output plan, and
+    the backtick-quote and stand-down-exit decisions to the command-guard gap plan. The
+    research-gaps leftovers go as M4b's table says; M1's own item left the queue when the owner
+    handed M1 to the runner. An item no plan carries, such as a release tag, stays.
 
 ## 3. What was measured
 
@@ -199,7 +233,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
 
 ### M0 — commit the plan (docs-only): done 2026-11-10, as an open draft
 
-### M1 — review of this plan, if the owner wants one (docs-only)
+### M1 — review of this plan (docs-only)
 
 - **Do:** as H0.5 and N1 did. The reviewer replays §3, tests §4's reading against the queue's
   history, and attacks M3 and M4 for routes an agent could game, under §2 item 1's
@@ -227,7 +261,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
 ### M3 — give a finding a default other than *ask*
 
 - **Why:** §4, and the owner's third point.
-- **Options for the owner.** They combine.
+- **Options, Carbon choosing (§2, item 12).** They combine.
   - (a) **Findings stay with their plan.** What a unit finds goes to a list in that plan, each
     entry with a disposition. The queue carries one item per live plan. Anything that cannot
     wait for the plan to close still goes to the queue at once: a leak, a red default branch,
@@ -243,7 +277,8 @@ unit, and every unit M1 advises is approved (§2, item 2).
     approves both together or neither.
   - (d) **A plan closes by triage.** Each parked finding is fixed, declined into the ledger as
     a non-item, or left parked with its condition. None becomes a new queue item by default.
-  - (e) **A limit on plans in progress.** No new plan is drafted while more than a number the
+  - (e) **A limit on plans in progress.** Declined by the owner (**DD-131**), so not an option
+    here. No new plan is drafted while more than a number the
     owner sets are unstarted, unless the owner asks for one. The owner asked for this one.
   - (f) No change.
   - Recommendation: (a), (b) and (d), with (c) for plans written from here on.
@@ -276,15 +311,16 @@ unit, and every unit M1 advises is approved (§2, item 2).
   - (c) **A plan a runner drives is archived in the commit after its runner's last unit**, so
     the runner still finds its done markers. This is the one wait (a) allows, and it is on a
     file, not on the forge.
-  - (d) **An answer to the owner's question is reported in chat, not committed as a plan.** It
+  - (d) **An answer to the owner's question is reported in chat, not committed as a plan.**
+    Declined by the owner (**DD-131**), so not an option here. It
     becomes a file when the owner approves a unit of it, or asks for the file. Then its first
     unit is the review or decision it needs, and it adds one queue item, never two.
   - (e) The tripwire stays as it is, local and WARN-only; it already catches a plan the State
     file forgets. A check that a listed plan is finished would judge meaning, and P3 forbids
     building a gate on that.
   - (f) No change.
-  - Recommendation: (a) to (d). Of the live plans, rule (a) archives the adapter plan in the
-    commit after A5's runner, and rule (b) closes the research-gaps item.
+  - Recommendation: (a) to (c), (d) being declined. Of the live plans, rule (a) archives the
+    adapter plan in the commit after A5's runner, and rule (b) closes the research-gaps item.
 - **How each could be gamed.**
   - (a) lets a session call a unit parked to retire a plan early. Parking writes a ledger row
     with the reopening condition, and the owner sees the row; declining stays the owner's.
@@ -295,10 +331,11 @@ unit, and every unit M1 advises is approved (§2, item 2).
   the archive paragraphs of P2 in `harness/src/10-principles.md` (then
   `scripts/build-dist.sh`), and the status lines of the live plans that tie the archive to the
   merge.
-- **Pass owed:** rule review, at the strongest tier; shared with M3's where the owner agrees.
+- **Pass owed:** rule review, at the strongest tier; shared with M3's where Carbon agrees (§2,
+  item 12).
 - **Acceptance:** the full ladder green, dist-drift included; no live plan's status line names
   the merge as its archive trigger (`grep -n 'merges the train' docs/plans/*.md` prints
-  nothing). No check can show that sessions report drafts in chat, and the unit says so.
+  nothing). (d) is declined (**DD-131**), so the unit adds no rule about drafts.
 
 ### M4 — size the protected sections without an uncounted one
 
@@ -307,7 +344,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
   the trigger could no longer land. **DB-028** and **DB-029** met the same defect with the
   preambles, and the owner's first point is a downstream instance of it. The owner's fifth
   point (§1) names it as a mistake, and Tideo's queue (§3.2) shows the bounded form working.
-- **Options for the owner.**
+- **Options, Carbon choosing (§2, item 12).**
 
   | Option | What it does | What it costs, and how it could be gamed |
   |---|---|---|
@@ -326,7 +363,8 @@ unit, and every unit M1 advises is approved (§2, item 2).
   new or changed item is measured, so no open item fails the day the rung ships. For Decided non-items: leave it in the state file until
   M2 has the downstream facts. If it moves, the destination is a runbook section with the
   pointer and heading in `scripts/guards/doc-navigation.sh`, and every playbook that can
-  propose machinery names it as a read. That would be the owner's third grant of this kind.
+  propose machinery names it as a read. That would be the owner's third grant of this kind,
+  which §2 item 12 does not hand to Carbon: a unit that finds the move needed records it in §7.
 - **Pass owed:** one combined rule-review and adversarial pass, at the strongest tier. (c) and
   (e) change `scripts/ladder.sh`, which is glue.
 - **Acceptance:** for each rung change, a fixture that fails without it
@@ -339,17 +377,18 @@ unit, and every unit M1 advises is approved (§2, item 2).
   This unit applies the rules once, and changes none.
 - **Do:** re-take §3.2's item list, then for each item:
 
-  | Item | Proposed disposition | Owner answer needed |
+  | Item | Proposed disposition | Answer |
   |---|---|---|
   | Research-gaps leftovers (P6, H8) | one ledger row with both reopening conditions and a Decided non-items line; delete the item (M3b(b)) | none, if M3b is adopted |
-  | G1 and B1, the two gpt-6-astra review runs | one item: "run these reviews", listing both | none |
+  | G1 and B1, the two gpt-6-astra review runs | each leaves the queue for its plan: G1 to both command-guard plans, B1 to the build-output plan | answered (§2, item 13) |
   | Gemini CLI and Antigravity live probe | closed before M4b: Antigravity probed (**DD-121**, **DD-122**, **DD-129**), the Gemini CLI half declined (**DD-131**) | none |
   | Antigravity App re-probe on Windows | done before M4b (**DD-129**) | none |
   | N1's cross-plan order | closed before M4b: dropped, G1 proposes the order (**DD-132**) | none |
   | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | answered: it stays in the queue, the owner having a Windows host (**DD-132**) |
   | Tag `amh-v17.1.0` | closed before M4b: the tag was seen on `origin` on 2026-12-03 | none |
-  | The queue-cycle plan itself | kept until M1 and adoption are decided | none |
-  | Backtick quotes; stand-down exits | kept; each shortened to the M4(c) form | none |
+  | The queue-cycle plan itself | closed before M4b: M1 handed to the runner (**DD-137**) | none |
+  | Backtick quotes; stand-down exits | each leaves the queue for the command-guard gap plan | answered (§2, item 13) |
+  | A release tag (`amh-v17.1.1` on 2026-12-03) | kept: no plan carries it, and tagging is the owner's step | answered (§2, item 13) |
 
 - **Pass owed:** none mandatory: it moves text and changes no rule. A ledger row it writes
   carries the evidence for its condition (**Session discipline** 11).
@@ -365,17 +404,17 @@ unit, and every unit M1 advises is approved (§2, item 2).
   must also work on the wrapped volumes, where a headline can run past its first line.
 - **Pass owed:** none for this repository's runbook, where the section is operational. The
   seed runbook is under `harness/templates/`, so carrying the example there owes the
-  rule-review pass; the owner picks whether this unit includes it.
+  rule-review pass; Carbon picks whether this unit includes it (§2, item 12).
 - **Acceptance:** the example, run as written, prints one line per matching row in every
   volume; `scripts/ladder.sh --guards-only` green.
 
-### M5b — decide whether the rollover boundary still means anything (measurement, then the owner)
+### M5b — decide whether the rollover boundary still means anything (measurement, then a choice)
 
 - **Why:** **DA-022**(d) kept the line boundary as a proxy and had the rung report bytes
   beside it. Its figures, 826 lines and 74 KB at rollover, describe wrapped rows.
-- **Do:** re-take §3's ledger rows and put three options to the owner: no change; a boundary
-  on rows instead of lines; a lower `LEDGER_LINE_CAP`. A failing byte cap is not among them:
-  **DA-022** declined it and this plan has no incident to reopen it with.
+- **Do:** re-take §3's ledger rows and put three options to Carbon (§2, item 12): no change;
+  a boundary on rows instead of lines; a lower `LEDGER_LINE_CAP`. A failing byte cap is not
+  among them: **DA-022** declined it and this plan has no incident to reopen it with.
 - **Pass owed:** rule review if a boundary changes. The decision itself owes none.
 - **Acceptance:** the figures are replayable; the choice is recorded as a ledger row.
 
@@ -405,7 +444,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
   - **the runbook, plans, the guard's header and the configuration's comments have no tier.**
   P2 names three corollaries the analogy makes "self-evident" and then needs about ten
   paragraphs that it did not predict.
-- **Options for the owner:** (a) keep the names; add the context window as the tier above;
+- **Options, settled by §2 item 7:** (a) keep the names; add the context window as the tier above;
   restate corollary (a) as context to commit; say where the analogy stops; drop the
   load-bearing claim until a scenario tests it. (b) Replace the table with two axes: when a
   text is loaded (always, on a trigger, by address, never) and how it may change. (c) No
@@ -442,10 +481,10 @@ full ladder.
   and the incident bar.
 - **Constraint:** §3's reference counts. Renumbering would touch shipped scripts and every
   adopter's citations.
-- **Options for the owner:** (a) move only the branch model out of P13 under a new number at
-  the end, and move the Windows spelling detail to the guard's header, which is already the
-  authority on coverage; (b) also merge the pairs, leaving the old numbers as one-line
-  pointers; (c) no change. Recommendation: (a).
+- **Options, the running session choosing (§2, item 8):** (a) move only the branch model out
+  of P13 under a new number at the end, and move the Windows spelling detail to the guard's
+  header, which is already the authority on coverage; (b) also merge the pairs, leaving the
+  old numbers as one-line pointers; (c) no change. Recommendation: (a).
 - **Pass owed:** rule review, at the strongest tier.
 - **Acceptance:** the full ladder green; every moved sentence appears at its destination; no
   number changes meaning.
