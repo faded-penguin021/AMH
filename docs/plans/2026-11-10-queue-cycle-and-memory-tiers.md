@@ -1,7 +1,8 @@
 # PLAN — the Owner-queue cycle, working-memory pressure, and what the principles leave unsaid
 
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
-> 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138).** Rev 1 was committed
+> 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
+> is done (DD-139).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -301,7 +302,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
   Factual claims were read back or replayed before folding (§9). No fork arose, so no Carbon
   call.
 
-### M2 — measure the pressure and the flow (docs-only, measurement)
+### M2 — measure the pressure and the flow (docs-only, measurement): done 2026-12-03
 
 - **Why:** §3 shows the room left; it does not show a compression failing. And the downstream
   move is reported, not seen.
@@ -320,6 +321,67 @@ unit, and every unit M1 advises is approved (§2, item 2).
 - **Pass owed:** none mandatory.
 - **Acceptance:** the replay script and its output are kept where a reviewer can reach them;
   every figure says measured, estimated or reported; `scripts/ladder.sh --guards-only` green.
+- **What ran (2026-12-03, DD-139):** `docs/plans/2026-11-10-queue-cycle-m2-replay.sh`, run at
+  `34f8f61` against `34f8f61` and `db69953` with Tideo's clone at `9dfe175`; its output is
+  `docs/plans/2026-11-10-queue-cycle-m2-replay.out`. Measured unless marked. No fork arose, so
+  no Carbon call.
+
+**Pressure.** Each run grows the state file over the trigger in a throwaway clone, commits it,
+folds every Changelog entry into one line (at `db69953` also the two finished plans' Current
+state bullets), leaves the preamble, Project, queue and Decided non-items whole, and runs that
+tree's own `guard_state_size`.
+
+| Tree | Growth | Grown | Folded | Landing check | Beyond the fold's reach |
+|---|---|---|---|---|---|
+| `34f8f61` | 15 Changelog entries | 14,547 B, 38 sentences | 7,505 B, 33 | ok, 1,711 B and 17 sentences to spare | none |
+| `34f8f61` | 13 copies of the median queue item, 309 B and 3 sentences | 14,469 B, 74 | 11,522 B, 72 | FAIL | 2,306 B and 22 sentences |
+| `db69953` | 2 Changelog entries | 14,621 B, 51 | 10,104 B, 48 | FAIL | 888 B |
+| `db69953` | 2 copies of the median queue item | 14,594 B, 56 | 10,760 B, 54 | FAIL | 1,544 B and 4 sentences |
+
+At `db69953` no fold of completed stages could land whatever the growth: folded with none, its
+floor is 10,104 B, 888 B over. Today's tree lands when the growth is finished work, and about five
+more median items would close the room (**estimated** from the measured 1,711 B and 17
+sentences). In every failing run the fold is left with the protected sections, the live plans
+and the gotchas, and the part of them that grows is the queue: 2,704 B today, 5,515 B at
+`db69953`. One compression that did reach the queue, the one between `ffea953` and `8b7c836` on
+2026-11-09 (13,830 to 8,940 B, in the output's flow list), moved two open items' evidence word for word into the ledger
+and kept each question and check (**DD-068**, **DD-069**). The protected
+sections counted as one text give 27 sentences at `34f8f61`; §3.3's 30 sums them per section.
+
+**Flow, 2026-08-02 to 2026-11-09** (`a9f98b3` to `8b7c836`, extending §4.1): 60 headings opened,
+56 distinct items after 4 rewordings, each classified by this session from its text.
+
+| Source | Items | How they closed |
+|---|---|---|
+| None of §4's: a release tag, merge or publish | 31, for 30 versions, 16.0.0 having a merge item and a tag item | each closed when a later train landed, all but 11.0.0's replaced by the next version's item; this clone, as last fetched, has a tag for 28 of the 30 versions, not 6.0.1 or 15.0.1 |
+| None of §4's: another owner-reserved step | 3: a unit left for the owner's rule review, a poison-token history rewrite, a CI step that token stopped | inside the next squash (`aa952ae`, `b261502`); not traced |
+| None of §4's: a probe on a host the owner holds | 3 | triaged out at `e4dc726` as no owner action settles them (**DD-043**) |
+| The first rule | 1: S1 | approved, 2026-11-10 |
+| The second rule | 2: the forge/API surface, the Windows rail incidents | fixed (`6040a17`, `ea720f2`) |
+| The third rule | 4: the payload parser, the interpreter advisories, three machine-mode gaps, N1's two recommendations | two closed by 16.1.1 (`8b7c836`), whose subject names their fixes; the parser and the `find` arm declined (**DD-106**); the cross-plan order dropped (**DD-132**) |
+| The fourth rule | 10: the 5.2.1 classification, `split_segments`, `path-refs.sh`, the version habit, the row-cap comment, `printf \| grep -q`, the integrity rung, the pin check, the permanent-denial edges, backtick quotes | two fixed (`0da2386`, `df50ee6`); `path-refs.sh` and `printf \| grep -q` triaged out (**DD-043**); backtick quotes still open; the other five closed inside a squash, not traced |
+| The first driver | 2: adopt research-gaps, adopt cc-safety-net rev 2 | research-gaps adopted and run; cc-safety-net folded into G1, still open |
+| The second driver | 0 | |
+
+With §4.1's 11, whose N1 item is the surviving half of `8b7c836`'s two recommendations and is
+counted once, the reachable history holds 66 distinct items: 41 owner-only steps (34 of them
+releases), 12 from the fourth rule, 4 from the third, 5 drafts, 2 from the second rule, 1 from
+the first and 1 plan held live. This replay counts 15 headings opened since 2026-11-19, not §4.1's
+14: `df6b4cd`'s `run M1`, which replaced `decide on the queue-cycle plan`, is a fourth
+rewording. Every closing commit before `db69953` is one train's squash (**Session discipline**
+9), so an item opened and closed inside a train is invisible: these are lower bounds, and "not
+traced" means that train's Changelog lines and ledger rows hold the reason.
+
+**Tideo** (reachable). Its moved file was 3,070 B at the move (`1550cff`, 2026-10-06), 3,072 B
+from 2026-11-19, and 4,345 B since `900b11f` (2026-11-20, its DE-049): 1,275 B more, with nothing
+bounding it. **Re-proposals: none seen.** Coverage: every added line on every ref of that clone
+since 2026-10-06, the file itself excluded, that names the decline list or a re-proposal, 54
+lines in 16 commits; each, read, cites a decline to stay clear of it, records a new one, corrects
+one before it was written (`a23b308`, its DE-036), or describes the move. Not covered: a
+re-proposal refused in chat or on a deleted branch, one that never names the list, and a merge
+commit's own resolution;
+a search on each decline's own words was too noisy to read ("Extra Dim" and "settle window" are
+ordinary vocabulary there).
 
 ### M3 — give a finding a default other than *ask*
 

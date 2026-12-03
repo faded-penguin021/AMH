@@ -1,0 +1,403 @@
+# M2 replay — run 2026-12-03T20:30Z from 34f8f61, bash 5.2.21
+
+## Part 1 — over the trigger, then a fold of completed stages only
+
+### 34f8f61, growth by changelog
+Before growth:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1594 B   6 sentences
+  Owner queue                                                  2704 B  21 sentences
+  Decided non-items (don't re-litigate without new eviden      1716 B   1 sentences
+  Changelog                                                    3234 B   4 sentences
+  whole file                                                  10452 B  35 sentences
+  protected (preamble, Project, Owner queue, Decided non-items): 5624 B and 27 sentences
+Grown by 15 changelog addition(s) to 14547 B, 38 sentences; committed in the clone. Ladder on the grown file:
+  ladder: WARN — 14 KB crosses the 14 KB compression trigger; post-action ceilings require ≤ 9 KB AND ≤ 50 sentences
+After the fold:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1594 B   6 sentences
+  Owner queue                                                  2704 B  21 sentences
+  Decided non-items (don't re-litigate without new eviden      1716 B   1 sentences
+  Changelog                                                     287 B   2 sentences
+  whole file                                                   7505 B  33 sentences
+  protected: 5624 B and 27 sentences
+  out of the fold's reach: 0 B and 0 sentences over the landing ceilings (9216 B, 50 sentences)
+Landing check (this tree's guard_state_size, HEAD = the grown file):
+  ladder: ok — 7 KB, within the band
+  ladder: ok — crossed below the compression trigger and landed at 7505 bytes and 33 sentences, 1711 bytes and 17 sentences below the post-action ceilings (from 14547 bytes and 38 sentences)
+
+### 34f8f61, growth by queue
+Before growth:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1594 B   6 sentences
+  Owner queue                                                  2704 B  21 sentences
+  Decided non-items (don't re-litigate without new eviden      1716 B   1 sentences
+  Changelog                                                    3234 B   4 sentences
+  whole file                                                  10452 B  35 sentences
+  protected (preamble, Project, Owner queue, Decided non-items): 5624 B and 27 sentences
+Grown by 13 queue addition(s) to 14469 B, 74 sentences; committed in the clone. Ladder on the grown file:
+  ladder: WARN — 14 KB crosses the 14 KB compression trigger; post-action ceilings require ≤ 9 KB AND ≤ 50 sentences
+After the fold:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1594 B   6 sentences
+  Owner queue                                                  6721 B  60 sentences
+  Decided non-items (don't re-litigate without new eviden      1716 B   1 sentences
+  Changelog                                                     287 B   2 sentences
+  whole file                                                  11522 B  72 sentences
+  protected: 9641 B and 66 sentences
+  out of the fold's reach: 2306 B and 22 sentences over the landing ceilings (9216 B, 50 sentences)
+Landing check (this tree's guard_state_size, HEAD = the grown file):
+  ladder: ok — 11 KB, within the band
+  ladder: FAIL — compression result is 11522 bytes and 72 sentences — post-action ceilings require ≤ 9216 bytes (9 KB) AND ≤ 50 sentences
+
+### 34f8f61, headroom of a fold with no growth
+  folded floor: 7505 B, 33 sentences; 6 open items, median 309 B, 18 sentences across them
+  room under the ceilings: 1711 B and 17 sentences
+
+### db69953, growth by changelog
+Before growth:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1997 B   5 sentences
+  Owner queue                                                  5515 B  37 sentences
+  Decided non-items (don't re-litigate without new eviden      1634 B   1 sentences
+  Changelog                                                    3588 B   4 sentences
+  whole file                                                  13938 B  50 sentences
+  protected (preamble, Project, Owner queue, Decided non-items): 8353 B and 43 sentences
+Grown by 2 changelog addition(s) to 14621 B, 51 sentences; committed in the clone. Ladder on the grown file:
+  ladder: WARN — 14 KB crosses the 14 KB compression trigger; post-action ceilings require ≤ 9 KB AND ≤ 50 sentences
+After the fold:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1464 B   5 sentences
+  Owner queue                                                  5515 B  37 sentences
+  Decided non-items (don't re-litigate without new eviden      1634 B   1 sentences
+  Changelog                                                     287 B   2 sentences
+  whole file                                                  10104 B  48 sentences
+  protected: 8353 B and 43 sentences
+  out of the fold's reach: 888 B and 0 sentences over the landing ceilings (9216 B, 50 sentences)
+Landing check (this tree's guard_state_size, HEAD = the grown file):
+  ladder: ok — 9 KB, within the band
+  ladder: FAIL — compression result is 10104 bytes and 48 sentences — post-action ceilings require ≤ 9216 bytes (9 KB) AND ≤ 50 sentences
+
+### db69953, growth by queue
+Before growth:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1997 B   5 sentences
+  Owner queue                                                  5515 B  37 sentences
+  Decided non-items (don't re-litigate without new eviden      1634 B   1 sentences
+  Changelog                                                    3588 B   4 sentences
+  whole file                                                  13938 B  50 sentences
+  protected (preamble, Project, Owner queue, Decided non-items): 8353 B and 43 sentences
+Grown by 2 queue addition(s) to 14594 B, 56 sentences; committed in the clone. Ladder on the grown file:
+  ladder: WARN — 14 KB crosses the 14 KB compression trigger; post-action ceilings require ≤ 9 KB AND ≤ 50 sentences
+After the fold:
+  preamble                                                      894 B   6 sentences
+  Project                                                       310 B   2 sentences
+  Current state                                                1464 B   5 sentences
+  Owner queue                                                  6171 B  43 sentences
+  Decided non-items (don't re-litigate without new eviden      1634 B   1 sentences
+  Changelog                                                     287 B   2 sentences
+  whole file                                                  10760 B  54 sentences
+  protected: 9009 B and 49 sentences
+  out of the fold's reach: 1544 B and 4 sentences over the landing ceilings (9216 B, 50 sentences)
+Landing check (this tree's guard_state_size, HEAD = the grown file):
+  ladder: ok — 10 KB, within the band
+  ladder: FAIL — compression result is 10760 bytes and 54 sentences — post-action ceilings require ≤ 9216 bytes (9 KB) AND ≤ 50 sentences
+
+### db69953, headroom of a fold with no growth
+  folded floor: 10104 B, 48 sentences; 10 open items, median 328 B, 34 sentences across them
+  room under the ceilings: -888 B and 2 sentences
+
+## Part 2 — Owner-queue headings opened (+) and closed (-), per commit that touched docs/STATE.md
+Item = a paragraph in the Owner queue starting **OPEN, or a top-level bullet; heading = its first 70 characters.
+2026-08-02 a9f98b3 open=1 state=12614B
+  + cut the 3.0.0 release.** `harness/VERSION` says 3.0.0 and the changelo
+2026-08-05 bd103f4 open=1 state=9843B
+  + publish AMH 4.0.0.** Version files and changelog now name 4.0.0, but t
+  - cut the 3.0.0 release.** `harness/VERSION` says 3.0.0 and the changelo
+2026-08-07 5402ae6 open=2 state=13792B
+  + publish AMH 4.1.0.** Version files and changelog now name 4.1.0, but t
+  + review the ledger-row documentation unit on branch `work`.** The unit 
+  - publish AMH 4.0.0.** Version files and changelog now name 4.0.0, but t
+2026-08-09 aa952ae open=1 state=11746B
+  + tag and publish AMH 4.2.0.** `harness/VERSION`, the changelog's top en
+  - publish AMH 4.1.0.** Version files and changelog now name 4.1.0, but t
+  - review the ledger-row documentation unit on branch `work`.** The unit 
+2026-08-10 1427669 open=1 state=12545B
+  + tag and publish AMH 5.0.0.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 4.2.0.** `harness/VERSION`, the changelog's top en
+2026-08-10 563702e open=1 state=9067B
+  + tag and publish AMH 5.1.0.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 5.0.0.** `harness/VERSION`, the changelog's top en
+2026-08-10 7a7c81e open=1 state=10703B
+  + tag and publish AMH 5.2.0.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 5.1.0.** `harness/VERSION`, the changelog's top en
+2026-08-10 48e0946 open=2 state=12717B
+  + confirm the 5.2.1 classification (PATCH).** A correction to false seed
+  + tag and publish AMH 5.2.1.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 5.2.0.** `harness/VERSION`, the changelog's top en
+2026-08-12 cf296f9 open=1 state=12142B
+  + tag and publish AMH 6.0.0.** `harness/VERSION`, the changelog's top en
+  - confirm the 5.2.1 classification (PATCH).** A correction to false seed
+  - tag and publish AMH 5.2.1.** `harness/VERSION`, the changelog's top en
+2026-08-13 5951dae open=1 state=12220B
+  + tag and publish AMH 6.0.1.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 6.0.0.** `harness/VERSION`, the changelog's top en
+2026-08-14 c8b959b open=1 state=14275B
+  + tag and publish AMH 7.0.0.** `harness/VERSION`, the changelog's top en
+  - tag and publish AMH 6.0.1.** `harness/VERSION`, the changelog's top en
+2026-08-15 868375b open=1 state=7289B
+  + tag and publish AMH 7.0.1.** After this portability repair merges, cre
+  - tag and publish AMH 7.0.0.** `harness/VERSION`, the changelog's top en
+2026-08-15 593dbce open=1 state=7740B
+  + tag and publish AMH 7.0.2.** The immutable `amh-v7.0.1` tag exists as 
+  - tag and publish AMH 7.0.1.** After this portability repair merges, cre
+2026-08-16 6d447b6 open=2 state=13563B
+  + `split_segments` cuts braces that blur a destructive target.** Unquote
+  + tag and publish AMH 8.0.0.** Create and push `amh-v8.0.0` after this b
+  - tag and publish AMH 7.0.2.** The immutable `amh-v7.0.1` tag exists as 
+2026-08-17 9f57a46 open=2 state=11336B
+  + tag and publish AMH 9.0.0.** Create and push `amh-v9.0.0` after this b
+  - tag and publish AMH 8.0.0.** Create and push `amh-v8.0.0` after this b
+2026-08-20 172c868 open=2 state=9292B
+  + investigate the forge/API mutation surface as an escape around the loc
+  + tag and publish AMH 9.1.0 after this branch merges.** Check: `git ls-r
+  - `split_segments` cuts braces that blur a destructive target.** Unquote
+  - tag and publish AMH 9.0.0.** Create and push `amh-v9.0.0` after this b
+2026-08-25 793c744 open=2 state=6868B
+  + tag and publish AMH 10.0.0 after this branch merges.** Check: `git ls-
+  - tag and publish AMH 9.1.0 after this branch merges.** Check: `git ls-r
+2026-08-26 3880337 open=3 state=14315B
+  + `amh-v10.2.0` is unpublished; the version numbers are settled.** Every
+  + `path-refs.sh` may report specific false failures when its file listin
+  - tag and publish AMH 10.0.0 after this branch merges.** Check: `git ls-
+2026-08-27 546ea66 open=3 state=8109B
+  + the per-unit version habit is half reconciled** (owner, 2026-08-27, de
+  - `amh-v10.2.0` is unpublished; the version numbers are settled.** Every
+2026-09-01 f1f25be open=8 state=10127B
+  + BLOCKER: the owner directed a history rewrite for `e364631`'s poison t
+  + `amh.conf`'s `LEDGER_ROW_CHAR_CAP` comment calibrates against a figure
+  + tag and publish AMH 10.4.0 after merge.** Owner-only actions; the rele
+  + the 2026-08-29 `path-refs.sh` false failure on `` `session-start.sh` `
+  + the CRLF CI step is BLOCKED by the poison token, not defective; round 
+  + the `printf | grep -q` class survives at 39 further sites, and 10 are 
+  + the destructive rail sees no Windows shell, and two reported incidents
+  - `path-refs.sh` may report specific false failures when its file listin
+  - the per-unit version habit is half reconciled** (owner, 2026-08-27, de
+2026-09-01 b261502 open=7 state=10941B
+  + tag and publish AMH 10.4.1 after merge.** Owner-only. When merging, **
+  + the integrity rung's remediation text sends a CRLF adopter round a loo
+  - BLOCKER: the owner directed a history rewrite for `e364631`'s poison t
+  - tag and publish AMH 10.4.0 after merge.** Owner-only actions; the rele
+  - the CRLF CI step is BLOCKED by the poison token, not defective; round 
+2026-09-01 df50ee6 open=6 state=10388B
+  + tag and publish AMH 10.4.2 after merge.** Owner-only. When merging, **
+  - tag and publish AMH 10.4.1 after merge.** Owner-only. When merging, **
+  - the integrity rung's remediation text sends a CRLF adopter round a loo
+2026-09-01 6040a17 open=5 state=10454B
+  + tag and publish AMH 10.5.0 after merge.** Owner-only. When merging, **
+  - investigate the forge/API mutation surface as an escape around the loc
+  - tag and publish AMH 10.4.2 after merge.** Owner-only. When merging, **
+2026-09-01 0da2386 open=4 state=10601B
+  + tag and publish AMH 10.5.1 after merge.** Owner-only. When merging, **
+  - `amh.conf`'s `LEDGER_ROW_CHAR_CAP` comment calibrates against a figure
+  - tag and publish AMH 10.5.0 after merge.** Owner-only. When merging, **
+2026-09-02 322e9d1 open=4 state=6405B
+  + tag and publish AMH 11.0.0 after merge.** Owner-only. When merging, **
+  - tag and publish AMH 10.5.1 after merge.** Owner-only. When merging, **
+2026-09-02 8ea473e open=3 state=6479B
+  - tag and publish AMH 11.0.0 after merge.** Owner-only. When merging, **
+2026-09-10 e5a9082 open=4 state=12015B
+  + nobody has run a pinned hook on a host where Git bash cannot be found 
+2026-10-03 2d7d7f9 open=8 state=14309B
+  + nothing has observed the new `PostToolUse` redaction hook actually fir
+  + tag the drafted 15.0.0 release after its PR merges.** Tagging is an ow
+  + the `printf | grep -q` class survives at 73 non-comment sites.** Unit 
+  + the pin check is repo-local, and whether adopters get one is yours.** 
+  + two permanent-denial edges the fold unit found and left (DD-035).** Mi
+  - the `printf | grep -q` class survives at 39 further sites, and 10 are 
+2026-10-04 5910d25 open=8 state=12101B
+  + nothing has observed the Codex `PostToolUse` redaction hook actually f
+  + tag the drafted 15.0.1 release after its PR merges.** Tagging is an ow
+  - nothing has observed the new `PostToolUse` redaction hook actually fir
+  - tag the drafted 15.0.0 release after its PR merges.** Tagging is an ow
+2026-10-07 ea720f2 open=8 state=13076B
+  + nobody has observed the command guard firing on a PowerShell payload o
+  + tag the drafted 15.1.0 release after its PR merges.** Tagging is an ow
+  + the `printf | grep -q` class survives at 81 non-comment sites.** Unit 
+  - tag the drafted 15.0.1 release after its PR merges.** Tagging is an ow
+  - the `printf | grep -q` class survives at 73 non-comment sites.** Unit 
+  - the destructive rail sees no Windows shell, and two reported incidents
+2026-11-06 e4dc726 open=5 state=14284B
+  + approve, or not, starting spill-guard plan Unit S1: refusal text does 
+  + decide whether to adopt the harness-research-gaps plan, `docs/plans/20
+  + decide whether to plan a fix for a quote inside backticks.** Found whi
+  + edit the squash message of the 16.0.0 train's PR, then merge it (the o
+  + tag the drafted 16.0.0 release after its PR merges.** Tagging is an ow
+  - nobody has observed the command guard firing on a PowerShell payload o
+  - nobody has run a pinned hook on a host where Git bash cannot be found 
+  - nothing has observed the Codex `PostToolUse` redaction hook actually f
+  - tag the drafted 15.1.0 release after its PR merges.** Tagging is an ow
+  - the 2026-08-29 `path-refs.sh` false failure on `` `session-start.sh` `
+  - the `printf | grep -q` class survives at 81 non-comment sites.** Unit 
+  - the pin check is repo-local, and whether adopters get one is yours.** 
+  - two permanent-denial edges the fold unit found and left (DD-035).** Mi
+2026-11-09 ffea953 open=7 state=13830B
+  + decide when the 16.1.0 draft is complete, then merge and tag it.** It 
+  + decide whether to fix the command guard's payload parser on a non-UTF-
+  + decide whether to fix the interpreter and hook-file advisories going s
+  + decide whether to fix three gaps the machine-mode review found outside
+  - edit the squash message of the 16.0.0 train's PR, then merge it (the o
+  - tag the drafted 16.0.0 release after its PR merges.** Tagging is an ow
+2026-11-09 8b7c836 open=7 state=8940B
+  + decide two recommendations from that review that it had no authority t
+  + decide whether to adopt rev 2 of the cc-safety-net plan, `docs/plans/2
+  + tag `amh-v16.1.1` once this tree is merged.** Tagging is an owner step
+  - decide when the 16.1.0 draft is complete, then merge and tag it.** It 
+  - decide whether to fix the interpreter and hook-file advisories going s
+  - decide whether to fix three gaps the machine-mode review found outside
+2026-11-19 6281bb5 open=6 state=9507B
+  + decide on the queue-cycle plan, `docs/plans/2026-11-10-queue-cycle-and
+  + decide the N1 review's last recommendation it could not apply:** the c
+  + decide whether to plan a fix for a quote inside backticks.** Bash ends
+  + run G1, one gpt-6-astra `-e high` review of both command-guard plans, 
+  + tag `amh-v17.0.0` once this train is merged.** MAJOR (owner, 2026-11-1
+  + the research-gaps plan's remaining §1 decisions.** Whether P6 admits 
+  - approve, or not, starting spill-guard plan Unit S1: refusal text does 
+  - decide two recommendations from that review that it had no authority t
+  - decide whether to adopt rev 2 of the cc-safety-net plan, `docs/plans/2
+  - decide whether to adopt the harness-research-gaps plan, `docs/plans/20
+  - decide whether to fix the command guard's payload parser on a non-UTF-
+  - decide whether to plan a fix for a quote inside backticks.** Found whi
+  - tag `amh-v16.1.1` once this tree is merged.** Tagging is an owner step
+2026-12-02 db69953 open=10 state=13938B
+  + decide whether the command guard's stand-down exits answer Antigravity
+  + probe the Gemini CLI and Antigravity adapters on a live host** (the ad
+  + run B1, one gpt-6-astra `-e high` review of `docs/plans/2026-11-22-bui
+  + tag `amh-v17.1.0` once the train carrying 17.1.0 merges** (the adapter
+  + the research-gaps plan's remaining decisions; the plan itself is archi
+  + the shipped suite's no-Python fallback cases exit 127 on Git Bash on W
+  - tag `amh-v17.0.0` once this train is merged.** MAJOR (owner, 2026-11-1
+  - the research-gaps plan's remaining §1 decisions.** Whether P6 admits 
+2026-12-03 4c6dfd7 open=9 state=13265B
+  - tag `amh-v17.1.0` once the train carrying 17.1.0 merges** (the adapter
+2026-12-03 df6b4cd open=9 state=13389B
+  + run M1, Neon `-e high` through neon.sh, on the queue-cycle plan** (own
+  - decide on the queue-cycle plan, `docs/plans/2026-11-10-queue-cycle-and
+2026-12-03 2c0c6ee open=8 state=11813B
+  - probe the Gemini CLI and Antigravity adapters on a live host** (the ad
+2026-12-03 04bbac6 open=7 state=11621B
+  - decide the N1 review's last recommendation it could not apply:** the c
+2026-12-03 8813240 open=7 state=9990B
+  + the shipped suite fails on Git Bash on Windows; the twelve failures se
+  - the shipped suite's no-Python fallback cases exit 127 on Git Bash on W
+2026-12-03 64d4648 open=7 state=10075B
+  + tag `amh-v17.1.1` once the train carrying the 17.1.1 suite fix merges*
+  - the shipped suite fails on Git Bash on Windows; the twelve failures se
+2026-12-03 8312737 open=6 state=10282B
+  - run M1, Neon `-e high` through neon.sh, on the queue-cycle plan** (own
+
+Release tags present in this clone (refs as last fetched), for each version a heading above asks to tag or publish:
+  3.0.0 tagged
+  4.0.0 tagged
+  4.1.0 tagged
+  4.2.0 tagged
+  5.0.0 tagged
+  5.1.0 tagged
+  5.2.0 tagged
+  5.2.1 tagged
+  6.0.0 tagged
+  6.0.1 NO TAG
+  7.0.0 tagged
+  7.0.1 tagged
+  7.0.2 tagged
+  8.0.0 tagged
+  9.0.0 tagged
+  9.1.0 tagged
+  10.0.0 tagged
+  10.2.0 tagged
+  10.4.0 tagged
+  10.4.1 tagged
+  10.4.2 tagged
+  10.5.0 tagged
+  10.5.1 tagged
+  11.0.0 tagged
+  15.0.0 tagged
+  15.0.1 NO TAG
+  15.1.0 tagged
+  16.0.0 tagged
+  16.1.0 tagged
+  16.1.1 tagged
+  17.0.0 tagged
+  17.1.0 tagged
+  17.1.1 NO TAG
+
+## Part 3 — Tideo's moved Decided non-items
+  2026-12-03 25836cd docs/rebuild/DECIDED_NON_ITEMS.md: 4345 B
+  2026-11-20 900b11f docs/rebuild/DECIDED_NON_ITEMS.md: 4345 B
+  2026-11-19 0244923 docs/rebuild/DECIDED_NON_ITEMS.md: 3072 B
+  2026-11-19 79b4223 docs/rebuild/DECIDED_NON_ITEMS.md: 3072 B
+  2026-10-10 b8c8c4f docs/rebuild/DECIDED_NON_ITEMS.md: 3070 B
+  2026-10-06 1550cff docs/rebuild/DECIDED_NON_ITEMS.md: 3070 B
+  HEAD 9dfe175 docs/rebuild/DECIDED_NON_ITEMS.md: 4345 B
+Every added line, on every ref since 2026-10-06, naming the decline list or a re-proposal (the file itself excluded):
+  0244923 2026-11-19 | **length-guard preamble** (guard-lockstep thresholds) and **Decided non-items** (binding
+  0244923 2026-11-19 | declines, whose body is `docs/rebuild/DECIDED_NON_ITEMS.md` under STATE's pointer, DD-037). Verdict goes in the commit body ("rule-review pass: clean", or the findings and
+  0244923 2026-11-19 | prose-covered; so does `docs/rebuild/DECIDED_NON_ITEMS.md`, which is not in `RULE_FILES` either. **One level of meta only:** the reviewer reports, the session triages, the
+  070866f 2026-10-19 |    that no Decided non-item comes back.
+  070866f 2026-10-19 | - The range comes from the API and is never learned (a Decided non-item).
+  070866f 2026-10-19 | - the Decided non-items: refresh-rate/OEM keys, manual Extra Dim, the grayscale quick action;
+  128c763 2026-10-21 |   > implementation. Read `docs/rebuild/DECIDED_NON_ITEMS.md` before proposing consolidation; only
+  128c763 2026-10-21 |   Decided non-items:
+  128c763 2026-10-21 |   Graph Metrics wiring tests, which Decided non-items declines.
+  128c763 2026-10-21 |   unit writes the row behind the Decided non-items entry, and any row a retained difference lacks.
+  128c763 2026-10-21 | - **`docs/rebuild/DECIDED_NON_ITEMS.md`: one entry, binding declines only.** Shape (the row
+  128c763 2026-10-21 | 7. AGENTS.md "one source" paragraph, the Decided non-items entry and the scope-deferral row
+  25836cd 2026-12-03 | - DE-049: **AGENTS.md gains the one-source rule, and Decided non-items keeps eight deliberate
+  25836cd 2026-12-03 | reopen an owner decline. Read `docs/rebuild/DECIDED_NON_ITEMS.md` before proposing consolidation;
+  282c95f 2026-10-29 |      most 255 (DD-080). Record it in Decided non-items, and still do Unit 3 so the message stops
+  6eb6a3f 2026-11-22 | reopen an owner decline. Read `docs/rebuild/DECIDED_NON_ITEMS.md` before proposing consolidation;
+  79b4223 2026-11-19 | **length-guard preamble** (guard-lockstep thresholds) and **Decided non-items** (binding
+  79b4223 2026-11-19 | declines, whose body is `docs/rebuild/DECIDED_NON_ITEMS.md` under STATE's pointer, DD-037). Verdict goes in the commit body ("rule-review pass: clean", or the findings and
+  79b4223 2026-11-19 | prose-covered; so does `docs/rebuild/DECIDED_NON_ITEMS.md`, which is not in `RULE_FILES` either. **One level of meta only:** the reviewer reports, the session triages, the
+  900b11f 2026-11-20 |   differences in Decided non-items (DE-049; deferred scope DE-050).** Prose only, under rule review.
+  900b11f 2026-11-20 | - DE-049: **AGENTS.md gains the one-source rule, and Decided non-items keeps eight deliberate
+  900b11f 2026-11-20 | decline. Read `docs/rebuild/DECIDED_NON_ITEMS.md` before proposing consolidation; only the owner
+  93f7771 2026-10-25 |   > implementation. Read `docs/rebuild/DECIDED_NON_ITEMS.md` before proposing consolidation; only
+  93f7771 2026-10-25 |   Decided non-items:
+  93f7771 2026-10-25 |   Graph Metrics wiring tests, which Decided non-items declines.
+  93f7771 2026-10-25 |   unit writes the row behind the Decided non-items entry, and any row a retained difference lacks.
+  93f7771 2026-10-25 | - **Rule review for Unit 7.** Unit 7 edits `AGENTS.md` and Decided non-items, so it runs the
+  93f7771 2026-10-25 | - **`docs/rebuild/DECIDED_NON_ITEMS.md`: one entry, binding declines only.** Shape (the row
+  93f7771 2026-10-25 | 7. AGENTS.md "one source" paragraph, the Decided non-items entry and the scope-deferral row
+  a23b308 2026-11-15 |   DE-023 has since overruled part of that ruling, so its Decided non-items entry would have
+  a23b308 2026-11-15 |   change. This unit writes the row behind the Decided non-items entry, and any row a retained
+  a2ffa11 2026-10-31 |      most 255 (DD-080). Record it in Decided non-items, and still do Unit 4 so the message stops
+  a45748c 2026-10-29 |    - Is this a "standalone doc-drift audit", which Decided non-items declines? The plan holds
+  a45748c 2026-10-29 | - The light-refactor plan's Unit 7 and `docs/rebuild/DECIDED_NON_ITEMS.md`.
+  a897a3b 2026-10-21 |    lives in STATE, the ledger and Decided non-items.
+  a897a3b 2026-10-21 |   > Decided non-items: do not consolidate them. This rule is prose only; no guard detects
+  a897a3b 2026-10-21 |   Without this entry the reasons die with this file at close-out, and a fresh session re-proposes
+  a897a3b 2026-10-21 | - **Rule review for Unit 7.** Unit 7 edits `AGENTS.md` and Decided non-items, so it runs the
+  a897a3b 2026-10-21 | - **`docs/rebuild/DECIDED_NON_ITEMS.md`: one entry for the deliberate differences.** It moves the
+  a897a3b 2026-10-21 | 7. AGENTS.md "one source" paragraph and the Decided non-items entry (finding 7), under rule review.
+  b6fd7af 2026-11-01 |      most 255 (DD-080). Record it in Decided non-items, and still do Unit 4 so the message stops
+  b6fd7af 2026-11-01 |   4095. Learning the maximum from the device is declined (Decided non-items).
+  b8c8c4f 2026-10-10 |   `docs/rebuild/DECIDED_NON_ITEMS.md` (owner's grant, 2026-10-06).** STATE was over its compression
+  b8c8c4f 2026-10-10 |   moved to `docs/rebuild/DECIDED_NON_ITEMS.md` (DD-037); SUNRISE/SUNSET rules follow the pinned
+  b8c8c4f 2026-10-10 |   narrative verbatim, which the owner asked for. STATE keeps the required `## Decided non-items`
+  b8c8c4f 2026-10-10 |   that the Decided non-items (`docs/rebuild/DECIDED_NON_ITEMS.md`, DD-037) or a ledger row still
+  b8c8c4f 2026-10-10 | - 2026-10-06 — **Device round on 1.14.0-debug vc28 passed nine checks (DD-036); Decided non-items
+  b8c8c4f 2026-10-10 | - DD-037: **Decided non-items moved verbatim out of `docs/STATE.md` to
+  b8c8c4f 2026-10-10 | Binding owner declines live in `docs/rebuild/DECIDED_NON_ITEMS.md` (moved there by the owner's
+  b8c8c4f 2026-10-10 | declines, whose body is `docs/rebuild/DECIDED_NON_ITEMS.md` under STATE's pointer, DD-037). Verdict goes in the commit body ("rule-review pass: clean", or the findings and
+  b8c8c4f 2026-10-10 | prose-covered; so does `docs/rebuild/DECIDED_NON_ITEMS.md`, which is not in `RULE_FILES` either. **One level of meta only:** the reviewer reports, the session triages, the
+  b8c8c4f 2026-10-10 | reason = "needs hardware the owner lacks (decided non-item)"
+  b8c8c4f 2026-10-10 | | **No migration** resets already-snowballed stored values | owner, 2026-09-21 (STATE Decided non-items) |
+  c687a84 2026-10-31 |   4095. Learning the maximum from the device is declined (Decided non-items).
