@@ -110,7 +110,7 @@ call.
    - N1's recommended combined order, which it had no authority to apply (§8, F14):
      N1 fold → S1 → S2 → S6a → S3 → N2 → N6a → H1 → H4a → H4b → N3 → N4 → N5 → N7a → N7b → H2 → H3 →
      H5 → H6a → optional H6b → H7 → H8. Unadopted or blocked H units do not stall the independent
-     N sequence. This is an Owner-queue item.
+     N sequence. Dropped by the owner on 2026-12-03: G1 proposes the order (**DD-132**).
 4. **One fresh-context reviewer per code unit.** Open. N3, N4, N5 and N7b each change a shipped
    script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a if it
    changes a shipped script, and N6b if it is promoted. Recommendation: one pass each, as the spill-guard plan's decision 4 granted.

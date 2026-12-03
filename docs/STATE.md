@@ -89,11 +89,6 @@ output means open.
 uninvestigated (**DD-124**). Check: on a Windows host, `bash scripts/test-ladder-guards.sh 2>&1 |
 grep 'FAIL.*without Python'` — any line means open.
 
-**OPEN — decide the N1 review's last recommendation it could not apply:** the cross-plan order
-and release placement in that plan's §2, decision 3. H0.5 recommended S1 → S2 → S6a → S3 → N2 →
-N6a → N3 → N4 → N5 → N7a → N7b, interleaved with research-gaps units that are now all done. No
-check settles it.
-
 
 
 ## Decided non-items (don't re-litigate without new evidence)
@@ -125,6 +120,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **N1's cross-plan order dropped, G1 proposing the order; the Windows exit-127
+  item kept in the queue** (**DD-132**).
 - 2026-12-03 — **The owner declined M3(e), M3b(d) and the Gemini CLI live probe; the probe item
   closed, Antigravity being probed already** (**DD-131**).
 - 2026-12-03 — **Queue-cycle plan rev 3: the owner's answers to its §2, provisional adoption of

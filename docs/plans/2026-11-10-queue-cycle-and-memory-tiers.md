@@ -88,8 +88,8 @@ its unit starts, with M1's view beside it.
    draft is still committed as a plan file (M3b(d) declined, **DD-131**).
 5. **M4:** no option chosen. The owner's idea, explicitly not a decision: widen what a pass may
    fold. The Gemini CLI half of the probe item is declined, the CLI being deprecated, and
-   the item closed (**DD-131**). *Open for M4b:* N1's cross-plan order, and whether the Windows
-   exit-127 item waits for a Windows session.
+   the item closed (**DD-131**). N1's cross-plan order is dropped, G1 proposing the order; the
+   Windows exit-127 item stays in the queue, the owner having a Windows host (**DD-132**).
 6. **M5b:** act only if the measurement shows it is worth acting on.
 7. **M7:** P2 keeps the analogy as stated; add the context window's role only where it fits.
 8. **M8 and M9:** the session running them decides.
@@ -345,8 +345,8 @@ unit, and every unit M1 advises is approved (§2, item 2).
   | G1 and B1, the two gpt-6-astra review runs | one item: "run these reviews", listing both | none |
   | Gemini CLI and Antigravity live probe | closed before M4b: Antigravity probed (**DD-121**, **DD-122**, **DD-129**), the Gemini CLI half declined (**DD-131**) | none |
   | Antigravity App re-probe on Windows | done before M4b (**DD-129**) | none |
-  | N1's cross-plan order | the order it states interleaves research-gaps units that are all done | close it, or restate it for the plans still live |
-  | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | whether it waits for a Windows session |
+  | N1's cross-plan order | closed before M4b: dropped, G1 proposes the order (**DD-132**) | none |
+  | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | answered: it stays in the queue, the owner having a Windows host (**DD-132**) |
   | Tag `amh-v17.1.0` | closed before M4b: the tag was seen on `origin` on 2026-12-03 | none |
   | The queue-cycle plan itself | kept until M1 and adoption are decided | none |
   | Backtick quotes; stand-down exits | kept; each shortened to the M4(c) form | none |
