@@ -85,9 +85,13 @@ payload or an early exit answers nothing, which that host takes as allow (owner,
 own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
 output means open.
 
-**OPEN — the shipped suite's no-Python fallback cases exit 127 on Git Bash on Windows,**
-uninvestigated (**DD-124**). Check: on a Windows host, `bash scripts/test-ladder-guards.sh 2>&1 |
-grep 'FAIL.*without Python'` — any line means open.
+**OPEN — the shipped suite fails on Git Bash on Windows; the twelve failures seen come from two
+defects of its own harness:** its no-Python shim copies tools that then exit 127, and its
+JSON-banner decode compares Python's `\r\n` with `\n` (**DD-133**). A fix to the suite is owed,
+fixture-first; the guard's own no-Python fallback on Windows, and the suite past its 114th case
+there, are still unmeasured. Check: on a Windows host,
+`bash scripts/test-ladder-guards.sh 2>&1 | grep -E 'FAIL.*(without Python|by both readers|--json=)'`
+— any line means open.
 
 
 
@@ -120,6 +124,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **The Windows suite failures investigated: both causes seen are in the suite's own
+  harness, the guard's no-Python path there still unmeasured; the queue item restated with them,
+  and the finished 17.1.0 train's Changelog lines folded** (**DD-133**).
 - 2026-12-03 — **N1's cross-plan order dropped, G1 proposing the order; the Windows exit-127
   item kept in the queue** (**DD-132**).
 - 2026-12-03 — **The owner declined M3(e), M3b(d) and the Gemini CLI live probe; the probe item
@@ -129,49 +136,18 @@ rows — this section is a pointer index, not a narrative.
 - 2026-12-03 — **Housekeeping: the `amh-v17.1.0` queue item closed, the tag seen on `origin` at
   `db69953` that day; the adapter and ladder-throughput plans archived to `docs/history/`; the
   queue-cycle plan's §2 item 11 and M4b table brought up to date** (no ledger row: no decision).
-- 2026-12-02 — **Antigravity App 2.36.0 on Windows re-probed on the new hook commands: banner,
-  denials and fail-closed `exit 1` hook all seen; a failing `SessionStart` is silent. The banner
-  now names a branch with no commits yet** (**DD-129**).
+- 2026-11-23 through 2026-12-02 — **The 17.1.0 train, folded: the Gemini CLI and Antigravity
+  adapter plan A0 to A5 with its live probes, re-probe and fixes, and the ladder-throughput
+  plan T0 to T3** (**DD-111** to **DD-129**; both plans in `docs/history/`).
 - 2026-11-26 — **Queue-cycle plan rev 2: the owner's four points on the queue's size, Tideo's
   item form, unapproved drafts and plans held live by a leftover, with re-taken measurements
   and two new units, M3b (a plan retires on its own trigger) and M4b (triage the open queue)**
   (no ledger row: nothing is decided yet).
-- 2026-11-25 — **Ladder throughput, T3 dropped: the full ladder is CPU-bound on 4 cores, so
-  splitting its longest stage cannot cut it by the 25% the plan required** (**DD-128**).
-- 2026-11-25 — **Ladder throughput, T2: `scripts/verify.sh` runs its five stages after the parse
-  check concurrently, at most `AMH_JOBS` at a time, printing each in the fixed order**
-  (**DD-127**).
-- 2026-11-25 — **Ladder throughput, T1: the command guard's self-test splits its cases across
-  `AMH_JOBS` workers and counts that each ran exactly once** (**DD-126**).
-- 2026-11-25 — **Ladder throughput, T0: the plan adopted, with the measurements behind it**
-  (**DD-125**).
-- 2026-11-25 — **Antigravity hooks reach Git Bash from `cmd.exe` and `sh` alike, its `run_command`
-  is read by the PowerShell reader on Windows, and the guard's parser stops writing `\r\n` on
-  Windows, which had sent Claude's PowerShell payloads to the bash reader** (**DD-123**,
-  **DD-124**).
-- 2026-11-25 — **Antigravity live probes: CLI print mode on Linux works; on the App on Windows
-  the hooks run in `cmd.exe` and the guard allows everything** (**DD-121**, **DD-122**).
-- 2026-11-23 through 2026-11-24 — **The Gemini CLI and Antigravity adapter plan, A0 to A5,
-  folded, with the Remote Agents probe and the live-probe fixes it needed; the research-gaps
-  plan and the merged pipefail plan archived** (**DD-111** to **DD-120**; the plan,
-  `docs/history/2026-11-23-antigravity-gemini-adapter.md`).
 - 2026-11-22 — **Build-output secret scan, B0: a draft plan committed for a ladder rung that runs
   the secret scan over the build output an adopter names, a Resend redaction class and a seed
   sentence on client-exposed variables; B1, its review, is queued** (no ledger row: nothing is
   decided yet).
-- 2026-11-18 through 2026-11-19 — **The H4b follow-ups, the PR #75 review fixes F1 to F3 and
-  the pipefail race R1, folded** (**DD-097** to **DD-110**; `docs/history/`
-  `2026-11-01-harness-research-gaps-h4b-results.md` §5,
-  `2026-11-01-harness-research-gaps-h4b-probe.sh`, `2026-11-19-pr75-review-fixes.md` and
-  `2026-11-19-pipefail-grep-race.md`).
-- 2026-11-13 through 2026-11-17 — **The research-gaps plan's units and H4b follow-ups, folded**
-  (**DD-072** to **DD-096**, the plan's §1 and §5, companions
-  `2026-11-01-harness-research-gaps-h1-inventory.md`,
-  `2026-11-01-harness-research-gaps-h2-relocation.md`,
-  `2026-11-01-harness-research-gaps-h3-layout.md`,
-  `2026-11-01-harness-research-gaps-h4a-containment.md`,
-  `2026-11-01-harness-research-gaps-h5-classification.md` and
-  `2026-11-01-harness-research-gaps-h6-runs.md`).
-- 2026-07-25 through 2026-11-12 — **Everything before that, folded.** Founding through the
-  17.0.0 draft (**DD-001** to **DD-073**, **DC-020** to **DC-044**, and the volumes before them;
-  `docs/history/`).
+- 2026-07-25 through 2026-11-19 — **Everything before that, folded.** Founding through the
+  17.0.0 draft, the research-gaps plan and its H4b follow-ups, the PR #75 review fixes and the
+  pipefail race (**DD-001** to **DD-110**, **DC-020** to **DC-044**, and the volumes before
+  them; `docs/history/`).
