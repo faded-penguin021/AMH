@@ -8,6 +8,7 @@
 > approves no unit. Whether it gets a review before adoption, as the other three live plans
 > did, is the owner's first decision (§2, item 1).
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.**
+> Housekeeping on 2026-12-03 brought §2 item 11 and two M4b rows up to date; no unit changed.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -91,8 +92,9 @@ plan's read bears on those.
 10. **One fresh-context reviewer, at the strongest tier, for M3, M3b, M4, M5a's seed half, M6,
     M7, M8 and M9.** That needs the standing no-subagents instruction lifted for exactly that
     pass, or the owner runs the reviewer.
-11. **Where M3, M3b and M4 ship** (2026-11-26): inside the unreleased 17.1.0, or as their own
-    version after it is tagged. M4(c) adds a check that can fail an adopter's ladder, which
+11. **Where M3, M3b and M4 ship** (2026-11-26), settled by events: `amh-v17.1.0` was seen
+    tagged on `origin` on 2026-12-03, so they ship in a version after it, and which one is
+    item 9's question. M4(c) adds a check that can fail an adopter's ladder, which
     argues for its own version.
 
 ## 3. What was measured
@@ -337,10 +339,10 @@ unit, and every unit still needs its own approval.
   | Research-gaps leftovers (P6, H8) | one ledger row with both reopening conditions and a Decided non-items line; delete the item (M3b(b)) | none, if M3b is adopted |
   | G1 and B1, the two gpt-6-astra review runs | one item: "run these reviews", listing both | none |
   | Gemini CLI and Antigravity live probe | the procedure moves to `docs/RUNBOOK.md` → **Host rails and what they miss**; the item keeps the action and its `Check:` | whether to decline the Gemini CLI half: the owner reported its retirement for most users on 2026-06-18 |
-  | Antigravity App re-probe on Windows | kept, shortened to the action and a pointer to the same runbook procedure | none |
+  | Antigravity App re-probe on Windows | done before M4b (**DD-129**) | none |
   | N1's cross-plan order | the order it states interleaves research-gaps units that are all done | close it, or restate it for the plans still live |
   | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | whether it waits for a Windows session |
-  | Tag `amh-v17.1.0` | kept | none |
+  | Tag `amh-v17.1.0` | closed before M4b: the tag was seen on `origin` on 2026-12-03 | none |
   | The queue-cycle plan itself | kept until M1 and adoption are decided | none |
   | Backtick quotes; stand-down exits | kept; each shortened to the M4(c) form | none |
 

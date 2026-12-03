@@ -35,12 +35,6 @@ that unit:
   carries the queue's size, the queue triage and when a plan retires (M3b, M4, M4b).
 - `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
-- `2026-11-23-antigravity-gemini-adapter.md`, adopted: a Gemini CLI and Antigravity adapter,
-  every unit done, A5 last, drafting 17.1.0 (**DD-117**), and the Windows hooks fix made in this
-  tree (**DD-123**), re-probed on the App (**DD-129**); the tag and the Gemini CLI probe are in
-  the Owner queue, and the session that merges the train archives the plan.
-- `2026-11-25-ladder-throughput.md`, adopted: every unit done or dropped, T3 dropped
-  (**DD-125**, **DD-128**); the session that merges the train archives or deletes it.
 
 Operational gotchas:
 
@@ -95,12 +89,6 @@ output means open.
 **OPEN — the shipped suite's no-Python fallback cases exit 127 on Git Bash on Windows,**
 uninvestigated (**DD-124**). Check: on a Windows host, `bash scripts/test-ladder-guards.sh 2>&1 |
 grep 'FAIL.*without Python'` — any line means open.
-
-**OPEN — tag `amh-v17.1.0` once the train carrying 17.1.0 merges** (the adapter plan's A5).
-`harness/VERSION` here says 17.1.0; tag the merge commit on `main`, after checking that the
-squash message carries no poison token (**DC-040**). Check: `git ls-remote --tags origin
-amh-v17.1.0` — a line naming the tag means done; no output with exit 0 means open, and a
-non-zero exit means `origin` was not reached and settles nothing.
 
 **OPEN — probe the Gemini CLI and Antigravity adapters on a live host** (the adapter plan's A5).
 Antigravity is done: CLI print mode on Linux and the App on Windows (**DD-121**, **DD-122**,
@@ -158,6 +146,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Housekeeping: the `amh-v17.1.0` queue item closed, the tag seen on `origin` at
+  `db69953` that day; the adapter and ladder-throughput plans archived to `docs/history/`; the
+  queue-cycle plan's §2 item 11 and M4b table brought up to date** (no ledger row: no decision).
 - 2026-12-02 — **Antigravity App 2.36.0 on Windows re-probed on the new hook commands: banner,
   denials and fail-closed `exit 1` hook all seen; a failing `SessionStart` is silent. The banner
   now names a branch with no commits yet** (**DD-129**).
@@ -183,7 +174,7 @@ rows — this section is a pointer index, not a narrative.
 - 2026-11-23 through 2026-11-24 — **The Gemini CLI and Antigravity adapter plan, A0 to A5,
   folded, with the Remote Agents probe and the live-probe fixes it needed; the research-gaps
   plan and the merged pipefail plan archived** (**DD-111** to **DD-120**; the plan,
-  `docs/plans/2026-11-23-antigravity-gemini-adapter.md`).
+  `docs/history/2026-11-23-antigravity-gemini-adapter.md`).
 - 2026-11-22 — **Build-output secret scan, B0: a draft plan committed for a ladder rung that runs
   the secret scan over the build output an adopter names, a Resend redaction class and a seed
   sentence on client-exposed variables; B1, its review, is queued** (no ledger row: nothing is
