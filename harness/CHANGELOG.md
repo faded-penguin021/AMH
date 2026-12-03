@@ -11,8 +11,27 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
-## 17.1.1 — 2026-12-03
+## 18.0.0 — 2026-12-03
 
+- **A finding has a default other than *ask*.** A unit's out-of-scope finding that is not a fork
+  no longer becomes an Owner-queue item. `docs/PROTOCOLS.md` → **Session discipline** 5 triages
+  it in order. What cannot wait, or only the owner can do, goes to the queue at once: a leak, a
+  red default branch, a blocker past its retries, a fork blocking the unit in flight, item 7's
+  four fork kinds, and an owner-only external action. A defect inside the plan's fix class is
+  fixed in the unit before its review pass, and only where a pass covers the fix. Anything else
+  goes to the plan's findings list as a proposed unit or parked with an observable reopening
+  condition, each with a sentence saying why it is no fork. The default fix class needs stating text that predates the finding, a test seen
+  failing first, nothing widened and a patch-level change. The owner may narrow or widen it when
+  adopting a plan, and no session may widen it.
+- **The state file's plan line counts the findings on the plan's list,** and the final chat
+  message repeats each count beside the queue. A plan closes by triage: each finding is fixed,
+  declined into the ledger by the owner, or left parked in a ledger row with its condition, and
+  none becomes a queue item by default.
+- **A measuring unit states beforehand what result triggers its fix,** approved with the plan.
+  A trigger that does not fire still owes the planned fix's review pass.
+- **Item 7 says what a non-fork finding is:** not queued. Outside any plan it goes to a ledger
+  row with its reopening condition unless the default class fixes it, and reaches the queue only when it asks the owner for
+  something. P8, P9 and P16 state the same.
 - **The shipped fixture suite no longer fails on Git Bash on Windows from its own test
   harness.** `test-ladder-guards.sh` built its PATH shims and its symlink fixtures with `ln -s`.
   Unless native symlinks are enabled, Git Bash turns that into a copy, and it fails outright on
@@ -34,10 +53,24 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 
 ### Upgrading
 
-Copy the 17.1.1 `test-ladder-guards.sh` and manifest through the normal upgrade procedure.
-Nothing else is required.
+Copy the 18.0.0 `test-ladder-guards.sh` and manifest through the normal upgrade procedure.
 
-This release is PATCH: it fixes the suite and changes nothing an adopter does.
+Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
+**Session discipline** 5 and the sentences on a non-fork finding in item 7 from
+`harness/templates/seed/docs/PROTOCOLS.md`, keeping your own item numbers. Then triage your Owner
+queue once. Move into its plan any item that is that plan's own finding and none of item 5's
+step-1 kinds. Give any other item that is no fork and asks the owner for nothing a ledger row with
+its reopening condition. Record each removed item's outcome as the queue's preamble requires.
+Only then give each live plan's line in `docs/STATE.md` the count of findings on its list. A plan
+you adopted before this keeps its approved units as they are. The trigger rule binds plans
+adopted from now on.
+
+Nothing enforces any of this. The triage, the fix class, the count and the closing triage are
+prose-only: no guard reads where a finding went, and nothing compares a count with its list.
+
+The suite fixes were drafted earlier in this train as PATCH 17.1.1, which was never tagged. The
+finding triage made the release MAJOR: queueing a non-fork finding was correct under 17.1.0 and
+is wrong now.
 
 ## 17.1.0 — 2026-11-24
 

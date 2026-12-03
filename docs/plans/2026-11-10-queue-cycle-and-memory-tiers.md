@@ -2,7 +2,7 @@
 
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
-> is done (DD-139).** Rev 1 was committed
+> is done (DD-139), and M3, the finding triage (DD-140, DD-141).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -383,7 +383,7 @@ commit's own resolution;
 a search on each decline's own words was too noisy to read ("Extra Dim" and "settle window" are
 ordinary vocabulary there).
 
-### M3 — give a finding a default other than *ask*
+### M3 — give a finding a default other than *ask*: done 2026-12-03
 
 - **Why:** §4, and the owner's third point.
 - **Options, Carbon choosing (§2, item 12).** They combine.
@@ -439,6 +439,16 @@ ordinary vocabulary there).
 - **Pass owed:** rule review, at the strongest tier.
 - **Acceptance:** the full ladder green, dist-drift included; `scripts/guards/doc-navigation.sh`
   covers any new pointer. No check can show that sessions follow the new default, and the unit says so.
+- **What ran (2026-12-03, DD-140, DD-141):** Carbon chose (a), (b) and (d), with (c) for plans
+  adopted from now on; no per-plan queue item, the count going on the plan's line in
+  `docs/STATE.md`, counting every finding on the list; the proposed class as the default, which the owner may narrow or widen; MAJOR
+  18.0.0, re-heading the untagged 17.1.1 entry; and the full rule text in the seed. Written into
+  **Session discipline** 5 and 7, the seed's copy, and P8, P9 and P16. The rule says no check can
+  show sessions follow it. Rule review: Gemini 4 Neon at `-e high`, one pass, on the full ladder
+  green: revise, with 4 high, 6 medium and 4 low findings. All were applied but two: a plan-less
+  fix inside the class and advance-approved proposed units are Carbon's choices, so DD-140 and
+  P16 now state them. Every live plan's line got its findings count. The ladder was re-run on the
+  corrected tree.
 
 ### M3b — a plan retires on its own trigger
 
@@ -553,7 +563,8 @@ ordinary vocabulary there).
   carries the evidence for its condition (**Session discipline** 11).
 - **Also:** when G1 and B1 leave the queue, the "(Owner queue)" pointers on their plans'
   `docs/STATE.md` lines go too; an item moved into a plan keeps its `Check:` and its ledger
-  citations.
+  citations. An item moved into a plan raises the findings count on that plan's line, which M3
+  set on every live plan (**Session discipline** 5).
 - **Acceptance:** `scripts/ladder.sh --guards-only` green; every deleted item has its outcome
   as a ledger row or Changelog line (the queue's preamble); every kept item meets M4(c)'s
   boundary if that unit has shipped.

@@ -44,6 +44,46 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
    path drift. On a checkout too shallow to show the commit that introduced the citing row, and
    with no default-branch baseline carrying it, that guard WARNs rather than guessing; a
    full-history checkout (CI uses `fetch-depth: 0`) answers it.
+
+   **A plan keeps its own findings; the Owner queue does not.** What a plan's unit finds outside
+   its scope is triaged in this order, and the first test it meets decides it:
+   1. **What cannot wait, or only the owner can do, goes to the Owner queue at once:** a leaked
+      credential, a red default branch, a blocker that survives a second retry (item 6), a fork
+      that blocks the unit in flight, any of item 7's four fork kinds, and an external action
+      only the owner can take, such as a merge, a tag or a forge setting, with its `Check:`.
+   2. **A defect is fixed in the unit, unasked, only inside the plan's fix class.** The default
+      class, which the owner may narrow or widen when adopting the plan and no session may widen:
+      the script's own header or a ledger row states the behaviour, and that text predates the
+      finding — a row written to state it does not count; a fixture reproducing the defect is
+      seen failing first (item 13); nothing widens — a new list member, arm or judged surface
+      is a widening (P13), never a defect; and the change is PATCH. The fix lands before the
+      unit's pass runs, so that pass covers it, and a file the fix touches makes the unit owe
+      the pass that file owes. A fix no pass would cover is not made unasked: a finding made
+      after the unit's one pass has reported, which cannot be repeated (**Rule-review
+      protocol**), or in a unit that owes no pass and touches no file that owes one, goes to
+      step 3.
+   3. **Everything else goes to the plan's findings list**, each entry with its disposition and
+      a sentence saying why it is none of item 7's four fork kinds. The disposition is a proposed
+      unit, which runs only on the owner's approval of it like any other unit, unless the owner's
+      adoption of the plan approved such units in advance, and which owes the pass its change
+      earns (item 10); or parked, with a condition that reopens it which a session could observe.
+      A pass the unit owes that has not yet reported checks each sentence; the plan's closing
+      triage reads the rest. A finding is never an Owner-queue item by default, and the list
+      holds findings, not state.
+
+   The plan's line in `docs/STATE.md` states how many findings its list holds, proposed and
+   parked, as the plan file stands in the tree, and the unit that changes the list changes the
+   count; the final chat message repeats each live plan's count beside the Owner queue. The
+   count is a disclosure, never a target. **A measuring unit states beforehand the result that
+   triggers its fix**, and the owner approves the trigger with the plan, both or neither; a
+   trigger that does not fire still owes the planned fix's pass (item 10). The trigger rule
+   binds a plan when it is adopted and does not reopen units already approved. **A plan closes
+   by triage:** each finding on its list is fixed, declined into the ledger as a non-item, or
+   left parked in a ledger row that carries its reopening condition, since the plan itself is
+   archived or deleted; the closing chat message lists every finding not fixed. Declining is
+   the owner's; a session fixes inside the class or parks. None becomes an Owner-queue item by
+   default. Prose-only: no check can show that sessions follow this default, and nothing
+   compares a count with its list.
 6. **Recovery (bounded).** If the unit in flight has gone wrong: reset to the last green
    checkpoint, re-run the ladder to confirm green, re-attempt smaller — recording any durable
    lesson first. Recovery is not infinite: if the SAME blocker survives a second
@@ -60,7 +100,13 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
    options and your recommendation under STATE → Owner queue → Open questions, then move to
    independent work. Genuinely unsure whether something is a fork? Treat it as one —
    escalation costs the owner one read; a wrong guess can cost a segment. Routine engineering
-   judgement inside a unit's stated scope is NOT a fork. The final chat message restates the
+   judgement inside a unit's stated scope is NOT a fork. **A finding that is none of the four is
+   not a fork, and it is not queued:** a plan's unit triages it under item 5, into the plan. A
+   unit that belongs to no plan triages it the same way, with the ledger in the plan's place: a
+   defect inside the default fix class is fixed under item 5's step 2, with no plan to widen
+   the class; anything else gets a ledger row stating the
+   condition that reopens it, with a Changelog pointer, and reaches the Owner queue only when it
+   asks the owner for an action or a choice (**DD-043**). The final chat message restates the
    Owner queue — **each item tested first, never copied forward.** Run the `Check:` command an
    item carries and read its OUTPUT against the resolution the item states — not its exit
    status, which is a property of the command and says nothing about the item (a check written

@@ -267,11 +267,25 @@ independent work. Routine engineering judgement inside a unit's stated scope is 
 the rule exists for decisions the owner would want to make, not as cover for avoiding decisions
 the agent should make.
 
+**A finding is not a fork by default.** What a unit finds outside its scope and is none of the
+four kinds above does not go to the queue: a plan's unit keeps it in the plan (P16), and a unit
+outside any plan fixes it only inside the default class (P16) and otherwise records it in the
+ledger with the condition that reopens it, queueing it only when it asks the owner for an action
+or a choice. Without that default the queue grows with the amount of
+work done, because every finding becomes one more question, asked once per finding, about a class
+of finding the owner could have answered once. Only what cannot wait, or only the owner can do,
+goes to the queue at once: a
+leaked credential, a red default branch, a blocker that survives its retries (P7), a fork that
+blocks the unit in flight, the four kinds above, and an external action only the owner can take
+(P9).
+
 **P9. The Owner queue is the bidirectional human-in-the-loop channel.** One protected section
 in the state file holds **Pending owner actions** (things only the human can do — merging,
 tagging, on-device or production verification), **Open questions** (P8), and **Incoming
 findings** (the intake where the human drops manual-test results, guaranteed to be seen because
-reading the state file is protocol step 1 of the next session). Items leave the queue only when
+reading the state file is protocol step 1 of the next session). It does not hold a plan's own
+findings: those stay in the plan's list, and the plan's line in the state file carries how many
+are parked (P16). Items leave the queue only when
 done, answered or triaged, with the outcome recorded as a changelog line or a ledger row. Every
 session's **final chat message restates the queue**, so the human never has to open the file to
 know what is pending. A guard warns if a compression pass deletes the section.
@@ -597,6 +611,30 @@ completed plan worth retaining whole into the archive if that tier exists; other
 it. Either way its durable outcomes must live in changelog lines and ledger rows (P11 — code
 never cites a plan, because even an archived plan is historical context while the ledger is
 permanent memory).
+
+**A plan carries its own findings, and its dispositions are chosen once, at adoption.** With the
+plan the owner picks what a unit may do with a finding unasked. The default class: fix a defect
+when the file's own header, a specification or a ledger row that predates the finding states the
+behaviour, a test reproducing it fails first (P21), nothing widens — a new list member, arm or
+judged surface is a widening (P13), never a defect — and the change is a patch-level fix that
+changes no binding rule or public contract. The fix lands before the unit's review pass, which
+covers it, and a file it touches makes the unit owe that file's pass; a fix no pass would cover —
+one found after the unit's one pass has reported, or in a unit that owes none — is not made
+unasked. The owner may narrow or widen the class; a session may not widen it, and the stating
+text must predate the finding, or a session could write the text that admits its own fix.
+Everything else goes to the plan's findings list, each entry with a sentence saying why it is no
+fork (P8): as a proposed unit, which needs the owner's approval like any unit unless the owner's
+adoption of the plan approved such units in advance, or parked with a condition a session could
+observe. The state file's line for the plan states how many findings the list holds, and the
+final chat message repeats it, so a finding never sits where the owner does not look. A measuring
+unit states beforehand the result that triggers its fix, approved with the plan, so a session can
+neither set a trigger nothing could miss nor one nothing could meet; a trigger that does not fire
+still owes the planned fix's review. **A plan closes by triage:** each finding is fixed, declined
+into the ledger as a non-item by the owner, or left parked in a ledger row carrying its
+condition, because the plan itself is archived or deleted; none becomes a queue item by default.
+The owner then reads one list per plan, at its close, instead of one queue item per finding.
+Prose-only: no check can show that sessions follow the default, and nothing compares a count
+with its list.
 
 **P17. Secrets are write-only to the agent.** Session environments carry credentials — VCS
 tokens, proxy auth, deploy keys — even when the codebase ships none. Never dump environments

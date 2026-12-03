@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 17.1.1** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 18.0.0** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -24,18 +24,18 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 `docs/LEDGER_D.md` is the live ledger volume.
 
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
-that unit:
+that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted: S1, S2, S6a and S3 approved on 2026-11-10, to
+- `2026-11-04-spill-guard-borrowings.md`, adopted, no findings listed: S1, S2, S6a and S3 approved on 2026-11-10, to
   run in that order, each with its own review and its version settled when its behaviour is
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; G1, one review of both, comes first (Owner queue).
-- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted: M1, its review, and M2, its
-  measurement, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  nothing approved, no findings listed in either; G1, one review of both, comes first (Owner queue).
+- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 3 findings listed, all parked (its §7): M1,
+  its review, M2, its measurement, and M3, the finding triage, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
-- `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
+- `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
 
 Operational gotchas:
@@ -84,9 +84,9 @@ payload or an early exit answers nothing, which that host takes as allow (owner,
 own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
 output means open.
 
-**OPEN — tag `amh-v17.1.1` once the train carrying the 17.1.1 suite fix merges** (Cut a
-harness release: tagging is the owner's step). Check: `git ls-remote --tags origin amh-v17.1.1`
-— no output means open.
+**OPEN — tag `amh-v18.0.0` once the train carrying it merges** (Cut a harness release:
+tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.0` — no output means
+open.
 
 
 
@@ -119,6 +119,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Queue-cycle plan M3: a non-fork finding gets a default other than the Owner
+  queue — the plan's findings list, a fix class chosen at adoption, triggers stated beforehand,
+  and triage at a plan's close — in Session discipline 5 and 7, the seed and P8, P9 and P16;
+  the 17.1.1 draft re-headed as MAJOR 18.0.0** (**DD-140**, **DD-141**).
 - 2026-12-03 — **Queue-cycle plan M2: the state file's pressure and the queue's flow measured,
   with `2026-11-10-queue-cycle-m2-replay.sh` and its output `2026-11-10-queue-cycle-m2-replay.out`
   beside the plan; no rule changed** (**DD-139**).
