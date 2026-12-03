@@ -31,10 +31,10 @@ that unit:
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; G1, one review of both, comes first (Owner queue).
-- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 3, provisionally adopted: every unit runs
-  unless M1, its review, advises against it (**DD-130**). The plan runner runs it on this branch,
-  M1 first, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner queue
-  (**DD-137**).
+- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted: M1, its review, is done, and
+  every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
+  queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
 
@@ -119,6 +119,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Queue-cycle plan M1: Neon's review folded as rev 4, re-taken figures and the
+  queue's history added, M8b, M8d and M9 dropped** (**DD-138**).
 - 2026-12-03 — **Queue-cycle plan handed to the plan runner: Carbon decides each fork, no unit
   adds to the Owner queue, M4b moves each queue item into the plan that carries it, and the M1
   item left the queue** (**DD-137**).

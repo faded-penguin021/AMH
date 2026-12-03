@@ -1,9 +1,10 @@
 # PLAN — the Owner-queue cycle, working-memory pressure, and what the principles leave unsaid
 
-> **Status: rev 3, 2026-12-03: provisionally adopted, every unit approved unless M1 advises
-> against it (§2, item 2; DD-130).** Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the
-> owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b and M4b. Rev 3 records the owner's
-> answers in §2 and changes no unit. M1 runs first; nothing else starts before it folds.
+> **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
+> 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138).** Rev 1 was committed
+> on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
+> and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
+> figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** Every unit is
 > run by the plan runner on `session/windows-suite-fix` while the owner is away, and Gemini 4
 > Carbon decides each fork, never the owner (§2, items 12 and 13; DD-137). **Do not archive or
@@ -14,8 +15,8 @@ rows. Code cites ledger rows and never this file, and no ledger row may cite thi
 When the work is done, archive this file to `docs/history/` or delete it (`docs/PROTOCOLS.md` →
 **Session discipline** 5).
 
-Unit names carry an `M` prefix (for *memory*), distinct from the `H`, `S`, `N` and `G` units of
-the four other plans.
+Unit names carry an `M` prefix (for *memory*), distinct from the `S`, `N`, `G` and `B` units of
+the four other live plans and the `H`, `A` and `T` units of archived ones.
 
 ## 1. Where this came from, and what it leaves out
 
@@ -63,8 +64,8 @@ On 2026-11-26 the owner called the queue "out of hand" and added four more point
 
 **Left out, because another plan or queue item carries it:** what every session must read and
 what may move out of the constitution (research-gaps H1, H2, H3); the host sandbox (H4a, H4b);
-invariants against compensations (H5); behavioural evidence (H6a, H6b, H7); the fix for a
-failed `mktemp` (Owner queue, **DD-072**); and every command-guard gap. §6 says where this
+invariants against compensations (H5); behavioural evidence (H6a, H6b, H7); and every
+command-guard gap. The fix for a failed `mktemp` has shipped (**DD-072**, `scripts/ladder.sh`). §6 says where this
 plan's read bears on those.
 
 ## 2. Owner decisions this plan needs
@@ -77,7 +78,8 @@ is put to Carbon when its unit starts, with M1's view beside it (item 12).
    for no one. Mandate: correctness, and the bug classes in `docs/PROTOCOLS.md` → **Adversarial
    review protocol**; it also recommends which units to adopt.
 2. **Adoption:** provisionally every unit, unless M1 gives a genuine reason against one. Every
-   unit M1 advises is approved to run, in §5's order.
+   unit M1 advises is approved to run, in §5's order. M1 advised against M8b, M8d and M9 and
+   for every other unit with the changes §9 lists (**DD-138**).
 3. **The downstream move (M2):** Tideo, at the owner's pointer to its state file's Decided
    non-items. Measured on its clone at `f3938e3` (2026-12-02): the section moved verbatim to
    `docs/rebuild/DECIDED_NON_ITEMS.md` by the owner's grant of 2026-10-06 (its DD-037), because a
@@ -94,7 +96,8 @@ is put to Carbon when its unit starts, with M1's view beside it (item 12).
 5. **M4:** no option chosen. The owner's idea, explicitly not a decision: widen what a pass may
    fold. The Gemini CLI half of the probe item is declined, the CLI being deprecated, and
    the item closed (**DD-131**). N1's cross-plan order is dropped, G1 proposing the order; the
-   Windows exit-127 item stays in the queue, the owner having a Windows host (**DD-132**).
+   Windows exit-127 item stays in the queue, the owner having a Windows host (**DD-132**). That
+   item closed later the same day, when the suite fix's native run passed (**DD-134**).
 6. **M5b:** act only if the measurement shows it is worth acting on.
 7. **M7:** P2 keeps the analogy as stated; add the context window's role only where it fits.
 8. **M8 and M9:** the session running them decides.
@@ -174,6 +177,8 @@ Recorded so they are not proposed again from this read.
 
 ### 3.2 Re-taken on 2026-11-26, for the owner's points 5 to 8
 
+Historical: §3.3 has the figures M1 re-took on 2026-12-03, and where they differ, they win.
+
 Taken at `ffdb33f`, the tip of the train carrying 17.1.0, against `origin/main` at `6281bb5`,
 on Linux. The same commands as §3; sentences by `count_sentences` on each section.
 
@@ -188,6 +193,29 @@ on Linux. The same commands as §3; sentences by `count_sentences` on each secti
 | Plans in `docs/plans/` | here: six, 207,690 B; three approve nothing and one approves only its own review (B1). On `main`: the finished research-gaps plan, its eight companions and the finished pipefail plan, besides four of today's six. |
 | What ties a plan's archive to the merge | the status lines of the build-output and adapter plans ("The session that merges the train archives it afterwards") and the State file's line for the adapter plan. No session merges. Both plans' runner reads each unit's done marker from the file, which is a real reason not to move a plan while the runner has units left, and none once it has none. |
 | What would notice a finished plan | the plan-orphan tripwire in `scripts/ladder.sh`, local and WARN-only, fires only for a plan the State file does not name. A finished plan the State file still lists never fires it. |
+
+### 3.3 Re-taken on 2026-12-03 by M1
+
+Taken at `8312737` with §3's commands, bash 5.2, on Linux; sentences by `count_sentences` on each
+section. Measured unless marked.
+
+| What | Result |
+|---|---|
+| State file, by section | preamble 894 B, 6 sentences; Project 310, 2; Current state 1,585, 6; Owner queue 2,704, 21; Decided non-items 1,716, 1; Changelog 3,073, 4. Whole file 10,282 B and 35 sentences. |
+| The protected sections | 5,624 B and 30 sentences, leaving 3,592 B and 20 sentences for Current state and the Changelog, which hold 4,658 B and 10. **A pass over the trigger can land on today's tree;** §3.2's "cannot land" holds for the tree of 2026-11-26 only. |
+| What a pass may do to the queue | the seed's `docs/PROTOCOLS.md` → **Working-memory compression** lets a pass compress an item's prose and never drop an open one; this repository's copy of that section says neither. "No pass may fold the queue" in §3 and §3.2 overstates the seed's rule. |
+| Queue items | 6, 215 to 671 B each; the largest is the research-gaps leftovers. Since 2026-11-10, 14 headings opened and 15 closed (§4.1). |
+| Live plans | five, 181,564 B: two approve nothing (both command-guard plans), one approves only its review (B1), two are adopted. The adapter and ladder-throughput plans are in `docs/history/`. |
+| Ledger volume D | 137 rows in 206 lines, 190,159 B. At 1.5 lines and 1,388 B per row it would roll at about 530 rows and 0.74 MB (**estimated**). |
+| Rows with a headline, all volumes | 282 rows; 281 open with bold; 167 close it on the first physical line. |
+| What a topical search returns | `Windows` over volume D: 48,625 B as whole rows, 8,396 B as identifier and headline. |
+| The reference with no target | P3, P13 and P17 still cite "P20's companion" at `harness/src/10-principles.md` lines 210, 520 and 636. |
+| The threshold sentence | 11 files, this plan aside; unchanged. |
+| References outside the principles file and the bundle, tracked files at `8312737`, this plan included | P13: 73 in 21 files; P2: 84 in 24; P3: 70 in 24; P20: 16 in 9. |
+| `merges the train` in `docs/plans/` | the build-output plan's status line, and four lines of this plan that quote it. |
+
+Not re-taken: the full-ladder time and its verdict lines, the guard's per-call cost, the §3.1
+citation sweep.
 
 ## 4. The cycle, read from the measurements
 
@@ -218,28 +246,60 @@ finding, asked once per finding.
   queue grows by bytes faster than it grows by items, and the final chat message restates
   every byte (**Session discipline** 7).
 
-M3 cuts the first rule's inflow, M3b the first two drivers, M4 the third, and M4b applies all
-three once to the items open today.
+M3 cuts the inflow from the second, third and fourth rules, M3b the second driver, M4 the
+third, and M4b applies all three once to the items open today. The first driver stays: the
+owner declined M3b(d) (**DD-131**).
 
 **What this plan may not do.** P0 forbids making "owner decisions per change" a measured KPI.
 §3's queue-flow count is a one-off diagnosis. No unit below prints it, stores it, or judges it.
 
+### 4.1 Tested against the queue's history (M1)
+
+The headings each reachable commit opened and closed since 2026-11-10, classified by M1's
+reviewer and read back by this session against the headings. `main` is squash-merged, so an
+item opened and closed inside a train (the Antigravity App re-probe, **DD-129**) is invisible.
+Of the 11 distinct items opened, besides three rewordings:
+
+| Source | Items |
+|---|---|
+| The first rule standing alone, or the second | none |
+| The third rule, a review's leftover recommendation | 1: N1's last recommendation |
+| The fourth rule, a fork the owner wanted as an item | 2: the stand-down exits, the Windows exit-127 bug |
+| The first driver, a draft that becomes a file | 3: the queue-cycle plan, G1, B1 |
+| The second driver, a plan held live by a leftover | 1: the research-gaps leftovers |
+| None of §4's: an owner-only step, a release tag or a probe on the owner's host | 4: three tags, the Gemini CLI and Antigravity probe |
+
+The open count fell from 7 to 6 over the period, peaking at 10 when the 17.1.0 train merged.
+The history supports the drivers more than the rules: the largest single source is owner-only
+steps, which stay in the queue by design, and the next is drafts, whose rule the owner kept
+(**DD-131**). The third driver, an item carrying its procedure, is the probe item's 1,803 B.
+**DD-137** removed M1's item and directs M4b to move every other item a live plan carries
+into that plan.
+
 ## 5. The units
 
-**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M8a → M7 → M8b to M8d → M9.**
+**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M8a → M7 → M8c.** M8b, M8d and M9
+are dropped on M1's advice (§9).
 Part A (M2 to M4b) carries the owner's points of 2026-11-10 and 2026-11-26 and comes first.
-M3, M3b and M4 change rules and can share one review; M4b applies them and changes none. A blocked choice does not stall an independent
+M3, M3b and M4 change rules, and each gets its own pass before its commit: a pass covers only
+the unit its reviewer saw (`docs/PROTOCOLS.md` → **Rule-review protocol**). M4b applies them and
+changes none. A blocked choice does not stall an independent
 unit, and every unit M1 advises is approved (§2, item 2).
 
 ### M0 — commit the plan (docs-only): done 2026-11-10, as an open draft
 
-### M1 — review of this plan (docs-only)
+### M1 — review of this plan (docs-only): done 2026-12-03, folded as rev 4
 
 - **Do:** as H0.5 and N1 did. The reviewer replays §3, tests §4's reading against the queue's
   history, and attacks M3 and M4 for routes an agent could game, under §2 item 1's
   mandate. Findings fold in as rev 4 with a row each.
 - **Pass owed:** this unit is the pass.
 - **Acceptance:** `scripts/ladder.sh --guards-only` green on the folded plan.
+- **What ran:** Gemini 4 Neon at `-e high` through `.orch/neon.sh`, read-only, on a snapshot of
+  `8312737`, with the session's replay of §3 and of the queue's history beside it, since Neon
+  runs no commands. 17 findings, verdict: revise, then adopt every unit but M8b, M8d and M9.
+  Factual claims were read back or replayed before folding (§9). No fork arose, so no Carbon
+  call.
 
 ### M2 — measure the pressure and the flow (docs-only, measurement)
 
@@ -248,22 +308,27 @@ unit, and every unit M1 advises is approved (§2, item 2).
 - **Do:**
   - In a throwaway clone, take the state file over the trigger the way ordinary work would,
     then compress it as the runbook directs, folding only completed stages. Record what the
-    landing check says and how many bytes and sentences the fold could not reach.
+    landing check says and how many bytes and sentences the fold could not reach. Run it twice:
+    from today's tip, and from `db69953`, the 17.1.0 merge, whose queue held 10 items; today's
+    tree leaves room to land (§3.3), and 2026-11-26's `ffdb33f` is not reachable.
   - For each queue item opened in the reachable history, record which rule in §4 opened it and
-    how it closed. Where squash-merge has destroyed the answer, say so
+    how it closed, extending §4.1 back past 2026-11-10. Where squash-merge has destroyed the answer, say so
     (**Session discipline** 9).
   - Count re-proposals of Tideo's moved declines since 2026-10-06 (§2, item 3).
-- **Output:** a bounded summary appended here. It changes no rule.
+- **Output:** a bounded summary appended here. It changes no rule. If Tideo's clone is not
+  reachable from the runner's session, say so and count nothing.
 - **Pass owed:** none mandatory.
 - **Acceptance:** the replay script and its output are kept where a reviewer can reach them;
-  every figure says measured, estimated or reported.
+  every figure says measured, estimated or reported; `scripts/ladder.sh --guards-only` green.
 
 ### M3 — give a finding a default other than *ask*
 
 - **Why:** §4, and the owner's third point.
 - **Options, Carbon choosing (§2, item 12).** They combine.
   - (a) **Findings stay with their plan.** What a unit finds goes to a list in that plan, each
-    entry with a disposition. The queue carries one item per live plan. Anything that cannot
+    entry with a disposition, and only a finding of that plan's own units. The queue carries
+    one item per live plan; **DD-137** removed this plan's item and directs M4b to move the
+    others into their plans, so the form of that one item, or its replacement, is Carbon's. Anything that cannot
     wait for the plan to close still goes to the queue at once: a leak, a red default branch,
     a fork that blocks the unit in flight, or any of the four fork kinds in
     **Session discipline** 7.
@@ -285,20 +350,38 @@ unit, and every unit M1 advises is approved (§2, item 2).
 - **How each could be gamed.**
   - (b) lets a session call a widening a defect. The first two tests are artifacts: the quoted
     text and the failing fixture. The pass the unit already owes checks the classification.
-    The class is the owner's and a session cannot widen it.
+    The class is the owner's and a session cannot widen it. Not answered before rev 4: a unit
+    that owes no pass, or whose one pass has reported, would fix unreviewed. So an unasked fix
+    owes the pass its file owes, and a new list member, arm or judged surface is a widening
+    (P13), never a defect. The stating text must predate the finding: a row written to state
+    the behaviour does not count.
   - (a) lets findings sit where the owner does not look. The one queue item per plan states
-    how many are parked, and the final chat message repeats it.
+    how many are parked, and the final chat message repeats it. Without a queue item
+    (**DD-137**), the count goes on the plan's line in `docs/STATE.md`. A count also hides a
+    fork: each parked finding states why it is none of **Session discipline** 7's four kinds,
+    and the unit's pass checks that.
+  - (c) lets a session set a trigger nothing could miss, to bundle an unapproved fix, or one
+    nothing could meet, to drop a fix. The trigger is approved with the plan, and a trigger
+    that does not fire still owes the planned fix's pass (**Session discipline** 10).
+  - (d) lets a session decline an inconvenient finding, or park it on a condition nothing can
+    observe. Declining is the owner's, or Carbon's in this plan (**DD-137**); a session fixes
+    within (b) or parks on an observable condition, and the closing chat message lists every
+    parked finding.
+  - (a) puts findings in a file no size check reads. A list holds findings, not state.
   - (e) can be met by growing one plan instead of opening another. It is prose-only and it
     stays so.
 - **Touch:** `docs/PROTOCOLS.md` → **Session discipline** 5 and 7, the seed's
-  `docs/PROTOCOLS.md`, and P8, P9 and P16 where they describe the queue and plans.
+  `docs/PROTOCOLS.md`, and P8, P9 and P16 in `harness/src/10-principles.md` where they describe
+  the queue and plans, then `scripts/build-dist.sh`; an Upgrading note in `harness/CHANGELOG.md`
+  for the seed change.
 - **Pass owed:** rule review, at the strongest tier.
-- **Acceptance:** the full ladder green; `scripts/guards/doc-navigation.sh` covers any new
-  pointer. No check can show that sessions follow the new default, and the unit says so.
+- **Acceptance:** the full ladder green, dist-drift included; `scripts/guards/doc-navigation.sh`
+  covers any new pointer. No check can show that sessions follow the new default, and the unit says so.
 
-### M3b — a plan retires on its own trigger, and a draft is not a file
+### M3b — a plan retires on its own trigger
 
-- **Why:** the owner's points 7 and 8 (§1); §3.2; §4's first two added drivers.
+- **Why:** the owner's point 8 (§1); §3.2; §4's second added driver. Rule (d) answered point 7
+  and the first driver, and is declined (**DD-131**).
 - **Proposed rules.** They combine.
   - (a) **A plan is archived by the commit that settles its last unit**, or earlier, once
     every unit left is done, parked or declined. No merge, tag or release gates it, and the
@@ -319,11 +402,18 @@ unit, and every unit M1 advises is approved (§2, item 2).
     file forgets. A check that a listed plan is finished would judge meaning, and P3 forbids
     building a gate on that.
   - (f) No change.
-  - Recommendation: (a) to (c), (d) being declined. Of the live plans, rule (a) archives the
-    adapter plan in the commit after A5's runner, and rule (b) closes the research-gaps item.
+  - Recommendation: (a) to (c), (d) being declined. Of the live plans, rule (b) closes the
+    research-gaps item; the adapter plan is archived already.
 - **How each could be gamed.**
   - (a) lets a session call a unit parked to retire a plan early. Parking writes a ledger row
     with the reopening condition, and the owner sees the row; declining stays the owner's.
+    Not answered before rev 4: an approved unit is not the session's to park for this purpose;
+    it parks only on a blocker or a fork (**Session discipline** 6 and 7).
+  - (c) waits for a commit no unit makes: the runner stops after its last unit, as no session
+    merges. So the last unit's commit marks the plan finished on its `docs/STATE.md` line, and
+    the next session archives it and drops that line. The plan-orphan tripwire does not catch
+    a missed archive: it matches the plan's name anywhere in the state file, a Changelog line
+    included.
   - (d) lets a session keep a long answer in chat, where no later session reads it. That is
     the point: an unapproved answer is the owner's to keep or drop. If kept, it becomes a
     file under (d).
@@ -331,11 +421,10 @@ unit, and every unit M1 advises is approved (§2, item 2).
   the archive paragraphs of P2 in `harness/src/10-principles.md` (then
   `scripts/build-dist.sh`), and the status lines of the live plans that tie the archive to the
   merge.
-- **Pass owed:** rule review, at the strongest tier; shared with M3's where Carbon agrees (§2,
-  item 12).
+- **Pass owed:** rule review, at the strongest tier, its own (§5).
 - **Acceptance:** the full ladder green, dist-drift included; no live plan's status line names
-  the merge as its archive trigger (`grep -n 'merges the train' docs/plans/*.md` prints
-  nothing). (d) is declined (**DD-131**), so the unit adds no rule about drafts.
+  the merge as its archive trigger (`grep -n '^> .*merges the train' docs/plans/*.md` prints
+  nothing; this plan quotes the phrase outside its status line). (d) is declined (**DD-131**), so the unit adds no rule about drafts.
 
 ### M4 — size the protected sections without an uncounted one
 
@@ -354,13 +443,20 @@ unit, and every unit M1 advises is approved (§2, item 2).
   | (d) One budget per region | ceilings for what folds, a separate boundary for the protected sections | Nothing is uncounted, and moving text between regions escapes nothing. But a boundary that refuses a new queue item suppresses a fork, which P0 forbids, and one that only warns is a soft version of (a). |
   | (e) Name the condition | when the protected sections alone leave too little room, the rung says the fold cannot reach the ceilings and that relief is the owner's; the session parks instead of shaving | No exemption and no new budget. Substantive work stops until the owner answers, which is either the limit M3(e) asks for or an outage, by the owner's reading. |
   | (f) Raise the numbers | more room | Treats the size and not the inflow; **DB-038** and **DB-040** are the cautions. |
+  | (g) Widen what a pass may fold, the owner's idea (§2, item 5) | a pass may compress a queue item's prose, never drop an open one, as the seed already says (§3.3), and fold Decided non-items lines into clusters | Nothing is uncounted. A pass can blur an item until it asks nothing; the item's `Check:` and its decision must survive. |
 
   Recommendation: M3 and M3b first, because they cut what flows in; then (c) and (e); then
   measure again before considering (b) or (d). For (c), the form is Tideo's: an item is a
   decision (the fork, its options, a recommendation) or one owner action, dated, with at most
-  one `Check:`; a procedure it needs lives in the runbook, a plan section or a ledger row, and
-  the item names it. The boundary is set like the new-row boundary in `amh.conf`, and only a
-  new or changed item is measured, so no open item fails the day the rung ships. For Decided non-items: leave it in the state file until
+  one `Check:`; a procedure it needs lives in the runbook or a plan section, and the item names
+  it. A ledger row records a decision, not a procedure. The boundary is set like the new-row boundary in `amh.conf`, and only a
+  new or changed item is measured, so no open item fails the day the rung ships. The rung must
+  not assume this repository's `**OPEN` marker: the seed's queue uses numbered lists, so the
+  item form comes from configuration, and every body line of the section counts toward some
+  item or toward the section, or an unmarked paragraph escapes the bound. For (e): the rung
+  learns which sections are protected from configuration, `amh.conf` naming only the queue
+  today; it adds a diagnostic to the existing FAIL and never turns one into a WARN, which
+  would be (a) again. For Decided non-items: leave it in the state file until
   M2 has the downstream facts. If it moves, the destination is a runbook section with the
   pointer and heading in `scripts/guards/doc-navigation.sh`, and every playbook that can
   propose machinery names it as a read. That would be the owner's third grant of this kind,
@@ -368,13 +464,14 @@ unit, and every unit M1 advises is approved (§2, item 2).
 - **Pass owed:** one combined rule-review and adversarial pass, at the strongest tier. (c) and
   (e) change `scripts/ladder.sh`, which is glue.
 - **Acceptance:** for each rung change, a fixture that fails without it
-  (`docs/RUNBOOK.md` → **Add a guard**); the full ladder green; the seed state file and seed
-  runbook reconciled in the same unit.
+  (`docs/RUNBOOK.md` → **Add a guard**); the full ladder green; the seed state file, the seed's
+  `docs/PROTOCOLS.md` (the seed runbook carries no compression rule), `amh.conf` and
+  `harness/templates/amh.conf.example` reconciled in the same unit.
 
 ### M4b — triage the open queue under M3, M3b and M4 (docs-only)
 
-- **Why:** the rules above slow the inflow; the 11 items open on 2026-11-26 are still there.
-  This unit applies the rules once, and changes none.
+- **Why:** the rules above slow the inflow; 6 items were open at `8312737` (§3.3). This unit
+  applies the rules once, and changes none.
 - **Do:** re-take §3.2's item list, then for each item:
 
   | Item | Proposed disposition | Answer |
@@ -384,7 +481,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
   | Gemini CLI and Antigravity live probe | closed before M4b: Antigravity probed (**DD-121**, **DD-122**, **DD-129**), the Gemini CLI half declined (**DD-131**) | none |
   | Antigravity App re-probe on Windows | done before M4b (**DD-129**) | none |
   | N1's cross-plan order | closed before M4b: dropped, G1 proposes the order (**DD-132**) | none |
-  | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | answered: it stays in the queue, the owner having a Windows host (**DD-132**) |
+  | Windows no-Python fallback exit 127 | closed before M4b: kept by **DD-132**, then fixed and closed (**DD-134**, **DD-135**) | none |
   | Tag `amh-v17.1.0` | closed before M4b: the tag was seen on `origin` on 2026-12-03 | none |
   | The queue-cycle plan itself | closed before M4b: M1 handed to the runner (**DD-137**) | none |
   | Backtick quotes; stand-down exits | each leaves the queue for the command-guard gap plan | answered (§2, item 13) |
@@ -392,6 +489,9 @@ unit, and every unit M1 advises is approved (§2, item 2).
 
 - **Pass owed:** none mandatory: it moves text and changes no rule. A ledger row it writes
   carries the evidence for its condition (**Session discipline** 11).
+- **Also:** when G1 and B1 leave the queue, the "(Owner queue)" pointers on their plans'
+  `docs/STATE.md` lines go too; an item moved into a plan keeps its `Check:` and its ledger
+  citations.
 - **Acceptance:** `scripts/ladder.sh --guards-only` green; every deleted item has its outcome
   as a ledger row or Changelog line (the queue's preamble); every kept item meets M4(c)'s
   boundary if that unit has shipped.
@@ -403,8 +503,10 @@ unit, and every unit M1 advises is approved (§2, item 2).
   volume chain, print each hit's identifier and bold headline, then read the rows chosen. It
   must also work on the wrapped volumes, where a headline can run past its first line.
 - **Pass owed:** none for this repository's runbook, where the section is operational. The
-  seed runbook is under `harness/templates/`, so carrying the example there owes the
-  rule-review pass; Carbon picks whether this unit includes it (§2, item 12).
+  seed runbook has no such section; the seed's retrieval guidance is in
+  `harness/templates/seed/AGENTS.md`, so carrying the example there owes the rule-review pass.
+  Carbon picks whether this unit includes it before the work starts (§2, item 12), so a
+  smaller unit is never decided after the fact.
 - **Acceptance:** the example, run as written, prints one line per matching row in every
   volume; `scripts/ladder.sh --guards-only` green.
 
@@ -415,8 +517,10 @@ unit, and every unit M1 advises is approved (§2, item 2).
 - **Do:** re-take §3's ledger rows and put three options to Carbon (§2, item 12): no change;
   a boundary on rows instead of lines; a lower `LEDGER_LINE_CAP`. A failing byte cap is not
   among them: **DA-022** declined it and this plan has no incident to reopen it with.
-- **Pass owed:** rule review if a boundary changes. The decision itself owes none.
-- **Acceptance:** the figures are replayable; the choice is recorded as a ledger row.
+- **Pass owed:** rule review at the strongest tier, whatever Carbon picks: a unit set to
+  decide a change owes that change's pass, no change included (**Session discipline** 10).
+- **Acceptance:** the figures are replayable; the choice is recorded as a ledger row; a
+  changed boundary ships with a fixture that fails without it; `scripts/ladder.sh` green.
 
 ### M6 — list the checks that can end without a verdict (measurement)
 
@@ -425,11 +529,14 @@ unit, and every unit M1 advises is approved (§2, item 2).
   green tree, which says nothing about checks that share a section.
 - **Do:** for each check in `scripts/ladder.sh` and each repo-local guard, record whether it
   can return without printing `ok`, `skip`, `WARN` or `FAIL`, and whether that is by design.
-  Hand the list to the open decision on **DD-072**, so a fix can cover the class and not only
-  `mktemp`. This unit repairs nothing.
+  **DD-072**'s `mktemp` fix has shipped, so no decision is open to hand it to: a check that
+  can end silent over a defect becomes a unit appended to this plan, one by design is
+  recorded as such, and one no single unit resolves goes to §7 with its condition and a
+  ledger row (§2, item 4). This unit repairs nothing.
 - **Pass owed:** rule review, since it evaluates a change to guard semantics
   (**Session discipline** 10).
-- **Acceptance:** each entry names the line and a replay; the list is appended here.
+- **Acceptance:** each entry names the line and a replay; the list is appended here;
+  `scripts/ladder.sh --guards-only` green.
 
 ### M7 — P2 says what the analogy holds and where it does not
 
@@ -444,37 +551,42 @@ unit, and every unit M1 advises is approved (§2, item 2).
   - **the runbook, plans, the guard's header and the configuration's comments have no tier.**
   P2 names three corollaries the analogy makes "self-evident" and then needs about ten
   paragraphs that it did not predict.
-- **Options, settled by §2 item 7:** (a) keep the names; add the context window as the tier above;
-  restate corollary (a) as context to commit; say where the analogy stops; drop the
-  load-bearing claim until a scenario tests it. (b) Replace the table with two axes: when a
-  text is loaded (always, on a trigger, by address, never) and how it may change. (c) No
-  change. Recommendation: (a), with (b)'s two axes as one sentence.
-- **Touch:** `harness/src/10-principles.md`, then `scripts/build-dist.sh`
-  (`docs/RUNBOOK.md` → **Change or add a harness principle**).
+- **Settled by §2 item 7:** P2 keeps the analogy and its load-bearing claim as stated, and
+  the unit adds the context window's role where it fits. Rev 3's other options (restating
+  corollary (a), saying where the analogy stops, dropping the claim, the two axes) went
+  past that answer and are not this unit's.
+- **Touch:** `harness/src/10-principles.md`, then `scripts/build-dist.sh`, and
+  `harness/CHANGELOG.md` (`docs/RUNBOOK.md` → **Change or add a harness principle**).
 - **Pass owed:** rule review, at the strongest tier.
 - **Acceptance:** the full ladder green, dist-drift included. No rule's force changes; the
   reviewer checks that.
 
 ### M8 — state once what is now said in several places
 
-Four separate units; each is the playbook above, rule review at the strongest tier, and the
-full ladder.
+Two units remain, M8a and M8c; each is the playbook above, rule review at the strongest tier,
+and the full ladder, dist-drift included. M8b and M8d are dropped on M1's advice (§9, F16).
 
 - **M8a — the reference with no target.** State the rule that "P20's companion" points at:
   prose must not imply a check no script performs, and each rule says which layer holds it.
-  **D-010** is its row. P3 is the likely home.
-- **M8b — the incident bar.** It decides more proposals than any numbered principle and has
-  no number. The owner's answer of 2026-11-10 is now written down for the command guard only,
-  in P13 (**DD-074**): a defect in what it already claims is a bug, and a widening is gated by
-  what it newly refuses. Whether that rule reaches any other rail stays M8b's question; the
-  owner declined to widen it on 2026-11-13.
+  **D-010** is its row. P3 is the likely home. Acceptance adds: the three citations of §3.3
+  resolve, and `grep -n -i companion harness/src/10-principles.md` finds none without a
+  target.
+- **M8b — the incident bar: dropped by M1.** It decides more proposals than any numbered
+  principle and has no number. The owner's answer of 2026-11-10 is written down for the
+  command guard only, in P13 (**DD-074**): a defect in what it already claims is a bug, and a
+  widening is gated by what it newly refuses. Whether that rule reaches any other rail was
+  M8b's question. Dropped because P13 already says every other rail keeps the incident bar,
+  and the owner declined to widen it on 2026-11-13.
 - **M8c — a check has three answers.** Clean, dirty and did-not-look, and the third never
   prints as the first. It is in P9's release line, **DC-002**, `scripts/guards/path-refs.sh`,
-  the session banner and **DD-072**, and is stated as a principle nowhere.
-- **M8d — what a threshold is for.** One principle in place of the sentence §3 found in 11
-  files. The five ledger preambles are editable; the rows are not, and none need change.
+  the session banner and **DD-072**, and is stated as a principle nowhere. Acceptance adds:
+  the places it is now said point at the new statement, and no rule's force changes.
+- **M8d — what a threshold is for: dropped by M1.** One principle in place of the sentence §3
+  found in 11 files. The five ledger preambles are editable; the rows are not, and none need
+  change. Dropped because each copy sits where its threshold is read: a principle in their
+  place moves the sentence away from its point of use, and one beside them makes a twelfth.
 
-### M9 — consolidate without renumbering
+### M9 — consolidate without renumbering: dropped by M1 (§9, F16)
 
 - **Why:** P13 holds permission rails, guard design rules, deletion case law, the pre-push
   rail and the branch model. P6 is inside P0. P8 and P9 are one mechanism. P20 follows from P3
@@ -488,6 +600,10 @@ full ladder.
 - **Pass owed:** rule review, at the strongest tier.
 - **Acceptance:** the full ladder green; every moved sentence appears at its destination; no
   number changes meaning.
+- **Why dropped:** `amh.conf` and every adopter's copy cite P13 for the branch model, so moving
+  it breaks their citations or leaves a pointer that saves nothing, and moving the Windows
+  spelling detail into the guard's header churns a shipped script and its manifest for no
+  reduction in what a session must read.
 
 ## 6. What this read hands to other plans
 
@@ -495,12 +611,13 @@ Recommendations only. Each belongs to the plan or queue item named, and none is 
 
 - **Order across plans.** The research-gaps plan's evidence units (H5, H6a, H7) and its
   sandbox units (H4a, H4b) ahead of further guard arms, where a sandbox runs. 46 of volume D's
-  72 rows concern the rails or redaction, and 20 of 45 changelog sections mention them. The cross-plan order is already an
-  Owner-queue item. As of 2026-11-26 every research-gaps unit is done or parked, and M4b asks
-  whether that item still has a question in it.
-- **The live plans' archive lines.** Under M3b the build-output and adapter plans drop "the
-  session that merges the train archives it"; that edit is M3b's, not theirs.
-- **A stopping rule for guard arms.** M8b would supply it.
+  first 72 rows concern the rails or redaction, and 20 of 45 changelog sections mention them.
+  The owner dropped the cross-plan order item, G1 proposing the order (**DD-132**). Every
+  research-gaps unit is done or parked, and M4b closes the research-gaps leftovers item.
+- **The live plans' archive lines.** Under M3b the build-output plan drops "the session that
+  merges the train archives it"; that edit is M3b's, not its own.
+- **A stopping rule for guard arms.** M8b was proposed to supply it and is dropped (§7;
+  **DD-138**).
 - **H2's first candidate.** The constitution and its seed describe guard coverage in detail,
   and the seed is copied once while the scripts upgrade, so an adopter's constitution comes to
   describe an older guard. The obligation can stay and the coverage can live in the header.
@@ -514,18 +631,55 @@ Recommendations only. Each belongs to the plan or queue item named, and none is 
 - **The subagent rail refuses a page fetch once** on a host that fetches through an agent
   type. Observed once (§3.1). One blocked turn per fetch; reopens if it costs a session more
   than that.
-- **Full-ladder time, 790 s.** No incident. Reopens if a session is recorded skipping the
-  full ladder for its cost.
+- **Full-ladder time, 790 s on 2026-11-10;** the ladder-throughput plan has since recorded its
+  own figures (**DD-128**). No incident. Reopens if a session is recorded skipping the full
+  ladder for its cost.
+- **M8b, M8d and M9, dropped by M1** (§9, F16; **DD-138**). M8b reopens if a rail other than
+  the command guard meets a proposal the incident bar cannot decide; M8d if two copies of the
+  threshold sentence are found saying different things; M9 if a session is recorded misreading
+  P13 for its length.
 
 ## 8. Not verified
 
-- Anything about the downstream repository beyond the owner's sentence.
+- Anything about the downstream repository beyond §2 item 3's read of its clone at `f3938e3`.
 - That a compression pass would fail to land. §3 measures the room; M2 runs the fold.
 - Which rule opened each queue item. §3 counts headings and does not classify them.
 - Anything on Windows or macOS, and any host but Claude Code on the web.
 - Every remedy. Each is a design, not measured code.
-- The reading of P2 in M7 is this session's, checked by no reviewer.
+- The reading of P2 in M7 is this session's, checked by no reviewer. M1's reviewer read the
+  plan against §2 item 7 only.
+- §4.1's classification is the reviewer's, read back against the headings, not against the
+  sessions that opened them.
 - That Tideo's queue stays small *because* of its item form. §3.2 compares one snapshot of
   each; neither queue's history was measured for it.
 - How each live plan began. §1, item 7 reads each plan's own account of its origin; no chat
   record was consulted.
+
+## 9. M1: review of rev 3 and how rev 4 answers it
+
+Gemini 4 Neon at `-e high`, read-only, on a snapshot of `8312737`, verdict: revise, then adopt
+every unit but M8b, M8d and M9. "Replayed" means this session ran the command and got the same
+result; "read back" means it read the cited source.
+
+| Finding | Re-checked by | Rev 4 |
+|---|---|---|
+| F1 (P1): M3b's acceptance grep matches this plan's own text | Replayed: the grep prints four lines of this plan | Grep anchored to status lines |
+| F2 (P1): "a pass cannot land" no longer holds | Replayed: §3.3 | §3.3 added, §3.2 marked historical; M2 folds from `db69953` too, `ffdb33f` being unreachable |
+| F3 (P1): the Windows item and the 11-item count are stale | Replayed: the queue's headings; read back **DD-134** | §2 item 5, M4b's Why and row; M4b clears the "(Owner queue)" pointers |
+| F4 (P1): M3(a)'s one-item-per-plan control conflicts with **DD-137**; a count hides a fork | Read back: **DD-137**, `docs/STATE.md` | M3(a) leaves the item's form to Carbon; two gaming answers added |
+| F5 (P1): routes through M3(b), (c), (d) and (a) | Read back: **Session discipline** 10, P13 | Four gaming answers added |
+| F6 (P1): self-parking an approved unit; nobody makes M3b(c)'s commit; the tripwire matches any line | Read back: `scripts/ladder.sh` line 1593 | Two gaming answers added to M3b |
+| F7 (P1): M4 omits the owner's idea, names the wrong seed file, and leaves the rung open to an unmarked paragraph | Read back: seed `docs/PROTOCOLS.md` lines 353 and 354, seed runbook headings, `amh.conf` | Option (g); ledger rows dropped as a procedure's home; rung notes; acceptance names the seed's `docs/PROTOCOLS.md` and both configs |
+| F8 (P1): M5a's seed target does not exist | Read back: seed runbook headings | Retargeted to the seed's `AGENTS.md`; Carbon decides before the work |
+| F9 (P1): M5b's pass contradicts **Session discipline** 10 | Read back: item 10 | Strongest-tier pass whatever the choice |
+| F10 (P1): M6 hands its list to a decision that is closed | Read back: `scripts/ladder.sh`'s `mktemp` check; no queue item | M6 routes by §2 item 4; §1 corrected |
+| F11 (P1): M7's options exceed §2 item 7 | Read back: §2 item 7, **DD-130** | M7 narrowed to the owner's answer |
+| F12 (P2): §4 against the history; M3 does not cut the first rule | Read back against the headings; not against the sessions | §4.1 added; §4's last paragraph corrected |
+| F13 (P2): M3, M3b and M4 cannot share one pass | Read back: **Rule-review protocol**, "a unit is what one reviewer saw" | Each gets its own pass |
+| F14 (P2): stale figures across §1, §3, §6, §7, §8; M3b's heading names a declined rule | Replayed: §3.3 | §3.3, §6, §7, §8 and M3b updated |
+| F15 (P2): M3 omits the bundle and the Upgrading note | Read back: the principle playbook | M3's Touch and Acceptance |
+| F16 (P2): M8b, M8d and M9 fail P0 | Read back: P13's incident-bar paragraph, `amh.conf`'s topology comment | Dropped, each with a reopening condition in §7; M8a and M8c get binary acceptance |
+| F17 (P3): the unit-prefix list is stale | Read back: `docs/plans/`, `docs/history/` | Corrected |
+
+Not taken from the review: M2 dropping its own history classification. §4.1 covers only
+2026-11-10 on, and M2 extends it.
