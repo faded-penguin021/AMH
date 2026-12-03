@@ -31,8 +31,8 @@ that unit:
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; G1, one review of both, comes first (Owner queue).
-- `2026-11-10-queue-cycle-and-memory-tiers.md`: a draft at rev 2, nothing approved; it also
-  carries the queue's size, the queue triage and when a plan retires (M3b, M4, M4b).
+- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 3, provisionally adopted: every unit runs
+  unless M1, its review, advises against it (**DD-130**); M1 is in the Owner queue.
 - `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
 
@@ -77,9 +77,8 @@ Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap 
 The review's first question is whether the incident bar admits the plan at all (its §2, item 2).
 No check settles it.
 
-**OPEN — decide on the queue-cycle plan, `docs/plans/2026-11-10-queue-cycle-and-memory-tiers.md`:
-review first (M1), adoption, and the decisions its §2 lists, rev 2's included.** No check
-settles it.
+**OPEN — run M1, Neon `-e high` through neon.sh, on the queue-cycle plan** (owner,
+2026-12-03, its §2 items 1 and 2). No check settles it.
 
 **OPEN — decide whether the command guard's stand-down exits answer Antigravity.** An unreadable
 payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25: its
@@ -146,6 +145,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **Queue-cycle plan rev 3: the owner's answers to its §2, provisional adoption of
+  every unit pending M1, and Tideo's Decided non-items move measured** (**DD-130**).
 - 2026-12-03 — **Housekeeping: the `amh-v17.1.0` queue item closed, the tag seen on `origin` at
   `db69953` that day; the adapter and ladder-throughput plans archived to `docs/history/`; the
   queue-cycle plan's §2 item 11 and M4b table brought up to date** (no ledger row: no decision).

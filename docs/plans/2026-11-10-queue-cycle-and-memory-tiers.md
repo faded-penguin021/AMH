@@ -1,14 +1,10 @@
 # PLAN — the Owner-queue cycle, working-memory pressure, and what the principles leave unsaid
 
-> **Status: rev 2, 2026-11-26: an open draft. Nothing in it is approved.** Rev 1 was committed
-> on 2026-11-10 (M0). Rev 2 adds the owner's four points of 2026-11-26 (§1, items 5 to 8), the
-> measurements re-taken for them (§3.2), and two units, M3b and M4b. It changes no unit of rev 1
-> except where those points bear on it.
-> No unit starts without the owner's explicit approval of that unit, and adopting the plan
-> approves no unit. Whether it gets a review before adoption, as the other three live plans
-> did, is the owner's first decision (§2, item 1).
+> **Status: rev 3, 2026-12-03: provisionally adopted, every unit approved unless M1 advises
+> against it (§2, item 2; DD-130).** Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the
+> owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b and M4b. Rev 3 records the owner's
+> answers in §2 and changes no unit. M1 runs first; nothing else starts before it folds.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.**
-> Housekeeping on 2026-12-03 brought §2 item 11 and two M4b rows up to date; no unit changed.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -70,32 +66,40 @@ plan's read bears on those.
 
 ## 2. Owner decisions this plan needs
 
-1. **Whether this plan is reviewed before adoption, by whom, and with what mandate** (M1).
-2. **Whether to adopt it, and which units.**
-3. **Facts about the downstream move** (M2): which section moved, where to, what bounds the new
-   file, whether a pointer stayed in the state file, and whether anything is known about
-   re-proposals since.
-4. **M3: which dispositions a unit may give a finding without asking,** and whether to limit
-   plans in progress.
-   **M3b: what makes a plan retire, and whether an unapproved draft is committed at all.**
-5. **M4: how the protected sections are sized, and where Decided non-items lives.** Moving a
-   section out of the state file is the owner's grant, one at a time (`docs/PROTOCOLS.md` →
-   **Working-memory compression**). **M4b: an answer for each item that triage would close**
-   (its table), the Gemini CLI half of the probe item and the N1 cross-plan order item among
-   them.
-6. **M5b: whether the ledger's rollover boundary should follow rows now that a row is one
-   line.**
-7. **M7: whether P2 keeps the hardware analogy as stated, keeps it corrected, or replaces it.**
-8. **M8 and M9: which principles to state once, and whether any consolidation is worth its
-   references** (§3).
-9. **Version semantics for each legislation unit** (**Session discipline** 7(c)).
-10. **One fresh-context reviewer, at the strongest tier, for M3, M3b, M4, M5a's seed half, M6,
-    M7, M8 and M9.** That needs the standing no-subagents instruction lifted for exactly that
-    pass, or the owner runs the reviewer.
-11. **Where M3, M3b and M4 ship** (2026-11-26), settled by events: `amh-v17.1.0` was seen
-    tagged on `origin` on 2026-12-03, so they ship in a version after it, and which one is
-    item 9's question. M4(c) adds a check that can fail an adopter's ladder, which
-    argues for its own version.
+Answered by the owner on 2026-12-03 (**DD-130**) unless marked open. An open choice is asked when
+its unit starts, with M1's view beside it.
+
+1. **Review (M1):** Neon at `-e high`, run by the owner's Docker Claude through neon.sh and
+   `agy -p`. Mandate: correctness, and the bug classes in `docs/PROTOCOLS.md` → **Adversarial
+   review protocol**; it also recommends which units to adopt.
+2. **Adoption:** provisionally every unit, unless M1 gives a genuine reason against one. Every
+   unit M1 advises is approved to run, in §5's order.
+3. **The downstream move (M2):** Tideo, at the owner's pointer to its state file's Decided
+   non-items. Measured on its clone at `f3938e3` (2026-12-02): the section moved verbatim to
+   `docs/rebuild/DECIDED_NON_ITEMS.md` by the owner's grant of 2026-10-06 (its DD-037), because a
+   pass over the trigger could not land; the state file keeps the header and a 291 B pointer; the
+   new file is 3,072 B and nothing bounds it (`git grep DECIDED_NON_ITEMS` names no script, and
+   its PROTOCOLS says the file is not in `RULE_FILES`). Re-proposals since: M2 measures them.
+4. **M3:** a correctness finding that one more unit resolves becomes a unit of the plan, appended
+   or inserted; one with no single-unit resolution goes to the queue, which should be rare.
+   *Open:* a limit on plans in progress (M3(e)).
+   **M3b:** the plan's durable content reaching `main` retires it; anything not adopted, or
+   queued, goes to a ledger row and the archived plan, so nobody re-derives it. *Open:* whether
+   an unapproved draft is committed at all (M3b(d)).
+5. **M4:** no option chosen. The owner's idea, explicitly not a decision: widen what a pass may
+   fold. *Open for M4b:* the Gemini CLI half of the probe item, N1's cross-plan order, and
+   whether the Windows exit-127 item waits for a Windows session.
+6. **M5b:** act only if the measurement shows it is worth acting on.
+7. **M7:** P2 keeps the analogy as stated; add the context window's role only where it fits.
+8. **M8 and M9:** the session running them decides.
+9. **Versions:** not an owner question. Each version follows `CONTRIBUTING.md` and
+   `docs/RUNBOOK.md` → **Cut a harness release**; only an ambiguous major-vs-minor call is
+   queued.
+10. **Reviewer for M3, M3b, M4, M5a's seed half, M6, M7, M8 and M9:** Neon at `-e high`, run by
+    the owner as in item 1. The no-subagents instruction stands.
+11. **Where M3, M3b and M4 ship:** settled by events. `amh-v17.1.0` was seen tagged on `origin`
+    on 2026-12-03, so they ship in a later version (item 9). M4(c) adds a check that can fail an
+    adopter's ladder.
 
 ## 3. What was measured
 
@@ -190,15 +194,15 @@ three once to the items open today.
 **Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M8a → M7 → M8b to M8d → M9.**
 Part A (M2 to M4b) carries the owner's points of 2026-11-10 and 2026-11-26 and comes first.
 M3, M3b and M4 change rules and can share one review; M4b applies them and changes none. A blocked choice does not stall an independent
-unit, and every unit still needs its own approval.
+unit, and every unit M1 advises is approved (§2, item 2).
 
 ### M0 — commit the plan (docs-only): done 2026-11-10, as an open draft
 
 ### M1 — review of this plan, if the owner wants one (docs-only)
 
 - **Do:** as H0.5 and N1 did. The reviewer replays §3, tests §4's reading against the queue's
-  history, and attacks M3 and M4 for routes an agent could game. Findings fold in as rev 2
-  with a row each.
+  history, and attacks M3 and M4 for routes an agent could game, under §2 item 1's
+  mandate. Findings fold in as rev 4 with a row each.
 - **Pass owed:** this unit is the pass.
 - **Acceptance:** `scripts/ladder.sh --guards-only` green on the folded plan.
 
@@ -213,7 +217,7 @@ unit, and every unit still needs its own approval.
   - For each queue item opened in the reachable history, record which rule in §4 opened it and
     how it closed. Where squash-merge has destroyed the answer, say so
     (**Session discipline** 9).
-  - Record the owner's answers on the downstream move (§2, item 3).
+  - Count re-proposals of Tideo's moved declines since 2026-10-06 (§2, item 3).
 - **Output:** a bounded summary appended here. It changes no rule.
 - **Pass owed:** none mandatory.
 - **Acceptance:** the replay script and its output are kept where a reviewer can reach them;
