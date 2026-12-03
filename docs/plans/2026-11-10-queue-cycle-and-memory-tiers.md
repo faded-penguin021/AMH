@@ -82,13 +82,14 @@ its unit starts, with M1's view beside it.
    its PROTOCOLS says the file is not in `RULE_FILES`). Re-proposals since: M2 measures them.
 4. **M3:** a correctness finding that one more unit resolves becomes a unit of the plan, appended
    or inserted; one with no single-unit resolution goes to the queue, which should be rare.
-   *Open:* a limit on plans in progress (M3(e)).
+   No limit on plans in progress (M3(e) declined, **DD-131**).
    **M3b:** the plan's durable content reaching `main` retires it; anything not adopted, or
-   queued, goes to a ledger row and the archived plan, so nobody re-derives it. *Open:* whether
-   an unapproved draft is committed at all (M3b(d)).
+   queued, goes to a ledger row and the archived plan, so nobody re-derives it. An unapproved
+   draft is still committed as a plan file (M3b(d) declined, **DD-131**).
 5. **M4:** no option chosen. The owner's idea, explicitly not a decision: widen what a pass may
-   fold. *Open for M4b:* the Gemini CLI half of the probe item, N1's cross-plan order, and
-   whether the Windows exit-127 item waits for a Windows session.
+   fold. The Gemini CLI half of the probe item is declined, the CLI being deprecated, and
+   the item closed (**DD-131**). *Open for M4b:* N1's cross-plan order, and whether the Windows
+   exit-127 item waits for a Windows session.
 6. **M5b:** act only if the measurement shows it is worth acting on.
 7. **M7:** P2 keeps the analogy as stated; add the context window's role only where it fits.
 8. **M8 and M9:** the session running them decides.
@@ -342,7 +343,7 @@ unit, and every unit M1 advises is approved (§2, item 2).
   |---|---|---|
   | Research-gaps leftovers (P6, H8) | one ledger row with both reopening conditions and a Decided non-items line; delete the item (M3b(b)) | none, if M3b is adopted |
   | G1 and B1, the two gpt-6-astra review runs | one item: "run these reviews", listing both | none |
-  | Gemini CLI and Antigravity live probe | the procedure moves to `docs/RUNBOOK.md` → **Host rails and what they miss**; the item keeps the action and its `Check:` | whether to decline the Gemini CLI half: the owner reported its retirement for most users on 2026-06-18 |
+  | Gemini CLI and Antigravity live probe | closed before M4b: Antigravity probed (**DD-121**, **DD-122**, **DD-129**), the Gemini CLI half declined (**DD-131**) | none |
   | Antigravity App re-probe on Windows | done before M4b (**DD-129**) | none |
   | N1's cross-plan order | the order it states interleaves research-gaps units that are all done | close it, or restate it for the plans still live |
   | Windows no-Python fallback exit 127 | an investigation for a session on a Windows host, not an owner decision: a parked finding of the adapter plan, with its condition | whether it waits for a Windows session |

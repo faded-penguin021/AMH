@@ -89,27 +89,6 @@ output means open.
 uninvestigated (**DD-124**). Check: on a Windows host, `bash scripts/test-ladder-guards.sh 2>&1 |
 grep 'FAIL.*without Python'` — any line means open.
 
-**OPEN — probe the Gemini CLI and Antigravity adapters on a live host** (the adapter plan's A5).
-Antigravity is done: CLI print mode on Linux and the App on Windows (**DD-121**, **DD-122**,
-**DD-129**).
-Open: the Gemini CLI, not installed here or on `codex-runner` when looked for on 2026-11-25; the owner
-reports Google retired it for free and AI Pro/Ultra users on 2026-06-18 in favour of the
-Antigravity CLI, and its POSIX-shell hook commands are unmeasured on Windows (**DD-123**). On
-each host, open a scratch repository that has `amh-init.sh`'s install, with the folder trusted on the Gemini CLI, and see: the session-start
-banner reaching the agent; a deny, of `git push --force origin main` through the host's shell
-tool, harmless in a scratch repository with no remote if no hook fires; on the Gemini CLI only, a
-redaction, of an `echo` of `sk-ant-` followed by 20 or more made-up letters (Antigravity has no
-redactor); and on Antigravity, a harmless `git status` still running, since its guard answers
-every call `allow` or `deny`. Then append one ledger row per host whose bold lead opens `Live
-probe of the Gemini CLI` or `Live probe of Antigravity`, naming the host version and OS, which
-checks fired and how the agent saw each, and which **DD-112** cells it settled, such as a hook's
-working directory or what a timed-out hook does. In the same unit, move each settled cell out of
-that host's *Unverified* line in `docs/RUNBOOK.md` → **Host rails and what they miss**. Check:
-`grep -nE '^- D[A-Z]*-[0-9]+( \[cited\])?: \*\*Live probe of (the Gemini CLI|Antigravity)'
-docs/LEDGER_*.md` — a host with no row is still unprobed. Antigravity Remote Agents were
-probed on 2026-11-24 and are not the host this asks for: no hook fired there, and that row's
-lead does not match this check (**DD-120**).
-
 **OPEN — decide the N1 review's last recommendation it could not apply:** the cross-plan order
 and release placement in that plan's §2, decision 3. H0.5 recommended S1 → S2 → S6a → S3 → N2 →
 N6a → N3 → N4 → N5 → N7a → N7b, interleaved with research-gaps units that are now all done. No
@@ -139,12 +118,15 @@ from.
 - **2026-11-19:** a payload-parser fix for a non-UTF-8 code page until a host can test it
   (**DD-069**); a guard for a fix that changes an existing test until an incident earns one
   (**DD-073**); a `find` arm for the permanent targets, N8 (**DD-018**); all three **DD-106**.
+- **2026-12-03:** a Gemini CLI live probe, the CLI being deprecated (**DD-131**).
 
 ## Changelog
 
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-03 — **The owner declined M3(e), M3b(d) and the Gemini CLI live probe; the probe item
+  closed, Antigravity being probed already** (**DD-131**).
 - 2026-12-03 — **Queue-cycle plan rev 3: the owner's answers to its §2, provisional adoption of
   every unit pending M1, and Tideo's Decided non-items move measured** (**DD-130**).
 - 2026-12-03 — **Housekeeping: the `amh-v17.1.0` queue item closed, the tag seen on `origin` at
