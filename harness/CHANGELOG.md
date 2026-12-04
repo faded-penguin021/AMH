@@ -81,6 +81,18 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   volume chain, so where the volumes split does not change what it loads. The cap bounds how
   large one file grows, and the rung keeps reporting the live volume's bytes beside its lines.
   `LEDGER_LINE_CAP`, its default and the rung are unchanged.
+- **The new-ledger-row rung prints a verdict at every end.** It shares the ledger-cap section,
+  whose own line printed on every run, so each end that returned without a word read as a pass.
+  It now prints `skip` when both row caps are 0, and when git names no repository, and an `ok`
+  line naming HEAD when no volume differs from it or no row is new. That covers every clean tree
+  and every CI run. A repository with no commit yet has no history, so every row is new and is
+  measured: its first ledger was let through unread, and became exempt on the commit that added
+  it. A failed read of a committed or working volume, a failed split into rows and a byte count
+  that is not a number now FAIL. Git that cannot list the changes, or a HEAD naming no commit in
+  a repository with history, WARNs that no row was measured. Volumes under `LEDGER_DIR` are found
+  by a literal prefix with git's path quoting off, so a `+` in the directory or a non-ASCII byte
+  in its path no longer hides a changed volume. The baseline is still HEAD, and committed rows
+  are still exempt.
 - No rail or bootstrap changed.
 
 ### Upgrading
@@ -96,6 +108,9 @@ compression sentences, **When folding cannot land** and the third rung in **What
 checks, and what it does not** from **Working-memory compression**, out of the seed's
 `docs/PROTOCOLS.md`; the seed state file's queue preamble no
 longer carries the example, which moved into item 7.
+
+A repository you have initialised but not yet committed to now has every ledger row measured
+against the row caps. Before its first commit, shorten or split any row the rung rejects.
 
 Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
 **Session discipline** 5 and the sentences on a non-fork finding in item 7 from

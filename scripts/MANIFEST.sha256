@@ -7,8 +7,8 @@
 # in a guard under scripts/guards/, or in scripts/verify.sh. Check by hand with:
 #   sha256sum -c scripts/MANIFEST.sha256
 082c0769112203083e861a758fcbb0b64b76077680624547670e1f75ed15b261  scripts/command-guard.sh
-14e240c421ab413f933518fcbea666dca07f7343ce9db2de9fcbd0aca76911ca  scripts/ladder.sh
+47ec7cd479555c4ced45ddc435f3cf8d60e575033942c00a1c9c1bbc13fc7826  scripts/ladder.sh
 4fd503d94b6d8452deb6acb113b42d8fc6b1f872cef69e9b050077d4764547f1  scripts/redact-tool-output.sh
 cbf4c824e3d90db5bb55330c245052fdbcdf7511a2f8b3424e65531151051487  scripts/redact.sh
 167b94dea7ea8168d877a84c3555d63012acf51115dd589a57b4907bd5c147dc  scripts/session-start.sh
-fbd00b3c8e91875de98fc7ea1a73a9389a9191e345ce0e8757796c322af22985  scripts/test-ladder-guards.sh
+0c60d3aebd8a05c10cdf80339b2fb66c228a8d57624c072cc4d5344862a20b20  scripts/test-ladder-guards.sh

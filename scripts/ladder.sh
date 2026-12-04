@@ -687,9 +687,9 @@ chain_volumes() {
 
 live_ledger() { chain_volumes | tail -1; }
 
-extract_ledger_rows() { # <tree-dir> <rows-dir>
+extract_ledger_rows() { # <tree-dir> <rows-dir> — non-zero when any volume could not be split
 	local tree=$1 rows=$2 path
-	mkdir -p "$rows"
+	mkdir -p "$rows" || return 1
 	while IFS= read -r path; do
 		awk -v out="$rows" '
 			function flush(    file, n) {
@@ -712,13 +712,13 @@ extract_ledger_rows() { # <tree-dir> <rows-dir>
 			}
 			id != "" { lines[++count] = $0 }
 			END { flush() }
-		' "$tree/$path"
+		' "$tree/$path" || return 1
 	done
 }
 
 guard_new_ledger_row_lengths() {
 	local cap=${LEDGER_ROW_CHAR_CAP:-0} sent_cap=${LEDGER_ROW_SENTENCE_CAP:-0}
-	local changed path suffix='' next checked=0 row id count sentences lengths=''
+	local tracked untracked commits path suffix='' next checked=0 row id count sentences lengths='' unborn=0
 	case $cap in
 		'' | *[!0-9]*)
 			fail "LEDGER_ROW_CHAR_CAP must be a non-negative integer, got '${LEDGER_ROW_CHAR_CAP:-}'"
@@ -731,42 +731,98 @@ guard_new_ledger_row_lengths() {
 			return
 			;;
 	esac
-	# Either limit alone is a working configuration; both at zero switches the rung off.
-	[ "$cap" -gt 0 ] || [ "$sent_cap" -gt 0 ] || return
-	git rev-parse --verify -q HEAD >/dev/null 2>&1 || return
-	# Untracked volumes are listed beside the diff, because `git diff HEAD` sees tracked paths
-	# only. Without them a NEW volume — the file every rollover creates — sat outside this rung
-	# until someone staged it, and once committed its rows are HEAD's and exempt for good: the
-	# one row most likely to be long was the one row never measured.
-	changed=$({
-		git diff --name-only HEAD -- "$LEDGER_DIR"
-		git ls-files --others --exclude-standard -- "$LEDGER_DIR"
-	} | awk -v dir="$LEDGER_DIR" -v base="$LEDGER_BASENAME" '
-		$0 == dir "/" base ".md" { found = 1 }
-		$0 ~ "^" dir "/" base "_[A-Z]+[.]md$" { found = 1 }
-		END { exit found ? 0 : 1 }
-	') || return
-	: "$changed"
-	mkdir -p "$TMP/head-ledger/$LEDGER_DIR" "$TMP/work-ledger/$LEDGER_DIR" "$TMP/head-rows" "$TMP/work-rows"
+	# Either limit alone is a working configuration; both at zero switches the rung off. Every
+	# end below prints a verdict: this rung shares its section with the ledger cap, so a silent
+	# return here was indistinguishable from a pass (AMH ledger row DD148).
+	if [ "$cap" -eq 0 ] && [ "$sent_cap" -eq 0 ]; then
+		skip "both ledger-row caps are 0 in amh.conf — the new-row rung is switched off"
+		return
+	fi
+	# What is new is judged against HEAD, and committed rows are exempt. No repository means no
+	# committed ledger to tell a new row from: an export of a long-lived ledger would fail on its
+	# history, so this rung says it measured nothing instead. A repository with no commit yet is
+	# the opposite case: nothing is committed, so every row is new and every row is measured.
+	if ! has_git; then
+		skip "git names no repository here, so no committed ledger to tell a new row from — no ledger row was measured"
+		return
+	fi
+	if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+		# Untracked volumes are listed beside the diff, because `git diff HEAD` sees tracked
+		# paths only. Without them a NEW volume — the file every rollover creates — sat outside
+		# this rung until someone staged it, and once committed its rows are HEAD's and exempt
+		# for good: the one row most likely to be long was the one row never measured. Each
+		# listing's status is read on its own: piped together, a failed `git diff` read as
+		# "no ledger change". A WARN, not a FAIL: git that will not answer is the subject
+		# line's UNKNOWN, and no rung fails a tree for it.
+		# `core.quotePath` off, so a volume path with a non-ASCII byte is listed as it is
+		# named, and the filter compares the configured prefix literally: a C-quoted path, or
+		# a `+` or `(` in LEDGER_DIR read as regex syntax, matched nothing, and the line below
+		# would have said no volume differed.
+		tracked=$(git -c core.quotePath=false diff --name-only HEAD -- "$LEDGER_DIR" 2>/dev/null) || {
+			warn "git could not list the changes against HEAD under $LEDGER_DIR — no ledger row was measured"
+			return
+		}
+		untracked=$(git -c core.quotePath=false ls-files --others --exclude-standard -- "$LEDGER_DIR" 2>/dev/null) || {
+			warn "git could not list the untracked files under $LEDGER_DIR — no ledger row was measured"
+			return
+		}
+		printf '%s\n%s\n' "$tracked" "$untracked" | DIR=$LEDGER_DIR BASE=$LEDGER_BASENAME LC_ALL=C awk '
+			BEGIN { p = ENVIRON["DIR"] "/" ENVIRON["BASE"] }
+			$0 == p ".md" { found = 1 }
+			index($0, p "_") == 1 && substr($0, length(p) + 2) ~ /^[A-Z]+[.]md$/ { found = 1 }
+			END { exit found ? 0 : 3 }
+		'
+		case $? in
+		0) ;;
+		3)
+			ok "no ledger volume differs from HEAD — no new ledger row to measure"
+			return
+			;;
+		*)
+			fail "could not read the list of changed paths under $LEDGER_DIR — no ledger row was measured"
+			return
+			;;
+		esac
+	elif commits=$(git rev-list -n 1 --all --reflog 2>/dev/null) && [ -z "$commits" ]; then
+		# No commit reachable from any ref or reflog: a repository nothing was committed to.
+		unborn=1
+	else
+		# HEAD names no commit, yet the repository has history, or git will not list it: a
+		# broken branch ref, or an orphan branch. Measuring every row would fail the history.
+		warn "HEAD names no commit git can read, and this repository is not new — no ledger row was measured"
+		return
+	fi
+	mkdir -p "$TMP/head-ledger/$LEDGER_DIR" "$TMP/work-ledger/$LEDGER_DIR" "$TMP/head-rows" "$TMP/work-rows" || {
+		fail "could not make the scratch directories for the ledger rows — no ledger row was measured"
+		return
+	}
 	: >"$TMP/head-chain"
-	while :; do
+	while [ "$unborn" = 0 ]; do
 		path=$(volume_path "$suffix")
 		# A volume HEAD does not have ends the committed chain. That includes the BASE volume:
 		# a ledger never committed has no historical rows, so every row in it is new and is
 		# measured — returning here instead let a repository's first ledger through unread,
 		# and its rows became exempt history on the commit that added them.
 		git cat-file -e "HEAD:$path" 2>/dev/null || break
-		git show "HEAD:$path" >"$TMP/head-ledger/$path" || return
+		git show "HEAD:$path" >"$TMP/head-ledger/$path" 2>/dev/null || {
+			fail "could not read HEAD:$path — no ledger row was measured"
+			return
+		}
 		printf '%s\n' "$path" >>"$TMP/head-chain"
 		next=$(next_volume_suffix "$suffix") || break
 		suffix=$next
 	done
 	while IFS= read -r path; do
-		mkdir -p "$TMP/work-ledger/$(dirname "$path")"
-		cp "$path" "$TMP/work-ledger/$path" || return
+		if ! mkdir -p "$TMP/work-ledger/$(dirname "$path")" || ! cp "$path" "$TMP/work-ledger/$path"; then
+			fail "could not read $path — no ledger row was measured"
+			return
+		fi
 	done <"$TMP/chain"
-	extract_ledger_rows "$TMP/head-ledger" "$TMP/head-rows" <"$TMP/head-chain"
-	extract_ledger_rows "$TMP/work-ledger" "$TMP/work-rows" <"$TMP/chain"
+	if ! extract_ledger_rows "$TMP/head-ledger" "$TMP/head-rows" <"$TMP/head-chain" ||
+		! extract_ledger_rows "$TMP/work-ledger" "$TMP/work-rows" <"$TMP/chain"; then
+		fail "could not split the ledger volumes into rows — no ledger row was measured"
+		return
+	fi
 	for row in "$TMP"/work-rows/D*-*; do
 		[ -e "$row" ] || continue
 		id=${row##*/}
@@ -787,8 +843,13 @@ guard_new_ledger_row_lengths() {
 		# policy — count bytes with LC_ALL=C. For ordinary ASCII ledger prose that is one
 		# byte per character; UTF-8 non-ASCII text is charged by encoded bytes so the
 		# verdict is identical across host locales.
-		count=$(LC_ALL=C wc -c <"$row") || return
+		count=$(LC_ALL=C wc -c <"$row") || count=''
 		count=${count//[[:space:]]/}
+		case $count in '' | *[!0-9]*)
+			fail "$id: could not count the bytes in this new row — the rung judged NOTHING, and a green line here would say it had"
+			return
+			;;
+		esac
 		if [ "$cap" -gt 0 ] && [ "$count" -gt "$cap" ]; then
 			fail "$id: new ledger row is $count byte-counted character(s), crossing rejection boundary LEDGER_ROW_CHAR_CAP=$cap; historical committed rows and sanctioned metadata-only additions are exempt"
 			return
@@ -803,7 +864,17 @@ guard_new_ledger_row_lengths() {
 	# artifact and never occurred to the author. A sentence count is the measurement an
 	# author cannot act on by shaving; the fail branches above still name the cap they
 	# turn on, because a rejection must say what it rejected against.
-	[ "$checked" -gt 0 ] && ok "checked $checked new ledger row(s) —${lengths} sentence(s)"
+	if [ "$unborn" = 1 ]; then
+		if [ "$checked" -gt 0 ]; then
+			ok "checked $checked new ledger row(s) —${lengths} sentence(s); no commit yet, so every row is new"
+		else
+			ok "no ledger row yet, and no commit — no new ledger row to measure"
+		fi
+	elif [ "$checked" -gt 0 ]; then
+		ok "checked $checked new ledger row(s) —${lengths} sentence(s)"
+	else
+		ok "no new ledger row against HEAD"
+	fi
 }
 
 

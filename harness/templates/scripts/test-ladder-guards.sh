@@ -1826,6 +1826,216 @@ printf -- '# LEDGER — volume A\n\n- DA-001: **A short finding.** It stops.\n' 
 expect_pass_saying "a short row in a new, untracked ledger volume is measured and passes" "$d" \
 	"   ok    checked 1 new ledger row(s) — DA-001=2 sentence(s)"
 
+# --- every end of the new-row rung prints a verdict (AMH ledger row DD148)
+#
+# The rung shares its section with the ledger cap, whose own `ok` line printed on every run, so
+# each end below that returned without a word read as a pass: a clean tree, a ledger never
+# committed, a git that would not answer, and every failed read. Each fixture asserts the
+# verdict WORD with its line, since the defect was the absence of a line, not its wording.
+d=$(mk ledger_row_caps_off)
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=0/' "$d/amh.conf"
+sed_in_place 's/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=0/' "$d/amh.conf"
+printf -- '- D-003: **A finding that took three sentences to state.** The second sentence carries narrative nobody will need again. The third repeats it at greater length still.\n' >>"$d/docs/LEDGER.md"
+expect_pass_saying "both ledger-row caps at 0 switch the new-row rung off and say so" "$d" \
+	"   skip  both ledger-row caps are 0 in amh.conf"
+
+# The clean tree is every CI run and every run after a commit. Named against HEAD, because
+# "no new row" means nothing without what it is new against.
+d=$(mk ledger_row_clean_tree)
+expect_pass_saying "a ledger no different from HEAD says so, naming HEAD" "$d" \
+	"   ok    no ledger volume differs from HEAD — no new ledger row to measure"
+
+d=$(mk ledger_row_changed_no_new_row)
+printf -- '  Superseded by D-999.\n' >>"$d/docs/LEDGER.md"
+expect_pass_saying "a changed ledger with no new row says so, naming HEAD" "$d" \
+	"   ok    no new ledger row against HEAD"
+
+# No commit yet: nothing is history, so every row is new and measured. Returning here let a
+# repository's first ledger through unread, and the commit that added it made it exempt.
+d=$(mk ledger_row_unborn_head_over_cap)
+rm -rf "$d/.git"
+git -C "$d" init -q
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+printf -- '- D-003: **A finding that took three sentences to state.** The second sentence carries narrative nobody will need again. The third repeats it at greater length still.\n' >>"$d/docs/LEDGER.md"
+expect_fail "with no commit yet, a long row is measured and fails" "$d" \
+	"D-003: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
+
+# One line, matched whole: the verdict word, the rows a committed ledger would have exempted,
+# and why they were measured.
+expect_pass_matching() { # <name> <dir> <ERE one output line must match>
+	local out rc started=$SECONDS
+	out=$(run "$2")
+	rc=$?
+	FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+	if [ "$rc" -ne 0 ]; then
+		report no "$1" "expected exit 0, got $rc" "$out"
+	elif ! grep -qE "$3" <<<"$out"; then
+		report no "$1" "passed but no line matched '$3'" "$out"
+	else
+		report ok "$1"
+	fi
+}
+d=$(mk ledger_row_unborn_head_under_cap)
+rm -rf "$d/.git"
+git -C "$d" init -q
+expect_pass_matching "with no commit yet, every row is measured and the green line says why" "$d" \
+	'^   ok    checked [0-9]+ new ledger row\(s\) — D-001=1 D-002=1 .*sentence\(s\); no commit yet, so every row is new$'
+
+# The same with no row at all, which is every fresh repository given the seed ledger. The
+# citation scan is pointed at a file citing nothing, since the shipped scripts' rows are gone.
+d=$(mk ledger_row_unborn_head_no_rows)
+rm -rf "$d/.git"
+git -C "$d" init -q
+printf '# LEDGER\n' >"$d/docs/LEDGER.md"
+sed_in_place "s|^CITATION_SCAN_PATHS=.*|CITATION_SCAN_PATHS='docs/STATE.md'|" "$d/amh.conf"
+expect_pass_saying "with no commit and no row, the rung says there is nothing to measure" "$d" \
+	"   ok    no ledger row yet, and no commit — no new ledger row to measure"
+
+# HEAD names no commit in a repository that has history: here a broken branch ref. Reading it
+# as a first commit measured every committed row, and failed this one, which HEAD exempts.
+d=$(mk ledger_row_broken_head_ref)
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+printf -- '- D-003: **A finding that took three sentences to state.** The second sentence carries narrative nobody will need again. The third repeats it at greater length still.\n' >>"$d/docs/LEDGER.md"
+(cd "$d" && git add -A && git commit -qm "a long committed row")
+printf 'not-a-sha\n' >"$d/.git/$(git -C "$d" symbolic-ref HEAD)"
+name="a HEAD that names no commit in a repository with history warns and measures nothing"
+started=$SECONDS
+out=$(run "$d")
+FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+if grep -qF "   WARN  HEAD names no commit git can read, and this repository is not new — no ledger row was measured" <<<"$out" &&
+	! grep -qF "crossing rejection boundary" <<<"$out"; then
+	report ok "$name"
+else
+	report no "$name" "expected the WARN line and no row verdict" "$out"
+fi
+
+# No repository: no committed ledger to tell a new row from. Measuring every row would fail an
+# export on its history, so the rung says it measured nothing; it never fails (`subject_no_git`).
+d=$(mk ledger_row_no_git)
+rm -rf "$d/.git"
+expect_pass_saying "with no repository the new-row rung says it measured nothing" "$d" \
+	"   skip  git names no repository here, so no committed ledger to tell a new row from"
+
+# Git present and refusing to answer. A corrupt index makes `git diff HEAD` fail, and piped
+# into the filter its failure read as "no ledger change". A WARN, never a FAIL, as
+# `subject_git_unreadable` requires.
+d=$(mk ledger_row_listing_fails)
+printf 'JUNKJUNKJUNK' >"$d/.git/index"
+expect_warn "a failed listing of ledger changes warns that no row was measured" "$d" \
+	"   WARN  git could not list the changes against HEAD under docs — no ledger row was measured"
+
+# The failed reads. Each stub fails ONE call, matched on its exact arguments, and passes
+# every other through, so the arm under test is the one reached.
+stub_tool() { # <fixture dir> <tool> <case pattern, matched against "$*"> <exit status>
+	local real
+	real=$(command -v "$2")
+	mkdir -p "$1/stub-bin"
+	printf '#!/bin/sh\ncase "$*" in %s) exit %s ;; esac\nexec "%s" "$@"\n' "$3" "$4" "$real" >"$1/stub-bin/$2"
+	chmod +x "$1/stub-bin/$2"
+}
+expect_stubbed() { # <name> <dir> <FAIL|WARN> <fixed substring>
+	local out rc want=0 started=$SECONDS
+	out=$(cd "$2" && CI=1 env PATH="$2/stub-bin:$PATH" scripts/ladder.sh --guards-only 2>&1)
+	rc=$?
+	FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+	[ "$3" = FAIL ] && want=1
+	if [ "$rc" -ne "$want" ] || ! grep "^   $3 " <<<"$out" | grep -qF "$4"; then
+		report no "$1" "expected exit $want and a $3 line carrying '$4'; got exit $rc" "$out"
+	else
+		report ok "$1"
+	fi
+}
+
+d=$(mk ledger_row_untracked_listing_fails)
+stub_tool "$d" git "*'ls-files --others --exclude-standard -- docs'" 128
+expect_stubbed "a failed listing of untracked ledger volumes warns that no row was measured" "$d" WARN \
+	"git could not list the untracked files under docs — no ledger row was measured"
+
+d=$(mk ledger_row_head_read_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+stub_tool "$d" git "'show HEAD:docs/LEDGER.md'" 128
+expect_stubbed "a committed volume git cannot show fails" "$d" FAIL \
+	"could not read HEAD:docs/LEDGER.md — no ledger row was measured"
+
+d=$(mk ledger_row_volume_read_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+stub_tool "$d" cp "'docs/LEDGER.md '*" 1
+expect_stubbed "a working volume that cannot be read fails" "$d" FAIL \
+	"could not read docs/LEDGER.md — no ledger row was measured"
+
+# The FIRST of two volumes fails, so a loop that kept only its last awk status reads it as split.
+d=$(mk ledger_row_split_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+printf -- '# LEDGER — volume A\n\n- DA-001: **A short finding.** It stops.\n' >"$d/docs/LEDGER_A.md"
+stub_tool "$d" awk "*'function flush('*'work-ledger/docs/LEDGER.md'" 2
+expect_stubbed "a volume that cannot be split into rows fails" "$d" FAIL \
+	"could not split the ledger volumes into rows — no ledger row was measured"
+
+# `wc` succeeding with no number: the empty string reached `[ "" -gt 2000 ]`, which errs to
+# stderr and takes the else branch. Only the new row's count is emptied, matched on the row's
+# whole first line, so the ledger-size line, which reads the volume itself, is untouched.
+d=$(mk ledger_row_bytes_empty)
+printf -- '- D-003: **Count me.** It stops.\n' >>"$d/docs/LEDGER.md"
+mkdir -p "$d/stub-bin"
+real_wc=$(command -v wc)
+cat >"$d/stub-bin/wc" <<STUB
+#!/bin/sh
+[ "\$*" = -c ] || exec "$real_wc" "\$@"
+t="$d/stub-bin/wc-in.\$\$"
+cat >"\$t" || exit 1
+if [ "\$(head -n 1 "\$t")" = '- D-003: **Count me.** It stops.' ]; then rm -f "\$t"; exit 0; fi
+"$real_wc" -c <"\$t"
+rc=\$?
+rm -f "\$t"
+exit \$rc
+STUB
+chmod +x "$d/stub-bin/wc"
+expect_stubbed "a new row whose bytes cannot be counted fails" "$d" FAIL \
+	"D-003: could not count the bytes in this new row — the rung judged NOTHING"
+
+d=$(mk ledger_row_head_split_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+stub_tool "$d" awk "*'function flush('*'head-ledger/docs/LEDGER.md'" 2
+expect_stubbed "a committed volume that cannot be split into rows fails" "$d" FAIL \
+	"could not split the ledger volumes into rows — no ledger row was measured"
+
+d=$(mk ledger_row_listing_filter_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+stub_tool "$d" awk "*'index(\$0, p \"_\") == 1'*" 2
+expect_stubbed "a listing the filter cannot read fails rather than reading as no change" "$d" FAIL \
+	"could not read the list of changed paths under docs — no ledger row was measured"
+
+d=$(mk ledger_row_scratch_fails)
+printf -- '- D-003: **Short.** It stops.\n' >>"$d/docs/LEDGER.md"
+stub_tool "$d" mkdir "*'/head-ledger/'*" 1
+expect_stubbed "scratch directories that cannot be made fail" "$d" FAIL \
+	"could not make the scratch directories for the ledger rows — no ledger row was measured"
+
+# The volume filter compares the configured prefix literally. As a regex, `led+ger` matched
+# no path named `led+ger/…`, and an over-cap row in a new continuation volume read as no change.
+d=$(mk ledger_row_dir_regex_chars)
+mkdir -p "$d/led+ger"
+git -C "$d" mv docs/LEDGER.md led+ger/LEDGER.md
+sed_in_place "s|^LEDGER_DIR=.*|LEDGER_DIR='led+ger'|" "$d/amh.conf"
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+(cd "$d" && git add -A && git commit -qm "ledger in led+ger")
+printf -- '# LEDGER — volume A\n\n- DA-001: **A finding that took three sentences to state.** The second sentence carries narrative nobody will need again. The third repeats it at greater length still.\n' >"$d/led+ger/LEDGER_A.md"
+expect_fail "a ledger directory with a regex character still finds a new volume" "$d" \
+	"DA-001: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
+
+# A non-ASCII byte in the path: with `core.quotePath` on, git lists it C-quoted, and the
+# quoted path matched nothing.
+d=$(mk ledger_row_dir_non_ascii)
+mkdir -p "$d/régistre"
+git -C "$d" mv docs/LEDGER.md régistre/LEDGER.md
+sed_in_place "s|^LEDGER_DIR=.*|LEDGER_DIR='régistre'|" "$d/amh.conf"
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+(cd "$d" && git add -A && git commit -qm "ledger in régistre")
+printf -- '- D-003: **A finding that took three sentences to state.** The second sentence carries narrative nobody will need again. The third repeats it at greater length still.\n' >>"$d/régistre/LEDGER.md"
+expect_fail "a ledger directory with a non-ASCII name still sees its changed volume" "$d" \
+	"D-003: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
+
+
 # --- ledger volumes past Z, and what counts as a volume at all
 #
 # One continuation volume whose first row starts at line 5, for a fixture whose cap is 4.

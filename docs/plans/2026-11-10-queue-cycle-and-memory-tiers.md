@@ -5,7 +5,8 @@
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
 > (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), M5a, the
 > headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), and M6,
-> the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148).** Rev 1 was committed
+> the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
+> and M6a, the new-row rung's verdicts (DD-149).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -728,7 +729,7 @@ ordinary vocabulary there).
   A line that does print `ok` over nothing is outside this list's question; M8c's class owns it.
   Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`.
 
-### M6a — the new-ledger-row rung says what it judged
+### M6a — the new-ledger-row rung says what it judged: done 2026-12-04
 
 - **Why:** M6's list, first row (**DD-148**). The rung prints nothing on a clean tree and in
   CI. It also prints nothing for a ledger never committed, whose rows become exempt history on
@@ -750,6 +751,15 @@ ordinary vocabulary there).
   a unit M6 appended.
 - **Acceptance:** a shipped-suite fixture for each new behaviour, seen failing without it; the
   full ladder green.
+- **What ran (2026-12-04, DD-149):** every end of the rung now prints a verdict, as **Do** says.
+  Beyond the list, a HEAD naming no commit in a repository with history, which had read as no
+  commit yet, now WARNs, and the volume filter matches `LEDGER_DIR` literally with git's path
+  quoting off. Nineteen cases in the shipped suite fail against the
+  ladder at `1d9e1e2` and pass against this one. The split, filter, quoting and broken-ref cases
+  were also run against this ladder with only their own fix removed, and each fails there. The
+  change rides the drafted 18.0.0 with a changelog bullet and an Upgrading sentence, and the
+  suite and manifests were copied down. Pass: rule review at the strongest tier, Gemini 4 Neon
+  at `-e high`: revise, every finding applied, the corrected diff not reviewed again.
 
 ### M6b — the ladder's other silent ends name what they did
 
