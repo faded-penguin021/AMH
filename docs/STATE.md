@@ -85,6 +85,12 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **CI's Linux job lints with shellcheck's `stable` release, as the session
+  bootstrap does, and asserts it is the one on PATH; DD-162 closed** (**DD-164**).
+- 2026-12-04 — **The shipped scripts lint clean under shellcheck 0.12.0: the 18 SC2337 sites read
+  a process substitution and the SC2115 site a required name, none of them a live defect by
+  measurement, riding 18.0.0; a here-string in `redact.sh`'s runtime parked** (**DD-163**,
+  **DD-165**).
 - 2026-12-04 — **The 18.0.0 train's first CI run fixed: M6c's `real-<tool>` fixtures become
   wrapper scripts, a uutils `sort` refusing its symlinked name, and the archived M2 replay's five
   directives also name SC2329, the owner's call; shellcheck 0.12.0's findings on `main` parked**

@@ -504,7 +504,13 @@ mismatch (fix the workflow, in the same change), or a flake (re-run once; never 
 a flake). (3) Never weaken a gate to get green. (4) Real but out of scope: say so, with the log
 excerpt. A common environment difference here is `shellcheck`, which CI installs and a local
 container may not have — `verify.sh` deliberately FAILS rather than skips when it is missing
-under `CI`.
+under `CI`. CI's Linux job and the remote-session bootstrap both install shellcheck's `stable`
+release, so a new release can turn CI red with no code change: that is a real failure, fixed by
+fixing the findings on the branch. A scoped directive that names its reason is a fix like any
+other; disabling a code for the whole repository (`.shellcheckrc`, `--exclude`,
+`SHELLCHECK_OPTS`) or pinning a version is not (**DD-164**).
+The bootstrap installs only where no shellcheck runs, so a host that already has an older one
+lints with it; `shellcheck --version` beside CI's printed version tells the two apart.
 
 ## Self-adaptation — keep this runbook useful
 

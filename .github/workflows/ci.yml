@@ -38,8 +38,32 @@ jobs:
           # origin/main, and a shallow clone would silently skip that check.
           fetch-depth: 0
 
-      - name: Install shellcheck
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+      # The upstream `stable` release, the same URL scripts/bootstrap.sh installs for a remote
+      # session, so CI and a local ladder lint with one version. apt's package lagged it: on
+      # 2026-12-04 a session's 0.12.0 reported 19 findings this job could not see (AMH ledger
+      # rows DD-162, DD-164). Following `stable` means a new shellcheck release can turn this job
+      # red with no code change, and release.yml, which calls this job, with it. That is the
+      # owner's chosen trade over pinning one version in two places: fix the findings on the
+      # branch, a scoped directive with its reason included, and never disable a code for the
+      # whole repository or pin to get green. The runner image may ship a shellcheck of its
+      # own, so the next step asserts that PATH resolves to this one.
+      - name: Install shellcheck (stable release)
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/shellcheck"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --connect-timeout 20 --max-time 300 \
+            -o "$RUNNER_TEMP/shellcheck.tar.xz" \
+            https://github.com/koalaman/shellcheck/releases/download/stable/shellcheck-stable.linux.x86_64.tar.xz
+          tar -xJf "$RUNNER_TEMP/shellcheck.tar.xz" -C "$dir" --strip-components=1
+          "$dir/shellcheck" --version
+          printf '%s\n' "$dir" >>"$GITHUB_PATH"
+
+      - name: Assert the stable shellcheck is the one on PATH
+        run: |
+          set -euo pipefail
+          test "$(command -v shellcheck)" = "$RUNNER_TEMP/shellcheck/shellcheck"
+          shellcheck --version
 
       - name: Acceptance ladder
         # The single verification entrypoint, shared with local runs by construction

@@ -1584,7 +1584,10 @@ guard_author_identity() {
 		[ "${count:-1}" -gt 1 ] 2>/dev/null && where="$where (and $((count - 1)) other commit(s))"
 
 		# The stated identities win over everything below — see the ordering note above.
-		if [ -n "$allow" ] && printf '%s' "$addr" | grep -qE "^($allow)$"; then
+		# Process substitution, neither a pipe nor a here-string: a pipe into `grep -q` races
+		# under `pipefail` (AMH ledger row DD110), and a here-string appends a newline, which
+		# would hand an empty address to the allowlist as one empty line instead of none.
+		if [ -n "$allow" ] && grep -qE "^($allow)$" < <(printf '%s' "$addr"); then
 			continue
 		fi
 

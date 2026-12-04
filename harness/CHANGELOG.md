@@ -142,13 +142,27 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   check by check and stated as a principle nowhere; P2's path-guard sentence, P9's release
   line, the scaffolds' banner and rail sections and two of the session bootstrap's comments now
   point at it. No rule's force changed.
-- No rail changed; the session bootstrap changed only in how it sizes the state file, and in
-  two comments that now cite P3.
+- **The shipped scripts lint clean under shellcheck 0.12.0.** Its new SC2337 flags a pipe into
+  `grep -q` under `pipefail`, where an early exit leaves the writer a broken pipe and can read a
+  match as absent. It flagged 18 sites: the identity rung's allowlist match, fourteen self-test
+  checks in `redact-tool-output.sh`, two in `redact.sh` and one fixture helper. Each now reads a
+  process substitution, which needs no temporary file. None could answer wrongly before, as
+  each writer sends one short write, and fourteen read a record with no newline, which `grep`
+  cannot match before its input ends. Its SC2115 flagged the command guard's self-test emptying
+  its scratch directory by a name that is now required to be non-empty. No rail's verdict
+  changed. One self-test case is stricter: `redact.sh`'s token on a CRLF line now fails whenever
+  the token is in the filter's output, where a filter that printed it and then failed passed. A
+  new case shows an allowlist whose stray `|` matches the empty string still not admitting an
+  empty address.
+- No rail's verdict changed: the command guard and both redaction rails changed only in their
+  self-tests, and the session bootstrap only in how it sizes the state file and in two comments
+  that now cite P3.
 
 ### Upgrading
 
-Copy the 18.0.0 `ladder.sh`, `session-start.sh`, `test-ladder-guards.sh` and manifest through
-the normal upgrade procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
+Copy the 18.0.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
+`session-start.sh`, `test-ladder-guards.sh` and manifest through the normal upgrade
+procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
 `STATE_QUEUE_ITEM_SENTENCE_CAP` and `STATE_QUEUE_ITEM_BYTE_CAP` to your `amh.conf` from
 `harness/templates/amh.conf.example`; a key you leave out takes the ladder's default. If your
 queue's items open with something the default pattern does not match, set the pattern, or the

@@ -2069,7 +2069,7 @@ expect_stubbed() { # <name> <dir> <FAIL|WARN> <fixed substring>
 	rc=$?
 	FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
 	[ "$3" = FAIL ] && want=1
-	if [ "$rc" -ne "$want" ] || ! grep "^   $3 " <<<"$out" | grep -qF "$4"; then
+	if [ "$rc" -ne "$want" ] || ! grep -qF "$4" < <(grep "^   $3 " <<<"$out"); then
 		report no "$1" "expected exit $want and a $3 line carrying '$4'; got exit $rc" "$out"
 	else
 		report ok "$1"
@@ -4487,6 +4487,14 @@ expect_fail "git's (none) placeholder fails" "$d" "carries git's '(none)' placeh
 d=$(mk identity_empty_field)
 identity_commit "$d" '' amh@test.invalid
 expect_fail "an empty identity field fails" "$d" "is EMPTY"
+
+# ...and an allowlist does not admit it, even one whose stray `|` matches the empty string. The
+# rung hands the address to the match as it was recorded, so an empty one is no line at all; a
+# here-string there would add a newline, make it one empty line, and admit it.
+d=$(mk identity_empty_field_allow_matches_empty)
+printf "AUTHOR_EMAIL_ALLOW='amh@test\\\\.invalid|'\n" >>"$d/amh.conf"
+identity_commit "$d" '' amh@test.invalid
+expect_fail "an allowlist that matches the empty string does not admit an empty address" "$d" "is EMPTY"
 
 # `case` globs are case-sensitive and git stores what it was handed, so without the
 # lower-casing step the entire section above is bypassed by holding down shift. Deleting
