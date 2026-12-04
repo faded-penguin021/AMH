@@ -7,9 +7,9 @@
 > headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), M6,
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
 > M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
-> appended M6d (DD-150), M6c, the two repo-local guards (DD-151), and M6d, the CRLF count,
-> which appended M6e (DD-152).** Rev 1 was committed
-> on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
+> appended M6d (DD-150), M6c, the two repo-local guards (DD-151), M6d, the CRLF count,
+> which appended M6e (DD-152), and M8a, P3's rule on false enforcement claims (DD-153).**
+> Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** Every unit is

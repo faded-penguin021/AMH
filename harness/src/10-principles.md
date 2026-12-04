@@ -222,7 +222,7 @@ A sentence a human reads and may disbelieve costs nothing; the moment a script g
 or a checklist must be filled before merge, the claim has become a gate that an agent can pass
 by typing, and the work it stood for is now optional. Never let a disclosure graduate into a
 gate. Where you write such a sentence, say what it is worth — prose that overstates its own
-enforcement is the failure P20's companion rule names.
+enforcement is the false enforcement claim named below.
 
 The same disclosure says what its evidence was. A sentence that rests a decision on a number or
 an outcome — a size, a count, "it came out longer", "it does not reproduce" — says whether that
@@ -232,6 +232,14 @@ a reader cannot tell an estimate from a measurement unless the sentence says whi
 measurement nobody can replay reads as an estimate. No field may require it — a required
 "measured:" is filled either way — so it stays a disclosure. Where P12's pass is owed its
 reviewer replays what it can; elsewhere the reader is the only check.
+
+**Prose must not imply a check that no guard or rail performs.** Where a rule could be read as
+enforced, say which layer holds it — a guard, a rail, or prose alone — and where only prose holds
+it, say **prose-only** out loud or add the check. A guard covers what it enumerates and a rail
+what it is configured to refuse, and no more, so a sentence that credits either with more is a
+false enforcement claim, and that is worse than claiming nothing: a reader who believes something
+holds the rule stops checking it by hand, and the gap is left where nobody looks. This rule is
+itself prose-only: no guard can tell what a sentence implies, so a reviewer reads for it.
 
 **P4. One verification entrypoint, shared by CI and local *by construction*.** A single
 `scripts/ladder.sh` — guards, then the full test/build/lint set — that CI invokes directly. No
@@ -558,7 +566,7 @@ wherever the ancestry is decidable — a shallow clone whose objects it cannot r
 the direction every rail here fails), and a branch deletion — the publication invariants the
 command rail already holds, though judged by effect the two are not identical (a fast-forward
 `--force` the flag rail blocks rewrites no history and passes here). It is a
-guardrail and not a boundary, and prose that overstates it is P20's companion failure:
+guardrail and not a boundary, and prose that overstates it is a false enforcement claim (P3):
 `--no-verify` skips it, it sees git-CLI pushes and never a push made through a forge API, and
 `.git/hooks` is untracked so it binds only where installed — install it from the boot sequence
 (P14), which every session runs, not only from the one-time initializer that a fresh clone never
@@ -699,7 +707,7 @@ rails only, and the filter stays available for manual piping. The regex layer ca
 shapes only — it narrows the window, it never replaces the prose rule. State per rule which
 layer holds it. A guard covers the shapes it enumerates and no more, so prose that implies
 coverage a script does not provide is worse than prose claiming nothing: it is what stops the
-next reader checking by hand (P20's companion failure).
+next reader checking by hand (a false enforcement claim, P3).
 
 **The owner's personal identifiers are secrets of the same kind**, and they leak by a route
 credential rails do not watch: git author metadata, doc bylines, licence headers, changelog

@@ -116,6 +116,11 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   ledger row's bytes are counted without carriage returns, and a row's trailing line of
   carriage returns alone is blank, so neither is charged more on a Windows checkout than on an
   LF one.
+- **P3 states the rule that three principles cited and P20 never stated.** P3, P13 and P17
+  pointed at "P20's companion" rule, and P20 names none. P3 now ends with it: prose must not
+  imply a check that no guard or rail performs, and where a rule could be read as enforced it
+  says which layer holds it, or *prose-only*. That is the rule review's enforcement-asymmetry
+  class, stated as a principle. The three citations point at P3. No rule's force changed.
 - No rail or bootstrap changed.
 
 ### Upgrading
