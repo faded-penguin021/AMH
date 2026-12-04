@@ -62,6 +62,13 @@ change shape: volumes of wrapped rows rolled at under 100 bytes a line, and a vo
 one-line rows holds about ten times that. A proxy that drifts from what it stands for should at
 least show you the drift.
 
+**One store sits above all four, and the table leaves it out because no file holds it: the
+session's context window, the processor's registers and cache.** Whatever a session reads from
+any tier enters it, and it is small, so whatever a session reads whole is paid for there; that
+cost is why every tier an agent must read is bounded. Nothing in it is durable — a crash, a rate
+limit or the window filling can take it at any moment — so what a session knows only there is
+kept once it is written into the repository and checkpointed under P5, and not before.
+
 **Working memory is TREE-RELATIVE, and that is the second bound on it — the cap says how much
 may be there, this says what may be there at all.** The state file records what stays true of
 the checked-out tree until another repository change alters it: the version the tree declares,

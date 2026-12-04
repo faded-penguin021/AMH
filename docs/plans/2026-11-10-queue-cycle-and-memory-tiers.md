@@ -8,8 +8,8 @@
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
 > M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
 > appended M6d (DD-150), M6c, the two repo-local guards (DD-151), M6d, the CRLF count,
-> which appended M6e (DD-152), M6e, the CRLF readings M6d left (DD-154), and M8a, P3's rule on
-> false enforcement claims (DD-153).**
+> which appended M6e (DD-152), M6e, the CRLF readings M6d left (DD-154), M8a, P3's rule on
+> false enforcement claims (DD-153), and M7, P2's context window (DD-155).**
 > Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -902,7 +902,7 @@ ordinary vocabulary there).
   finding applied but a numeric check on a count `wc` printed in the guard, a pre-existing path,
   and the corrected diff not reviewed again.
 
-### M7 — P2 says what the analogy holds and where it does not
+### M7 — P2 says what the analogy holds and where it does not: done 2026-12-04
 
 - **Why:** P2 calls the analogy "load-bearing, not decorative". Read against the tree:
   - **the state file is not volatile.** It is committed, and P5's flush writes to it first.
@@ -924,6 +924,16 @@ ordinary vocabulary there).
 - **Pass owed:** rule review, at the strongest tier.
 - **Acceptance:** the full ladder green, dist-drift included. No rule's force changes; the
   reviewer checks that.
+- **What ran (2026-12-04, DD-155):** one paragraph after P2's corollaries names the store the
+  table leaves out, the session's context window, as the processor's registers and cache:
+  whatever a session reads from any tier enters it, its size is why each tier an agent must
+  read is bounded, and nothing in it is durable, so what a session knows only there is kept once
+  it is written into the repository and checkpointed under P5. The table, the corollaries and
+  the load-bearing claim are untouched; the bundle and an 18.0.0 bullet follow, the seed
+  untouched. Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`: revise; a
+  draft that placed corollary (a)'s power loss in the context window, contradicting the table's
+  volatile working memory, and implied an uncommitted state file survives, was reworded, two
+  imprecisions tightened, and the corrected diff not reviewed again. No rule's force changed.
 
 ### M8 — state once what is now said in several places
 

@@ -128,6 +128,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   imply a check that no guard or rail performs, and where a rule could be read as enforced it
   says which layer holds it, or *prose-only*. That is the rule review's enforcement-asymmetry
   class, stated as a principle. The three citations point at P3. No rule's force changed.
+- **P2 names the store its table leaves out: the session's context window.** It is the
+  processor's registers and cache, which whatever a session reads from any tier enters: its
+  size is why each tier an agent must read is bounded, and nothing in it is durable, so what a
+  session knows only there is kept once it is written into the repository and checkpointed
+  under P5. The analogy, its table and its corollaries are unchanged, and no rule's force
+  changed.
 - No rail changed; the session bootstrap changed only in how it sizes the state file.
 
 ### Upgrading
