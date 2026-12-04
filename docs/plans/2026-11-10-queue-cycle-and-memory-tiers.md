@@ -6,8 +6,8 @@
 > (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), M5a, the
 > headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), M6,
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
-> M6a, the new-row rung's verdicts (DD-149), and M6b, the ladder's other silent ends, which
-> appended M6d (DD-150).** Rev 1 was committed
+> M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
+> appended M6d (DD-150), and M6c, the two repo-local guards (DD-151).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -798,7 +798,7 @@ ordinary vocabulary there).
   `-e high`: revise, every finding applied but the broken-HEAD `skip`, the corrected diff not
   reviewed again.
 
-### M6c — two repo-local guards stop passing over what they did not read
+### M6c — two repo-local guards stop passing over what they did not read: done 2026-12-04
 
 - **Why:** M6's list, the last two rows (**DD-148**). Repo-local, so nothing ships.
 - **Do:** (1) `scripts/guards/placeholder-integrity.sh` checks its listing's exit status and
@@ -811,6 +811,21 @@ ordinary vocabulary there).
 - **Pass owed:** rule review at the strongest tier: guard semantics. Approved in advance by §2
   item 4, as a unit M6 appended.
 - **Acceptance:** a repo-local fixture for each, seen failing without it; the full ladder green.
+- **What ran (2026-12-04, DD-151):** both guards now do what **Do** says, with one deviation:
+  the placeholder guard names an untracked file it cannot read on every exit instead of failing
+  it, as `path-refs.sh` splits them, so a sandboxed run stays green; a tracked one, a template
+  and `harness/PLACEHOLDERS.md` fail. It reads `xargs`'s status as BSD and GNU report it, so a
+  tree with no placeholder passes. Beyond **Do**, the ledger guard's volume filter now reads
+  `LEDGER_DIR`, where it hard-coded `docs/`, and it exits 1 off git, when HEAD names no commit
+  in a repository with history, and over a ledger with no row. With no commit at all every row
+  is new, so `git init` over an export of this repository fails on its historical rows until
+  the first commit, as the ladder's row rung does since M6a. Twenty-six cases appended to
+  `scripts/tests/local-guards.sh`: twenty-five fail against both guards at `cc9fe23`, and the
+  `xargs`-status, untracked-listing, literal and unquoted `LEDGER_DIR`, filter and no-row cases
+  also against these guards with only that arm removed; no existing fixture changed. Pass: rule
+  review at the strongest tier, Gemini 4 Neon at `-e high`: revise, every finding applied but a
+  trailing `/` in `LEDGER_DIR`, which the ladder's rung shares, and the corrected diff not
+  reviewed again.
 
 ### M6d — the sentence counter sees a sentence that ends a CRLF line
 
