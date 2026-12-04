@@ -164,8 +164,12 @@ upstream_ref() {
 # missed sentence makes the guard lenient; a phantom one would red-line honest prose, and a
 # rule that rejects correct work gets deleted rather than obeyed. Markdown headings, table
 # rows and bare list fragments carry no terminator and so count as nothing, which is the
-# same leniency and not an oversight. CRLF line endings and sentences opening with non-ASCII
-# both fall the same way, toward a lower count.
+# same leniency and not an oversight. Sentences opening with non-ASCII fall the same way,
+# toward a lower count. CRLF line endings do not: every carriage return is dropped before the
+# lines are joined, as the callers that strip them with `tr -d` drop them, so a CRLF file counts
+# as its LF twin. Left in, one stood between a terminator and the next sentence, and a cap passed
+# on a Windows checkout, or over a row with one typed after each terminator, what it failed on
+# an LF one (AMH ledger rows DD150 and DD152).
 #
 # It returns non-zero rather than an empty string when awk produces no number, and every
 # caller turns that into a loud verdict. An empty count would flow into `[ "$n" -gt … ]`,
@@ -174,7 +178,7 @@ upstream_ref() {
 count_sentences() { # <file> — the sentences awk can see, one number on stdout
 	local n
 	n=$(LC_ALL=C awk '
-		{ buf = buf $0 " " }
+		{ gsub(/\r/, ""); buf = buf $0 " " }
 		END {
 			gsub(/[Ee]\.[Gg]\./, "eg", buf)
 			gsub(/[Ii]\.[Ee]\./, "ie", buf)
@@ -216,10 +220,11 @@ section_lines() { # <file> <'|'-separated headings>
 # shaving what IS foldable, which the compression rules forbid. The figures are the configured
 # sections only — the file's preamble and any other unfolded section are not in them, so the
 # room this reports is an upper bound, and its wording says "the rest of the file", not
-# "what a pass may fold".
+# "what a pass may fold". Its bytes are counted without carriage returns, as the size rung counts
+# the file they are part of, or a CRLF checkout could report more bytes here than there.
 protected_room() { # <ceiling bytes> <ceiling sentences> — a suffix on stdout, or nothing
 	local f=$TMP/state-protected pb ps
-	section_lines "$STATE_FILE" "$STATE_PROTECTED_SECTIONS" >"$f" 2>/dev/null || return 0
+	section_lines "$STATE_FILE" "$STATE_PROTECTED_SECTIONS" 2>/dev/null | LC_ALL=C tr -d '\r' >"$f" || return 0
 	[ -s "$f" ] || return 0
 	pb=$(LC_ALL=C wc -c <"$f") || pb=''
 	pb=${pb//[[:space:]]/}
@@ -797,7 +802,9 @@ extract_ledger_rows() { # <tree-dir> <rows-dir> — non-zero when any volume cou
 			function flush(    file, n) {
 				if (id == "") return
 				n = count
-				while (n > 1 && lines[n] == "") n--
+				# A line of carriage returns alone is blank too, or a CRLF row kept its
+				# trailing blank line and was charged bytes its LF twin is not.
+				while (n > 1 && lines[n] ~ /^\r*$/) n--
 				file = out "/" id
 				for (i = 1; i <= n; i++) print lines[i] >file
 				close(file)
@@ -944,8 +951,9 @@ guard_new_ledger_row_lengths() {
 		# that the sentence count cannot see. Locale-stable character
 		# policy — count bytes with LC_ALL=C. For ordinary ASCII ledger prose that is one
 		# byte per character; UTF-8 non-ASCII text is charged by encoded bytes so the
-		# verdict is identical across host locales.
-		count=$(LC_ALL=C wc -c <"$row") || count=''
+		# verdict is identical across host locales. Carriage returns are not counted, so a
+		# CRLF checkout is charged what its LF twin is, as the state file's size is measured.
+		count=$(LC_ALL=C tr -d '\r' <"$row" | LC_ALL=C wc -c) || count=''
 		count=${count//[[:space:]]/}
 		case $count in '' | *[!0-9]*)
 			fail "$id: could not count the bytes in this new row — the rung judged NOTHING, and a green line here would say it had"

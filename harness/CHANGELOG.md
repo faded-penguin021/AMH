@@ -109,6 +109,13 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   two branch advisories did not run. The windows are unchanged. The seed's
   **Working-memory compression** says a file under the soft cap now draws a landing line too,
   saying there was nothing to land.
+- **The sentence counter and two byte counts read a CRLF file as its LF twin.** The sentence
+  counter drops every carriage return, where one stood between a terminator and the next
+  sentence: on a Windows checkout a new ledger row passed the sentence cap it failed on an LF
+  one, and the protected sections were undercounted. The protected sections' bytes and a new
+  ledger row's bytes are counted without carriage returns, and a row's trailing line of
+  carriage returns alone is blank, so neither is charged more on a Windows checkout than on an
+  LF one.
 - No rail or bootstrap changed.
 
 ### Upgrading
@@ -134,6 +141,10 @@ file is now sized without its carriage returns, so it can sit up to a byte a lin
 band than before. Hand-apply the paragraph **One consequence, since a green line reads as
 approval** in **Working-memory compression** from the seed's `docs/PROTOCOLS.md`: it replaces
 the paragraph that said the landing check never runs below the soft cap.
+
+A new ledger row is now counted as its LF twin, on a Windows checkout and wherever a carriage
+return sits inside a line: a row the sentence cap passed there may now fail, and a row at the
+byte cap may now pass. Shorten or split a row the rung rejects.
 
 Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
 **Session discipline** 5 and the sentences on a non-fork finding in item 7 from

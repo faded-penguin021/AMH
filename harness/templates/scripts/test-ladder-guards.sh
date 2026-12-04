@@ -1606,6 +1606,18 @@ cp "$d/sentences.md" "$d/docs/STATE.md"
 expect_fail "the protected sections come from configuration" "$d" \
 	"the protected section(s) (## Owner queue|## Project) hold 73 bytes and 0 sentences of it, leaving 9143 bytes and 50 sentences"
 
+# A CRLF checkout holds what its LF twin holds (AMH ledger row DD152). Measured raw, this one
+# held 141 bytes and 1 sentence: each carriage return was charged as a byte, and one standing
+# between a terminator and the next line hid the sentence. 135 and 3 are the LF figures.
+d=$(mk state_protected_room_crlf)
+printf '**OPEN — an item whose sentences end its lines.** It holds one.\nIt holds another.\n' | queue_insert "$d"
+(cd "$d" && git commit -qam "a queue item")
+state_grown "$d" 60
+cp "$d/sentences.md" "$d/docs/STATE.md"
+crlf_endings "$d/docs/STATE.md"
+expect_fail "a CRLF checkout's protected sections are counted as their LF twin" "$d" \
+	"the protected section(s) (## Owner queue) hold 135 bytes and 3 sentences of it"
+
 # --- ledger rollover
 d=$(mk ledger_cap)
 sed_in_place 's/^LEDGER_LINE_CAP=800/LEDGER_LINE_CAP=4/' "$d/amh.conf"
@@ -1825,6 +1837,34 @@ d=$(mk ledger_row_untracked_volume_under_cap)
 printf -- '# LEDGER — volume A\n\n- DA-001: **A short finding.** It stops.\n' >"$d/docs/LEDGER_A.md"
 expect_pass_saying "a short row in a new, untracked ledger volume is measured and passes" "$d" \
 	"   ok    checked 1 new ledger row(s) — DA-001=2 sentence(s)"
+
+# A new row in a CRLF checkout is measured as its LF twin (AMH ledger row DD152). A sentence
+# ending its line was followed by a carriage return, never a blank, so this row counted 1
+# sentence and passed the cap its LF twin fails.
+d=$(mk ledger_row_sentences_crlf)
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+printf -- '- D-003: **A finding that took three sentences to state.** The second ends its line.\n  The third repeats it at greater length still.\n' >>"$d/docs/LEDGER.md"
+crlf_endings "$d/docs/LEDGER.md"
+expect_fail "a new CRLF ledger row over the sentence cap fails as its LF twin does" "$d" \
+	"D-003: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
+
+# The bytes the other way: as LF this row is exactly LEDGER_ROW_CHAR_CAP, its trailing blank
+# line trimmed. As CRLF it was charged 83, a carriage return a line and the blank line of one
+# kept; counting without carriage returns and trimming that line are each worth a byte here.
+d=$(mk ledger_row_bytes_crlf_at_cap)
+sed_in_place 's/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=80/' "$d/amh.conf"
+printf -- '- D-003: long row. %s\n\n' "$(filler 60)" >>"$d/docs/LEDGER.md"
+crlf_endings "$d/docs/LEDGER.md"
+expect_pass_saying "a new CRLF ledger row at the byte cap passes as its LF twin does" "$d" \
+	"   ok    checked 1 new ledger row(s) — D-003=0 sentence(s)"
+
+# A carriage return inside a line hid a sentence end as one ending it did, and the byte count
+# charges neither, so the counter drops every one, as the callers' `tr -d` does.
+d=$(mk ledger_row_sentences_inner_cr)
+sed_in_place 's/^LEDGER_ROW_SENTENCE_CAP=.*/LEDGER_ROW_SENTENCE_CAP=2/' "$d/amh.conf"
+printf -- '- D-003: **A finding that took three sentences to state.**\r The second one.\r The third.\n' >>"$d/docs/LEDGER.md"
+expect_fail "a carriage return after each terminator does not hide a row's sentences" "$d" \
+	"D-003: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
 
 # --- every end of the new-row rung prints a verdict (AMH ledger row DD148)
 #

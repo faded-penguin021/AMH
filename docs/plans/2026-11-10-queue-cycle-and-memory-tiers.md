@@ -7,7 +7,8 @@
 > headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), M6,
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
 > M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
-> appended M6d (DD-150), and M6c, the two repo-local guards (DD-151).** Rev 1 was committed
+> appended M6d (DD-150), M6c, the two repo-local guards (DD-151), and M6d, the CRLF count,
+> which appended M6e (DD-152).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -827,7 +828,7 @@ ordinary vocabulary there).
   trailing `/` in `LEDGER_DIR`, which the ladder's rung shares, and the corrected diff not
   reviewed again.
 
-### M6d — the sentence counter sees a sentence that ends a CRLF line
+### M6d — the sentence counter sees a sentence that ends a CRLF line: done 2026-12-04
 
 - **Why:** found by M6b (**DD-150**). `count_sentences` joins lines with a space, so a sentence
   ending at a carriage return is followed by `\r`, never a blank, and is not counted. The
@@ -847,6 +848,43 @@ ordinary vocabulary there).
   item 9. Approved in advance by §2 item 4, as a unit M6b appended.
 - **Acceptance:** a shipped-suite fixture each for a CRLF ledger row and a CRLF protected
   section, seen failing without the change; the full ladder green.
+- **What ran (2026-12-04, DD-152):** `count_sentences` drops every carriage return, not only
+  one ending a line, as its callers' `tr -d` does, its comment no longer naming CRLF in the
+  leniency, and `protected_room` counts the sections on a copy without carriage returns.
+  Beyond **Do**, Carbon's choice: the new-row rung counts a row's bytes without carriage
+  returns, and `extract_ledger_rows` trims a trailing line of carriage returns alone as blank,
+  so a CRLF row is charged what its LF twin is; the rows stay raw on disk, so the ledger case
+  still proves the counter's own fix. Four shipped-suite cases, a CRLF protected section, a
+  CRLF row over the sentence cap, a CRLF row at the byte cap and a row with a carriage return
+  after each terminator, fail against the ladder at `fc4bb35` and pass against this one, and
+  each of the four arms fails a case with only that arm removed; no existing fixture changed.
+  The change rides the drafted 18.0.0 with a changelog bullet and an Upgrading paragraph, and
+  the suite and manifests were copied down. The review found four CRLF readings left; they are
+  M6e, appended. Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`: revise,
+  every finding applied but a failed `tr` in `protected_room` dropping the suffix, as a failed
+  listing already did, and the corrected diff not reviewed again.
+
+### M6e — the CRLF readings M6d left
+
+- **Why:** found by M6d's review (**DD-152**). Four more readings charge a CRLF file
+  differently from its LF twin. `section_has_body` in the ladder reads a line holding only a
+  carriage return as body, so a required section with nothing in it passes on a Windows
+  checkout. `session-start.sh` sizes the state file raw against the compression trigger the
+  size rung measures without carriage returns, so the session can warn where the ladder does
+  not. The rollover's size figure counts the live volume raw. The repo-local
+  `scripts/guards/ledger-append-only.sh` counts a new row's bytes raw and keeps a trailing
+  line of carriage returns, while its header says it matches the harness's byte checks, so an
+  uncommitted CRLF row at the byte cap fails it and passes the ladder's rung.
+- **Do:** in `harness/templates/scripts/ladder.sh` and `session-start.sh`, copied down, with
+  the manifest regenerated, the body test reads a line of carriage returns and blanks alone as
+  empty, and the two sizes count without carriage returns; in the repo-local guard, row bytes
+  and the trailing-blank trim follow the ladder's row rung.
+- **Constraint:** existing fixtures are frozen (**Session discipline** 13).
+- **Pass owed:** rule review at the strongest tier: guard semantics. Its version follows §2
+  item 9. Approved in advance by §2 item 4, as a unit M6d appended.
+- **Acceptance:** a fixture for each reading, in the shipped suite for the shipped scripts and
+  in `scripts/tests/local-guards.sh` for the guard, seen failing without the change; the full
+  ladder green.
 
 ### M7 — P2 says what the analogy holds and where it does not
 
