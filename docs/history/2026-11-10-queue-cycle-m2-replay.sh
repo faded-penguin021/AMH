@@ -153,15 +153,15 @@ for c in "${commits[@]}"; do
 			case $fns in *'guard_state_size()'*'}'*) ;; *) echo "could not extract guard_state_size at $sha" >&2; exit 1 ;; esac
 			eval "$fns"
 			# The verdict functions guard_state_size calls; the eval'd body is what calls them.
-			# shellcheck disable=SC2317 # reached only through the eval'd guard_state_size
+			# shellcheck disable=SC2317,SC2329 # reached only through the eval'd guard_state_size
 			section() { :; }
-			# shellcheck disable=SC2317 # reached only through the eval'd guard_state_size
+			# shellcheck disable=SC2317,SC2329 # reached only through the eval'd guard_state_size
 			ok() { echo "  ladder: ok — $*"; }
-			# shellcheck disable=SC2317 # reached only through the eval'd guard_state_size
+			# shellcheck disable=SC2317,SC2329 # reached only through the eval'd guard_state_size
 			warn() { echo "  ladder: WARN — $*"; }
-			# shellcheck disable=SC2317 # reached only through the eval'd guard_state_size
+			# shellcheck disable=SC2317,SC2329 # reached only through the eval'd guard_state_size
 			fail() { echo "  ladder: FAIL — $*"; }
-			# shellcheck disable=SC2317 # reached only through the eval'd guard_state_size
+			# shellcheck disable=SC2317,SC2329 # reached only through the eval'd guard_state_size
 			has_git() { return 0; }
 			TMP=$d/.tmp; mkdir -p "$TMP"
 			trig=$((STATE_WARN_KB * 1024))

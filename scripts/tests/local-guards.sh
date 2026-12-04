@@ -3124,6 +3124,15 @@ m6c_shim() { # m6c_shim <name> <tool> <bash body> -> prints a directory holding 
 	chmod +x "$dir/$2"
 	printf '%s' "$dir"
 }
+# m6c_real <dir> <tool> -> <dir>/real-<tool>, a wrapper that runs the real tool by its absolute
+# path. Never a symlink: a multicall coreutils (uutils, on current Ubuntu runners) dispatches on
+# the name it is run by and refuses `real-sort`, and Git Bash copies instead (DD-161, DD-134).
+m6c_real() {
+	local real
+	real=$(command -v "$2") || return 1
+	printf '#!/usr/bin/env bash\nexec %s "$@"\n' "$real" >"$1/real-$2"
+	chmod +x "$1/real-$2"
+}
 
 # The untracked listing dies after one path; the tracked one is let through.
 d=$(snapshot ph_m6c_untracked_dies)
@@ -3136,7 +3145,7 @@ EXPECT_PATH_PREFIX=
 d=$(snapshot ph_m6c_list_grep_complains)
 # shellcheck disable=SC2016 # the body is written into the shim, which expands it
 EXPECT_PATH_PREFIX=$(m6c_shim ph_l grep 'case " $* " in *" -lE "*) "$(dirname "$0")/real-grep" "$@"; printf "grep: docs/x.md: Input/output error\n" >&2; exit 2 ;; esac')
-ln -s "$(command -v grep)" "$EXPECT_PATH_PREFIX/real-grep"
+m6c_real "$EXPECT_PATH_PREFIX" grep
 expect fail "placeholders: a live file the listing pass could not read fails the guard" "$d" \
 	placeholder-integrity.sh "grep could not read every live file"
 EXPECT_PATH_PREFIX=
@@ -3144,7 +3153,7 @@ EXPECT_PATH_PREFIX=
 d=$(snapshot ph_m6c_file_grep_complains)
 # shellcheck disable=SC2016 # the body is written into the shim, which expands it
 EXPECT_PATH_PREFIX=$(m6c_shim ph_f grep 'case " $* " in *" -ohE "*) "$(dirname "$0")/real-grep" "$@"; printf "grep: input/output error\n" >&2; exit 2 ;; esac')
-ln -s "$(command -v grep)" "$EXPECT_PATH_PREFIX/real-grep"
+m6c_real "$EXPECT_PATH_PREFIX" grep
 expect fail "placeholders: a live file the per-file pass could not read fails the guard" "$d" \
 	placeholder-integrity.sh "a second time"
 EXPECT_PATH_PREFIX=
@@ -3155,7 +3164,7 @@ d=$(snapshot ph_m6c_template_sort_fails)
 printf '{{%s}}\n' SORT_DIES >"$d/harness/templates/seed/planted.md"
 # shellcheck disable=SC2016 # the body is written into the shim, which expands it
 EXPECT_PATH_PREFIX=$(m6c_shim ph_s sort 'in=$(cat); case $in in *SORT_DIES*) exit 2 ;; esac; exec "$(dirname "$0")/real-sort" "$@" <<<"$in"')
-ln -s "$(command -v sort)" "$EXPECT_PATH_PREFIX/real-sort"
+m6c_real "$EXPECT_PATH_PREFIX" sort
 expect fail "placeholders: a template list that could not be built is not a clean sweep" "$d" \
 	placeholder-integrity.sh "the template placeholder list could not be built"
 EXPECT_PATH_PREFIX=

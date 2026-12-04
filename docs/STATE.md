@@ -85,6 +85,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **The 18.0.0 train's first CI run fixed: M6c's `real-<tool>` fixtures become
+  wrapper scripts, a uutils `sort` refusing its symlinked name, and the archived M2 replay's five
+  directives also name SC2329, the owner's call; shellcheck 0.12.0's findings on `main` parked**
+  (**DD-161**, **DD-162**).
 - 2026-12-04 — **The queue-cycle plan retired: its M8c mark followed, the plan and its three
   replay scripts with their outputs moved whole to `docs/history/`, its line dropped** (no
   ledger row: no decision; its parked units and findings are **DD-156** to **DD-160**).
