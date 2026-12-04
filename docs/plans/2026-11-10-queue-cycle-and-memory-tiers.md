@@ -3,7 +3,7 @@
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
-> (DD-142), and M4, the queue-item bound (DD-143).** Rev 1 was committed
+> (DD-142), M4, the queue-item bound (DD-143), and M4b, the queue's triage (DD-144).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -577,7 +577,7 @@ ordinary vocabulary there).
   is not measured again. The ladder was
   re-run on the corrected tree.
 
-### M4b — triage the open queue under M3, M3b and M4 (docs-only)
+### M4b — triage the open queue under M3, M3b and M4 (docs-only): done 2026-12-04
 
 - **Why:** the rules above slow the inflow; 6 items were open at `8312737` (§3.3). This unit
   applies the rules once, and changes none.
@@ -605,6 +605,20 @@ ordinary vocabulary there).
 - **Acceptance:** `scripts/ladder.sh --guards-only` green; every deleted item has its outcome
   as a ledger row or Changelog line (the queue's preamble); every kept item meets M4(c)'s
   boundary if that unit has shipped.
+- **What ran (2026-12-04, DD-144):** re-taken at `28a26ad`, the queue held 6 items, 194 to
+  670 characters each, every `Check:` still reading open: backtick quotes, the research-gaps
+  leftovers, G1, B1, stand-down exits and the `amh-v18.0.0` tag. G1 went into both
+  command-guard plans' Status, its `Check:` with it, and B1 into the build-output plan's; G1's
+  and B1's acceptance now name that Status entry, and their `docs/STATE.md` lines lost
+  "(Owner queue)". Backtick quotes and stand-down exits became findings F1 and F2 on a new §8
+  of the gap plan, both proposed units for G1 to scope, each with its `Check:`, its citations
+  and its no-fork sentence; that plan's line counts 2, and the three places in the two
+  command-guard plans that called the backtick item the queue's now name F1. Left for the next
+  change to `docs/RUNBOOK.md`, which owes a rule-review pass this unit does not carry: its
+  Antigravity paragraph still calls the stand-down exits an Owner-queue item. The research-gaps leftovers are parked in **DD-144**
+  with both reopening conditions. The table's Decided non-items line was not written: under
+  **DD-142** only a declined unit keeps one, and neither leftover was declined. The tag item
+  stays, at 2 sentences and under 800 bytes. Pass: none owed; Gemini 4 Neon read the diff.
 
 ### M5a — a ledger search prints headlines first (docs)
 

@@ -30,13 +30,14 @@ that unit, given for it or in advance when the plan was adopted:
   run in that order, each with its own review and its version settled when its behaviour is
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved, no findings listed in either; G1, one review of both, comes first (Owner queue).
+  nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
+  none; G1, one review of both, comes first, and the gap plan's Status carries it.
 - `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 3 findings listed, all parked (its §7): M1,
-  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, and M4, the queue-item bound, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, and M4, the queue-item bound, and M4b, the queue's triage, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
-  review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
+  review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
 Operational gotchas:
 
@@ -52,37 +53,6 @@ Operational gotchas:
 > Items leave only when done, answered or triaged — then delete the item and record the outcome
 > as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
 > why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
-
-**OPEN — decide whether to plan a fix for a quote inside backticks.** Bash ends a backtick
-substitution at the first unescaped backtick, quotes or not, while every walker in the command
-guard reads a `'` inside one as opening a string that hides the rest; no plan covers it, the
-guard's header names it, and it reaches heredoc bodies too (**DD-059**).
-Check: `scripts/command-guard.sh --command "echo \`echo 'x\`; printenv"` — exit 0 means open.
-
-**OPEN — the research-gaps plan's remaining decisions; the plan itself is archived in
-`docs/history/`.** Whether P6 admits retiring a compensation stays open until one is proposed,
-with H5's classification as input (**DD-082**). H8 stays parked: measure an adopter verification
-or output failure, reopened only on a recorded adopter incident or an explicit owner exception to
-the incident bar. Its advice was one step in `harness/templates/AMH-ADOPT.md` §4 and the seed
-`verify.sh` comments that exercises the product as a user would, with green output short and
-failures loud; a reopened H8 gets a new plan and keeps strongest-tier rule review. No check
-settles it.
-
-**OPEN — run G1, one gpt-6-astra `-e high` review of both command-guard plans,
-`docs/plans/2026-11-10-command-guard-gap-review.md` and
-`docs/plans/2026-11-09-cc-safety-net-borrowings.md`, then decide adoption of both together and
-which units** (owner, 2026-11-10, with N1's mandate, the gap plan's §2, item 2).
-Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap is still open.
-
-**OPEN — run B1, one gpt-6-astra `-e high` review of
-`docs/plans/2026-11-22-build-output-secret-scan.md`, then decide on rev 2** (owner, 2026-11-22).
-The review's first question is whether the incident bar admits the plan at all (its §2, item 2).
-No check settles it.
-
-**OPEN — decide whether the command guard's stand-down exits answer Antigravity.** An unreadable
-payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25: its
-own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
-output means open.
 
 **OPEN — tag `amh-v18.0.0` once the train carrying it merges** (Cut a harness release:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.0` — no output means
@@ -119,6 +89,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **Queue-cycle plan M4b: the Owner queue triaged — G1 into both command-guard
+  plans' Status, B1 into the build-output plan's, the backtick-quote and stand-down-exit
+  decisions into the gap plan's findings list as F1 and F2, the research-gaps leftovers parked
+  in the ledger; the release tag stays** (**DD-137**, **DD-144**).
 - 2026-12-04 — **Queue-cycle plan M4: a new or changed Owner-queue item fails past 5 sentences or
   800 bytes, and each state-size ceiling FAIL says what the protected sections hold; the item's
   form in Session discipline 7, the seed, both configs and P9, riding 18.0.0** (**DD-143**).

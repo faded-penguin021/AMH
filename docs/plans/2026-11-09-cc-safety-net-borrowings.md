@@ -11,6 +11,9 @@
 > **Amended 2026-11-13 without a new revision:** the incident bar no longer gates the command
 > guard (P13, **DD-074**), so N9's and N6b's deferrals have lost that basis. Neither is promoted
 > here; G1 decides both (owner, 2026-11-13).
+> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run G1, one gpt-6-astra
+> `-e high` review of this plan and the command-guard gap plan, then decide adoption of both
+> together and which units; the gap plan's Status carries the item in full, with its `Check:`.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -772,7 +775,8 @@ conflated two different remedies. Both stay deferred.
 rows may measure a coverage change, but they cannot establish ordinary-session false-positive
 frequency. Logging live commands to get a corpus stays Owner-queue-only (§5).
 
-The Owner queue's backtick item stays separate until the owner adopts a concrete scope.
+The backtick item, finding F1 of the command-guard gap plan since 2026-12-04, stays separate
+until the owner adopts a concrete scope.
 
 ## 5. Considered and not taken
 
