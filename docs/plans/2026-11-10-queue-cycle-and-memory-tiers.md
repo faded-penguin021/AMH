@@ -4,7 +4,8 @@
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
 > (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), M5a, the
-> headline-first ledger search (DD-145), and M5b, the rollover boundary (DD-146, DD-147).** Rev 1 was committed
+> headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), and M6,
+> the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -283,7 +284,7 @@ into that plan.
 
 ## 5. The units
 
-**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M8a → M7 → M8c.** M8b, M8d and M9
+**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M6a → M6b → M6c → M8a → M7 → M8c.** M8b, M8d and M9
 are dropped on M1's advice (§9).
 Part A (M2 to M4b) carries the owner's points of 2026-11-10 and 2026-11-26 and comes first.
 M3, M3b and M4 change rules, and each gets its own pass before its commit: a pass covers only
@@ -677,7 +678,7 @@ ordinary vocabulary there).
   a narrow Part 5. Left: `guard_ledger_rollover`'s comment still calls the cap a stand-in for
   read cost, a shipped-script churn for a comment.
 
-### M6 — list the checks that can end without a verdict (measurement)
+### M6 — list the checks that can end without a verdict (measurement): done 2026-12-04
 
 - **Why:** the ladder is green when no check counted a failure. **DD-072** found two checks
   that printed nothing over a defect. §3 shows every guard *section* printed a verdict on a
@@ -692,6 +693,97 @@ ordinary vocabulary there).
   (**Session discipline** 10).
 - **Acceptance:** each entry names the line and a replay; the list is appended here;
   `scripts/ladder.sh --guards-only` green.
+- **What ran (2026-12-04, DD-148):** every function in `scripts/ladder.sh` and every script in
+  `scripts/guards/` was read for its ends. The replay is `2026-11-10-queue-cycle-m6-replay.sh`,
+  its output `2026-11-10-queue-cycle-m6-replay.out` beside it. It was taken on `8b6fd2e` with
+  `--guards-only`. Each case plants one condition in a throwaway clone, or in a `git archive`
+  export with or without a fresh `git init`, beside a control where it is caught. Lines are those
+  of `scripts/ladder.sh` and the guard at `8b6fd2e`. Gemini 4 Carbon decided three forks: the
+  fixes go to appended units and not to one; the commit windows are by design; and the
+  placeholder guard is fixed in a unit. It added the ledger guard's untracked-volume gap. The
+  rule review added the CRLF, git-failure, unreadable-file and no-commit ends, and split the
+  repo-local half out of M6b into M6c.
+
+  | Check | Silent end | Replay | Disposition |
+  |---|---|---|---|
+  | `guard_new_ledger_row_lengths`, which shares the ledger-cap section | 735: both caps 0. 736: no commit yet, or no git, so a never-committed ledger is not measured, against its own comment at 754 to 757. 748: no uncommitted ledger change, which is every clean-tree and CI run, or `git diff` failed. 759, 766, 790: a read failure, and 790 takes no non-numeric count. 768 to 769: `extract_ledger_rows`' awk status is unread. 806: no new row. | cases 4, 3, 2 and 13, 6, 5. Case 2 exits 0 over a committed 13-sentence row; cases 3, 6 and 13 print no line from this rung over the same row uncommitted. Read, not replayed: 759, 769, 790. | **M6a.** Over a defect at 736, 748 on a git failure, and every read failure. That committed rows are exempt is by design (`amh.conf`), and **DC-020** records the same HEAD baseline for the append-only guard. The silence about it is not. |
+  | `guard_state_size`'s landing check, which shares the size-band section | 302: no git. 306, 309: a failed `git show` reads as an empty file. 308: raw byte sizes, so a CRLF checkout of the committed file never steps back to HEAD~1. 312: no committed state file, or the failed read. 313: no shrink from above the trigger, in its window. | case 7b exits 0 over an unlanded compression one commit before HEAD; case 7c exits 0 over one AT HEAD on a CRLF checkout. Control 7a fails it. Read, not replayed: 306, 309. | **M6b.** Over a defect at 306, 308 and 309. The window, HEAD or HEAD~1, is by design, as **DD-143** accepted it for the queue rung, which names it. The landing check is silent about it. |
+  | `guard_secret_shapes` | 1099: an unreadable file reads as binary and is skipped behind the section's `ok` | case 11b exits 0 over a planted credential-shaped string at mode 000. Control 11a fails it. | **M6b.** |
+  | `advisories` | 1919: `ok` waits on the global warning count, so another rung's WARN leaves the section empty. 1814: with no `origin/$DEFAULT_BRANCH`, its first two advisories skip without a word. | case 8 | **M6b.** Neither is over a failing defect, since every advisory is a WARN. Counting its own warnings alone would print `ok` over the two skipped ones, so M6b says they did not run. |
+  | `advisories` | 1808: in CI, no section. 1809: off git, no section. | read, not replayed | 1808 is by design: the heading says "not run in CI", and a shipped fixture pins it. 1809 is stated nowhere. It loses no failure, since each advisory is a WARN. Recorded, no unit. |
+  | `guard_state_structure` | 390: no state file | read, not replayed: `guard_state_size` FAILs the missing file one section above | By design. |
+  | The verification set | no line inside its section | read, not replayed | By design: the closing ✓ or ✗ line is its verdict. |
+  | `scripts/guards/placeholder-integrity.sh` | 66 to 67: `\|\| true` turns a failed or empty `git ls-files` into "none left unfilled", in an export with no `.git` or on an index or `safe.directory` error. 48 to 49: a failed template `grep` reads as no placeholder. 66 and 82: a C-quoted path, or an unreadable file, is skipped. | case 9b exits 0 over a planted `{{…}}`; control 9a exits 1. Read, not replayed: 48, 82. | **M6c**: a did-not-look printed as clean. |
+  | `scripts/guards/ledger-append-only.sh` | 347 to 354: gated on `git diff HEAD`, which lists no untracked file and reads a failed diff as no change. 342 to 345: with no commit it says "nothing to compare". Either way, new rows skip its plan-path, row-cap and misfiled checks. | case 10b exits 0 over a row naming a plan file, against control 10a. Case 12 exits 0 over the same row before any commit. Case 13 renders the git failure as the guard's `ok`. | **M6c.** Its exit-0 lines are true of committed rows and silent about new ones. |
+
+  Every other end prints a verdict, or exits 1 or 2 saying it checked NOTHING:
+  `guard_queue_items`, `guard_ledger_rollover`, `guard_citations`, `guard_poison_tokens`,
+  `guard_author_identity`, `guard_rail_selftests`, `guard_shipped_integrity`,
+  `guard_claude_hook_shell`, and `guard_repo_local`, which prints one verdict per guard from its
+  exit status. Among the guards: `bearer-fixture-construction.sh`, `config-schema.sh`,
+  `copy-drift.sh`, `dist-drift.sh`, `doc-navigation.sh`, `manifest-drift.sh`, `path-refs.sh`,
+  `shipped-citations.sh` and `version-lockstep.sh`. `adapter-set.sh` was read at its exits and
+  skip paths only: each `[ -f ] || continue` defers to the existence loop at its top, and its
+  zero-counters report checking NOTHING. This half is a reading; the rule review read it again.
+  A line that does print `ok` over nothing is outside this list's question; M8c's class owns it.
+  Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`.
+
+### M6a — the new-ledger-row rung says what it judged
+
+- **Why:** M6's list, first row (**DD-148**). The rung prints nothing on a clean tree and in
+  CI. It also prints nothing for a ledger never committed, whose rows become exempt history on
+  the commit that adds them, and nothing on a failed read.
+- **Do:** in `harness/templates/scripts/ladder.sh`, copied down to `scripts/`, with the
+  manifest regenerated. Every end of `guard_new_ledger_row_lengths` prints a verdict: `skip`
+  when both caps are 0, as `guard_queue_items` does, and a line naming the baseline (HEAD)
+  when nothing uncommitted changed or no row is new. With no commit yet, every row is
+  measured, as the comment at 754 to 757 already says for a base volume HEAD lacks. A failed
+  read of a volume, a failed `git show`, a failed `extract_ledger_rows` or a non-numeric count
+  FAILs. The window stays HEAD (**DD-148**).
+- **Constraint:** existing fixtures are frozen (**Session discipline** 13). The shipped suite's
+  `subject_no_git` and `subject_git_unreadable` assert exit 0 with no `.git` and with a corrupt
+  index, so those two ends `skip` or WARN, saying the rung checked nothing; they never FAIL.
+  `ledger_row_under_cap` refuses the cap names and `[0-9]+ byte` on a green line, and three
+  assertions expect `checked 1 new ledger row(s) — <id>=`.
+- **Pass owed:** rule review at the strongest tier. Its version follows §2 item 9, with the
+  `harness/CHANGELOG.md` entry and the suite copied down. Approved in advance by §2 item 4, as
+  a unit M6 appended.
+- **Acceptance:** a shipped-suite fixture for each new behaviour, seen failing without it; the
+  full ladder green.
+
+### M6b — the ladder's other silent ends name what they did
+
+- **Why:** M6's list, rows two to four (**DD-148**).
+- **Do:** in `harness/templates/scripts/ladder.sh`, copied down, with the manifest regenerated.
+  (1) The landing check in `guard_state_size` reads a failed `git show` as a failure, not an
+  empty file, and compares sizes without carriage returns, as `guard_queue_items` compares
+  content. When it has nothing to judge it prints a line naming its window, HEAD or HEAD~1, or
+  saying it had no baseline. (2) `guard_secret_shapes` FAILs a file it cannot read, as
+  `path-refs.sh` does for a tracked one. (3) `advisories` prints its `ok` on its own warnings,
+  and with no `origin/$DEFAULT_BRANCH` says its two branch advisories did not run. The windows
+  stay as they are (**DD-148**).
+- **Constraint:** as M6a's. `subject_no_git` and `subject_git_unreadable` hold here too, and
+  `state_size_green_anchor` refuses "compression trigger", "rejection boundary" and `hard [0-9]`
+  anywhere on a green run, so the new landing line names none of them (**DB-040**).
+- **Pass owed:** rule review at the strongest tier. Its version follows §2 item 9, with the
+  `harness/CHANGELOG.md` entry and the suite copied down. Approved in advance by §2 item 4, as
+  a unit M6 appended.
+- **Acceptance:** a shipped-suite fixture for each, seen failing without it; the full ladder
+  green.
+
+### M6c — two repo-local guards stop passing over what they did not read
+
+- **Why:** M6's list, the last two rows (**DD-148**). Repo-local, so nothing ships.
+- **Do:** (1) `scripts/guards/placeholder-integrity.sh` checks its listing's exit status and
+  emptiness, as `path-refs.sh` does at 253 to 262, lists NUL-separated with `core.quotePath`
+  off, and exits 1 when a template or live file could not be read. (2)
+  `scripts/guards/ledger-append-only.sh` lists untracked volumes beside the diff, as the
+  ladder's row rung does, exits 1 when the listing fails, and runs its new-row checks when
+  there is no commit yet. Its HEAD baseline for committed rows stays (**DC-020**).
+- **Constraint:** existing fixtures in `scripts/tests/` are frozen (**Session discipline** 13).
+- **Pass owed:** rule review at the strongest tier: guard semantics. Approved in advance by §2
+  item 4, as a unit M6 appended.
+- **Acceptance:** a repo-local fixture for each, seen failing without it; the full ladder green.
 
 ### M7 — P2 says what the analogy holds and where it does not
 
