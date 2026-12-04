@@ -3,7 +3,8 @@
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
-> (DD-142), M4, the queue-item bound (DD-143), and M4b, the queue's triage (DD-144).** Rev 1 was committed
+> (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), and M5a, the
+> headline-first ledger search (DD-145).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -620,7 +621,7 @@ ordinary vocabulary there).
   **DD-142** only a declined unit keeps one, and neither leftover was declined. The tag item
   stays, at 2 sentences and under 800 bytes. Pass: none owed; Gemini 4 Neon read the diff.
 
-### M5a — a ledger search prints headlines first (docs)
+### M5a — a ledger search prints headlines first (docs): done 2026-12-04
 
 - **Why:** §3. A row is now one line, so a search returns whole rows.
 - **Do:** add one example to `docs/RUNBOOK.md` → **Efficient document retrieval**: search the
@@ -633,6 +634,20 @@ ordinary vocabulary there).
   smaller unit is never decided after the fact.
 - **Acceptance:** the example, run as written, prints one line per matching row in every
   volume; `scripts/ladder.sh --guards-only` green.
+- **What ran (2026-12-04, DD-145):** Gemini 4 Carbon chose this repository's runbook only: the
+  seed half is not adopted, and reopens on an adopter's report that a topical search of its own
+  ledger flooded the context. It also left M4b's Antigravity-paragraph leftover for a runbook
+  change that carries a pass. The example went into **Efficient document retrieval** with a
+  line that reads one chosen row whole. Run as written over the five volumes with mawk, the only
+  awk on this host (`nawk` links to it), it printed 290 lines for `-`, one per row, DD-145
+  included; for `command guard`, `windows`, `owner queue`, `rollover`, `cited`, `corrected by`,
+  `Q:\` and `\r\n` it printed the same per-volume counts as an independent row split, and the
+  headlines matched a separate extraction; a CRLF copy of the volumes printed the same 290
+  lines. A common word now returns about 49 KB as whole rows from volume D alone, so the
+  section names no figure. Pass: none owed; the ladder's legislation WARN on `docs/RUNBOOK.md`
+  is the tripwire the unit's Pass owed line answers. Gemini 4 Neon read the diff; its fixes
+  taken: volume suffixes past one letter, blank lines inside a row, the query passed through the
+  environment, an unclosed headline, CRLF.
 
 ### M5b — decide whether the rollover boundary still means anything (measurement, then a choice)
 
