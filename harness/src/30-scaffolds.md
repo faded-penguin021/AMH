@@ -142,6 +142,13 @@ The guards it ships with:
   passes a duplicate — bytes grew, which is allowed, and existence was satisfied twice over.
   Ask the question of the document, not of the configured list, or you close the one heading
   that broke and leave the class open.
+- **Owner-queue items** — fail a new or changed queue item past a sentence or byte boundary,
+  splitting the section at a configured item marker so that every body line, the text before
+  the first item included, counts toward some item. The baseline is the committed file, or its
+  parent when the file is committed as it stands, and a marker's own text is cut from an item's
+  identity so renumbering a list changes nothing. The same section count rides on every
+  ceiling failure of the length guard: how much the protected sections hold, and, when they
+  alone fill a ceiling, that the relief is the owner's — inside the failure, never as a warning.
 - **Ledger rollover** — warn approaching the line cap; fail when the live file's LAST row
   *starts* past the cap. The final row may overflow; the next belongs in the next file, and the
   failure NAMES that file — file name and row prefix both, computed by an odometer over A–Z

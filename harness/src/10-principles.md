@@ -301,6 +301,18 @@ done, answered or triaged, with the outcome recorded as a changelog line or a le
 session's **final chat message restates the queue**, so the human never has to open the file to
 know what is pending. A guard warns if a compression pass deletes the section.
 
+**The queue is counted, never exempted, and its items are bounded in form, not in number.** Its
+text sits inside the state file's ceilings like any other: an uncounted section is somewhere to
+put what should have been folded. What keeps it from crowding out the fold is the form of an
+item — one decision or one owner action, dated, with at most one check, its procedure and
+evidence living where it points — and a rung rejects a new or changed item past a sentence or
+byte boundary, as it rejects a long ledger row, while an item already committed is left alone
+until it changes. Nothing limits how many items there are, so the bound cannot delay a fork. A
+compression pass may compress an item's prose and never drops an open one. Every ceiling failure
+reports what the sections no pass may fold hold; when they alone fill a ceiling it says relief
+is the owner's, and when what they leave is still too little, the session judges that and asks
+rather than shaves.
+
 **This is also where world-controlled work lands, and routing it here is what keeps current state
 tree-relative** (P2). An unresolved external action — merge, tag, publish, a forge setting only
 the owner can change — is a queue item, never a sentence of current state, because the queue is

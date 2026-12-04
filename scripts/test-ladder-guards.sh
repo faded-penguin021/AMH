@@ -1259,6 +1259,8 @@ state_bytes "$d" $((16 * 1024))
 (cd "$d" && git commit -qam "grow well crossing the compression trigger")
 head -c $((14848)) "$d/docs/STATE.md" >"$d/docs/STATE.tmp" && mv "$d/docs/STATE.tmp" "$d/docs/STATE.md"
 expect_fail "a trim that stops short while still over the cap fails" "$d" "unfinished compression pass"
+expect_fail "an unfinished pass reports what the protected sections hold" "$d" \
+	"stopped at 14848 bytes — still above the compression trigger (14336 bytes); post-action ceilings require ≤ 9216 bytes AND ≤ 50 sentences; the protected section(s) (## Owner queue) hold"
 
 # Branch 2 — the defect this split exists to fix. A 100-byte deletion above the cap is a
 # typo fix or a closed queue item, not a compression pass that stopped short; failing it
@@ -1368,6 +1370,241 @@ expect_fail "a duplicated Owner queue fails even though it is not a required sec
 d=$(mk state_ownerq)
 grep -v '^## Owner queue' "$d/docs/STATE.md" >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
 expect_warn "a deleted Owner queue warns" "$d" "Owner queue"
+
+# --- Owner-queue items: a bound on the form of a new or changed item
+# stdin goes in as its own paragraph at the end of the Owner-queue section.
+queue_insert() { # <dir>
+	cat >"$1/insert.tmp"
+	awk -v ins="$1/insert.tmp" '
+		/^## / && inq { while ((getline l <ins) > 0) print l; print ""; inq = 0 }
+		{ print }
+		/^## Owner queue/ { inq = 1 }
+	' "$1/docs/STATE.md" >"$1/state.tmp" && mv "$1/state.tmp" "$1/docs/STATE.md"
+	rm -f "$1/insert.tmp"
+}
+# An item of a header sentence and <n> fixture sentences, one paragraph.
+queue_item() { # <n>
+	printf '**OPEN — a fixture item.**\n'
+	state_sentences "$1"
+}
+
+d=$(mk queue_item_sentences)
+queue_item 5 | queue_insert "$d"
+expect_fail "a new queue item past the sentence cap fails" "$d" "STATE_QUEUE_ITEM_SENTENCE_CAP=5"
+
+d=$(mk queue_item_bytes)
+{
+	printf '**OPEN — a fixture item.** '
+	filler 900
+	echo
+} | queue_insert "$d"
+expect_fail "a new queue item past the byte cap fails" "$d" "STATE_QUEUE_ITEM_BYTE_CAP=800"
+
+# The green line names the count it measured, never either cap — the number the next item
+# would be drafted toward (the ledger-row line's rule).
+d=$(mk queue_item_short)
+queue_item 4 | queue_insert "$d"
+expect_pass_not_saying "a new queue item under both caps passes and names no cap" "$d" \
+	'CAP|800|bytes' "checked 1 new or changed Owner-queue item(s) against HEAD — 5 sentence(s)"
+
+# Committed items are history until they change: an old long item does not fail the day the
+# rung ships, nor the next session that edits another part of the file.
+d=$(mk queue_item_committed_exempt)
+queue_item 7 | queue_insert "$d"
+(cd "$d" && git commit -qam "an over-cap item, committed")
+printf -- '- 2026-01-02 — another line.\n' >>"$d/docs/STATE.md"
+expect_pass "a committed over-cap queue item is exempt while it is unchanged" "$d"
+
+# ...but the run after the commit that ADDED it still sees it: with the file committed as it
+# stands, the baseline is HEAD~1. Otherwise every CI run and post-commit run judged nothing.
+d=$(mk queue_item_committed_measured)
+queue_item 7 | queue_insert "$d"
+(cd "$d" && git commit -qam "an over-cap item, committed")
+expect_fail "the commit that adds an over-cap queue item is measured after it lands" "$d" \
+	"STATE_QUEUE_ITEM_SENTENCE_CAP=5 (against HEAD~1)"
+
+# No parent to compare with — a first commit or a shallow clone — skips and says so, rather
+# than measuring every item and failing an adopter's old ones on a CI checkout.
+d=$(mk queue_item_no_parent)
+expect_pass_saying "a committed state file with no parent commit skips the queue rung" "$d" \
+	"   skip  docs/STATE.md is committed as it stands and HEAD has no parent here"
+
+# Renumbering a list changes the marker of every later item, not the item. With the marker
+# cut from the identity, dropping item 1 leaves items 2 and 3 — both over the cap and both
+# committed — unchanged.
+d=$(mk queue_item_renumbered)
+{
+	printf '1. A short item.\n\n2. '
+	state_sentences 7
+	printf '\n3. '
+	state_sentences 7
+} | queue_insert "$d"
+(cd "$d" && git commit -qam "a numbered queue")
+awk '/^1\. A short item\./ { skip = 2; next } skip && /^$/ { skip = 0; next }
+	/^2\. / { sub(/^2/, "1") } /^3\. / { sub(/^3/, "2") } { print }' \
+	"$d/docs/STATE.md" >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
+printf -- '- 2026-01-02 — item 1 closed.\n' >>"$d/docs/STATE.md"
+expect_pass "renumbering a numbered queue does not make its later items new" "$d"
+
+# Every body line belongs to some item, or an unmarked paragraph is the one text no bound
+# reaches: one added under an existing item joins that item and is measured with it...
+d=$(mk queue_unmarked_paragraph)
+state_sentences 7 | queue_insert "$d"
+expect_fail "an unmarked paragraph joins the item above it and is bounded with it" "$d" \
+	"Owner-queue item '**Pending owner actions:** (none)' runs to"
+
+# ...and one before the first item is the section's own text, bounded the same way.
+d=$(mk queue_section_text)
+{
+	sed '/^## Owner queue/q' "$d/docs/STATE.md"
+	state_sentences 7
+	echo
+	sed '1,/^## Owner queue/d' "$d/docs/STATE.md"
+} >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
+expect_fail "text before the first queue item is bounded too" "$d" "Owner-queue item 'Fixture sentence 0"
+
+# A marker opens an item only at the start of a paragraph. A wrapped line that begins with a
+# bold citation is still the same paragraph, and splitting there would cut one 8-sentence
+# item into two that each pass.
+d=$(mk queue_wrapped_bold)
+{
+	queue_item 3
+	printf '**D-001** says more. '
+	state_sentences 3
+} | queue_insert "$d"
+expect_fail "a bold token at the start of a wrapped line does not split an item" "$d" \
+	"STATE_QUEUE_ITEM_SENTENCE_CAP=5"
+
+# ...while a list marker opens an item on any line, as Markdown renders a tight list: the seed
+# queue's own form. Requiring a blank line there read three short items as one long one.
+d=$(mk queue_tight_list)
+{
+	printf '1. '
+	state_sentences 3
+	printf '2. '
+	state_sentences 3
+	printf -- '- '
+	state_sentences 3
+} | queue_insert "$d"
+expect_pass_saying "a tight list is measured one item per marker" "$d" \
+	"checked 3 new or changed Owner-queue item(s) against HEAD — 3 3 3 sentence(s)"
+
+# A `### ` line inside the queue does not end it: ending the section at any heading left every
+# item after a subheading outside the bound.
+d=$(mk queue_subheading)
+{
+	printf '### Open questions\n\n'
+	queue_item 6
+} | queue_insert "$d"
+expect_fail "an item after a subheading in the queue is still bounded" "$d" "STATE_QUEUE_ITEM_SENTENCE_CAP=5"
+
+# A subheading is a chunk of its own, so an item added between an old item and the heading
+# below it leaves the old item as it was: appending the heading to the item above made the
+# committed over-cap item read as changed the moment anything moved around it.
+d=$(mk queue_subheading_edit)
+{
+	queue_item 7
+	printf '\n### Open questions\n\n'
+	queue_item 1
+} | queue_insert "$d"
+(cd "$d" && git commit -qam "an over-cap item above a subheading")
+awk '/^### Open questions/ { print "**OPEN — a new short item.**"; print "" } { print }' \
+	"$d/docs/STATE.md" >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
+expect_pass_saying "an item added above a subheading leaves the item before it unchanged" "$d" \
+	"checked 1 new or changed Owner-queue item(s) against HEAD — 1 sentence(s)"
+
+# A `## ` line inside a fenced example does not end the queue, or every item after the fence
+# would be outside the bound.
+d=$(mk queue_fenced_heading)
+{
+	fence='```'
+	printf '%s\n## not a heading\n%s\n\n' "$fence" "$fence"
+	queue_item 6
+} | queue_insert "$d"
+expect_fail "a fenced level-2 line does not end the queue" "$d" "STATE_QUEUE_ITEM_SENTENCE_CAP=5"
+
+# A CRLF checkout still has a queue, its blank lines still separate items, and an item
+# committed with LF endings is the same item with CRLF ones.
+d=$(mk queue_crlf_new)
+queue_item 2 | queue_insert "$d"
+queue_item 6 | queue_insert "$d"
+crlf_endings "$d/docs/STATE.md"
+expect_fail "a new over-cap item in a CRLF state file is measured" "$d" \
+	"Owner-queue item '**OPEN — a fixture item.**' runs to 7 sentences"
+
+d=$(mk queue_crlf_committed)
+queue_item 7 | queue_insert "$d"
+(cd "$d" && git commit -qam "an over-cap item, committed")
+printf -- '- 2026-01-02 — another line.\n' >>"$d/docs/STATE.md"
+crlf_endings "$d/docs/STATE.md"
+expect_pass_saying "a committed item is unchanged in a CRLF checkout" "$d" \
+	"ok    no new or changed Owner-queue item against HEAD"
+
+# A clean CRLF checkout of the commit that added an over-cap item is that commit, so the
+# baseline is still HEAD~1 and the item is still measured after it lands.
+d=$(mk queue_crlf_just_committed)
+queue_item 7 | queue_insert "$d"
+(cd "$d" && git commit -qam "an over-cap item, committed")
+crlf_endings "$d/docs/STATE.md"
+expect_fail "a CRLF checkout of the commit that adds an over-cap item still measures it" "$d" \
+	"STATE_QUEUE_ITEM_SENTENCE_CAP=5 (against HEAD~1)"
+
+d=$(mk queue_cap_empty)
+printf 'STATE_QUEUE_ITEM_SENTENCE_CAP=\n' >>"$d/amh.conf"
+expect_fail "an empty queue-item cap fails rather than switching the cap off" "$d" \
+	"STATE_QUEUE_ITEM_SENTENCE_CAP must be a non-negative integer, got ''"
+
+d=$(mk queue_caps_off)
+printf 'STATE_QUEUE_ITEM_SENTENCE_CAP=0\nSTATE_QUEUE_ITEM_BYTE_CAP=0\n' >>"$d/amh.conf"
+queue_item 9 | queue_insert "$d"
+expect_pass_saying "both queue-item caps at 0 switch the rung off and say so" "$d" "   skip  both Owner-queue item caps are 0"
+
+d=$(mk queue_cap_malformed)
+printf 'STATE_QUEUE_ITEM_SENTENCE_CAP=5s\n' >>"$d/amh.conf"
+expect_fail "a malformed queue-item cap fails loudly" "$d" "STATE_QUEUE_ITEM_SENTENCE_CAP must be a non-negative integer"
+
+d=$(mk queue_pattern_empty)
+printf "STATE_QUEUE_ITEM_PATTERN=''\n" >>"$d/amh.conf"
+expect_fail "an item pattern that matches an empty line fails" "$d" "matches an empty line"
+
+d=$(mk queue_pattern_invalid)
+printf "STATE_QUEUE_ITEM_PATTERN='^(['\n" >>"$d/amh.conf"
+expect_fail "an item pattern awk cannot read fails" "$d" "is not an extended regular expression"
+
+# The form comes from configuration, not from either queue layout the harness ships.
+d=$(mk queue_pattern_configured)
+printf "STATE_QUEUE_ITEM_PATTERN='^Q: '\n" >>"$d/amh.conf"
+{
+	printf 'Q: first.\n\nQ: second, and '
+	state_sentences 6
+} | queue_insert "$d"
+expect_fail "the configured item pattern decides where an item starts" "$d" "Owner-queue item 'Q: second, and"
+
+# --- what the protected sections leave of the ceilings
+# Every FAIL that names the post-action ceilings says how much of them the protected sections
+# hold. A queue that alone exceeds them gets the owner's stop, inside the FAIL — never a WARN,
+# which would exempt the queue from the ceilings by another route.
+d=$(mk state_protected_overflow)
+{
+	printf '**OPEN — a long item.** '
+	filler $((17 * 1024))
+	echo
+} | queue_insert "$d"
+expect_fail "a queue past the ceilings by itself is named as the owner's relief" "$d" \
+	"so no fold can reach them: relief is the owner's"
+
+d=$(mk state_protected_room)
+state_grown "$d" 60
+cp "$d/sentences.md" "$d/docs/STATE.md"
+expect_fail "a failed landing reports what the protected sections leave of the ceilings" "$d" \
+	"the protected section(s) (## Owner queue) hold 50 bytes and 0 sentences of it, leaving 9166 bytes and 50 sentences"
+
+d=$(mk state_protected_configured)
+printf "STATE_PROTECTED_SECTIONS='## Owner queue|## Project'\n" >>"$d/amh.conf"
+state_grown "$d" 60
+cp "$d/sentences.md" "$d/docs/STATE.md"
+expect_fail "the protected sections come from configuration" "$d" \
+	"the protected section(s) (## Owner queue|## Project) hold 73 bytes and 0 sentences of it, leaving 9143 bytes and 50 sentences"
 
 # --- ledger rollover
 d=$(mk ledger_cap)

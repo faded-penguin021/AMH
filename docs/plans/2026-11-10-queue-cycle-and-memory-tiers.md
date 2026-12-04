@@ -2,8 +2,8 @@
 
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
-> is done (DD-139), M3, the finding triage (DD-140, DD-141), and M3b, the retirement trigger
-> (DD-142).** Rev 1 was committed
+> is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
+> (DD-142), and M4, the queue-item bound (DD-143).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -514,7 +514,7 @@ ordinary vocabulary there).
   retirement that leaves the state file over its trigger meets the compression rules like any
   edit. The ladder was re-run on the corrected tree.
 
-### M4 — size the protected sections without an uncounted one
+### M4 — size the protected sections without an uncounted one: done 2026-12-04
 
 - **Why:** §3. The sections no pass may fold took 80 % of the byte ceiling and 84 % of the
   sentence ceiling on 2026-11-10, and 95 % and 98 % on 2026-11-26 (§3.2), when a pass over
@@ -555,6 +555,27 @@ ordinary vocabulary there).
   (`docs/RUNBOOK.md` → **Add a guard**); the full ladder green; the seed state file, the seed's
   `docs/PROTOCOLS.md` (the seed runbook carries no compression rule), `amh.conf` and
   `harness/templates/amh.conf.example` reconciled in the same unit.
+- **What ran (2026-12-03 to 2026-12-04, DD-143):** Carbon chose (c), (e) and (g) for the queue,
+  with Decided non-items left as it is and (b), (d) and (f) declined; the change rides MAJOR
+  18.0.0. The rung `guard_queue_items` and the `protected_room` suffix on the three ceiling
+  FAILs are in `scripts/ladder.sh`, configured by four new `amh.conf` keys; the item's form is
+  in **Session discipline** 7, the compression rules gain the survival floor and **When folding
+  cannot land**, and the seed, both configs, P9, the scaffolds and the 18.0.0 entry say the
+  same. A list marker splits a tight list, which the seed's own example is, where the first
+  attempt had required a blank line. Each new fixture was seen failing with its behaviour
+  removed (the old ladder; no list-marker split; no marker cut from the identity; no
+  baseline). Rule review and adversarial pass in one: Gemini 4 Neon at `-e high`, revise, with
+  4 high, 5 medium and 10 low findings. Applied: CRLF files, `### ` subheadings and fenced
+  `## ` lines inside the queue, a failed byte count and an empty cap no longer pass, an
+  unreadable file fails, a match counts only at the start of a line, **When folding cannot
+  land** no longer asks for a red commit, three fixtures assert exact figures, and the prose
+  drift it named. One fixture it asked for found more: the sentence counter read a list's `1.`
+  as a sentence, so an item's sentences are now counted without its marker. Seven new fixtures
+  were seen failing on the pre-review ladder. Not applied: a bulleted option list or a bold-led paragraph inside an item
+  becomes an item of its own, which is the split the owner sees that (c) already accepts; and a
+  run after several commits compares with `HEAD~1` only, so an item added two commits back
+  is not measured again. The ladder was
+  re-run on the corrected tree.
 
 ### M4b — triage the open queue under M3, M3b and M4 (docs-only)
 

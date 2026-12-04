@@ -60,11 +60,38 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 - **Two cases that build very long paths set `core.longpaths` in their fixture repository.**
   Under a Windows temporary directory their paths pass 260 characters, which Git for Windows
   refuses without it. Git elsewhere ignores the setting.
-- No guard, rail or bootstrap changed.
+- **An Owner-queue item is bounded in form, and the queue is never exempted from the state
+  file's ceilings.** `scripts/ladder.sh` gains a rung that rejects a new or changed queue item
+  past `STATE_QUEUE_ITEM_SENTENCE_CAP` (5) or `STATE_QUEUE_ITEM_BYTE_CAP` (800 bytes), as it
+  rejects a long ledger row. `STATE_QUEUE_ITEM_PATTERN` says what opens an item: a match at a
+  paragraph's start, or on any line when it ends in a blank, as a list marker does. Text before
+  the first item is measured as one more. The baseline is `HEAD`, or `HEAD~1` when the state
+  file is committed as it stands; with no parent to read the rung skips and says so, and an item
+  already committed is left alone until it changes. Both caps at 0 switch it off.
+  **Session discipline** 7 states the item's form: one decision or one owner action, dated,
+  with at most one `Check:`, and its procedure and evidence where it points. Only the size is
+  checked.
+- **Each state-size FAIL that names the post-action ceilings says what the protected sections
+  hold of them,** from `STATE_PROTECTED_SECTIONS` (the Owner queue when unset or empty). When those
+  sections alone fill a ceiling, it adds that no fold can reach them and relief is the owner's.
+  It is never a WARN of its own. **Working-memory compression** now lets a pass compress an
+  open item's prose while its decision, date, `Check:` and pointer survive, and says to stop
+  and ask the owner when folding cannot land. P9 states the same.
+- No rail or bootstrap changed.
 
 ### Upgrading
 
-Copy the 18.0.0 `test-ladder-guards.sh` and manifest through the normal upgrade procedure.
+Copy the 18.0.0 `ladder.sh`, `test-ladder-guards.sh` and manifest through the normal upgrade
+procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
+`STATE_QUEUE_ITEM_SENTENCE_CAP` and `STATE_QUEUE_ITEM_BYTE_CAP` to your `amh.conf` from
+`harness/templates/amh.conf.example`; a key you leave out takes the ladder's default. If your
+queue's items open with something the default pattern does not match, set the pattern, or the
+whole section reads as one item. Copy the item's form from **Session discipline** 7, the three
+new threshold rows and the protected-sections sentences from **Acceptance ladder**, and the new
+compression sentences, **When folding cannot land** and the third rung in **What the ladder
+checks, and what it does not** from **Working-memory compression**, out of the seed's
+`docs/PROTOCOLS.md`; the seed state file's queue preamble no
+longer carries the example, which moved into item 7.
 
 Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
 **Session discipline** 5 and the sentences on a non-fork finding in item 7 from
@@ -82,8 +109,8 @@ Hand-apply the plan retirement trigger the same way: copy the paragraph that ope
 release as the moment it is archived, and retire any plan whose units are all done, parked or
 declined.
 
-Nothing enforces any of this. The triage, the fix class, the count and the closing triage are
-prose-only: no guard reads where a finding went, and nothing compares a count with its list.
+Apart from the queue-item size, nothing enforces any of this. The triage, the fix class, the
+count, the closing triage and an item's form beyond its size are prose-only: no guard reads where a finding went, and nothing compares a count with its list.
 Nor does anything judge whether a plan's units are all settled, so a missed retirement is seen
 by no check.
 

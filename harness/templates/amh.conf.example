@@ -81,6 +81,18 @@ STATE_EDIT_DELTA_BYTES=1024
 STATE_REQUIRED_SECTIONS='## Project|## Current state|## Changelog'
 # The owner's channel: its disappearance is a warning, not a failure.
 STATE_OWNER_QUEUE_SECTION='## Owner queue'
+# Sections no compression pass may fold ('|' separated). Measurement only: each FAIL naming
+# the post-action ceilings says how much of them these hold, and when they alone fill one,
+# that relief is the owner's. Never a warning of its own, and never an exemption.
+STATE_PROTECTED_SECTIONS='## Owner queue'
+# A bound on the form of an Owner-queue item, not on how many there are. A match of this ERE
+# opens an item at a paragraph's start, or on any line when it ends in a blank (a list
+# marker); text before the first item counts as one too. A NEW or CHANGED item past either
+# rejection boundary fails; an item already committed is left alone until it changes. Both at
+# 0 switch the rung off.
+STATE_QUEUE_ITEM_PATTERN='^([0-9]+[.)] |[-+*] |\*\*)'
+STATE_QUEUE_ITEM_SENTENCE_CAP=5
+STATE_QUEUE_ITEM_BYTE_CAP=800
 
 # --- Permanent memory: the append-only ledger -------------------------------
 LEDGER_DIR=docs

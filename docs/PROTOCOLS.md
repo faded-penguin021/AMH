@@ -130,7 +130,12 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
    defect inside the default fix class is fixed under item 5's step 2, with no plan to widen
    the class; anything else gets a ledger row stating the
    condition that reopens it, with a Changelog pointer, and reaches the Owner queue only when it
-   asks the owner for an action or a choice (**DD-043**). The final chat message restates the
+   asks the owner for an action or a choice (**DD-043**). **An item's form:** one decision — the
+   fork, its options, a recommendation — or one owner action, dated, with at most one `Check:`;
+   a procedure it needs lives in the runbook or a plan section and its evidence in a plan section
+   or a ledger row, and the item names where. Only the size is a rung: a new or changed item past
+   `STATE_QUEUE_ITEM_SENTENCE_CAP` or `STATE_QUEUE_ITEM_BYTE_CAP` fails it (**DD-143**); the
+   rest of the form is prose-only, being meaning. The final chat message restates the
    Owner queue — **each item tested first, never copied forward.** Run the `Check:` command an
    item carries and read its OUTPUT against the resolution the item states — not its exit
    status, which is a property of the command and says nothing about the item (a check written
@@ -456,6 +461,9 @@ runs and what CI runs. `--guards-only` covers docs-only changes in seconds.
 | `STATE_HARD_KB` | rejection boundary | crossing it fails the state-size rung |
 | `STATE_COMPRESS_TO_KB`, `STATE_COMPRESS_TO_SENTENCES` | post-action ceiling | a compression result must satisfy both |
 | `STATE_EDIT_DELTA_BYTES` | trigger | a shrink at or above it is treated as a compression pass |
+| `STATE_QUEUE_ITEM_SENTENCE_CAP`, `STATE_QUEUE_ITEM_BYTE_CAP` | rejection boundary | crossing either rejects a new or changed Owner-queue item |
+| `STATE_QUEUE_ITEM_PATTERN` | item boundary | a match opens an Owner-queue item at a paragraph's start, or on any line when it ends in a blank, as a list marker does |
+| `STATE_PROTECTED_SECTIONS` | measurement only | each FAIL naming the post-action ceilings reports what those sections hold |
 | `LEDGER_ROW_SENTENCE_CAP`, `LEDGER_ROW_CHAR_CAP` | rejection boundary | crossing either rejects a new row |
 | `LEDGER_LINE_CAP` | rollover boundary | a later row starts a new volume |
 | live-ledger byte size | measurement only | the rung reports it and never judges it |
@@ -486,13 +494,16 @@ threshold from is `amh.conf`, which is now the answer for every threshold on a g
 than for the post-action ceilings alone.  Two exceptions keep this honest rather than wider than it is: the boot
 banner still prints the state file's size against the **compression trigger**, on purpose, because it is read
 before a session writes; and the small-edit-above-the-cap `ok` names `STATE_EDIT_DELTA_BYTES`,
-the threshold that verdict turns on. This paragraph lives here rather than in `docs/STATE.md`
+the threshold that verdict turns on. Each FAIL that names the post-action ceilings also says how
+much of them the sections in `STATE_PROTECTED_SECTIONS` hold and what that leaves, and when
+those sections alone fill either ceiling, that no fold can reach them and relief is the owner's
+(**Working-memory compression**) — always inside the FAIL, never as a WARN of its own. This paragraph lives here rather than in `docs/STATE.md`
 because a description of a guard's output is not working memory and should not be charged to a
 byte cap (owner, 2026-08-11, **DB-029**). The rules it used to sit beside have since followed it
 here — see **Working-memory compression** below; what remains in the state file is a pointer.
-It describes four branches of
-`guard_state_size` — the three size verdicts and the landing `ok` — and not the rung's other
-lines; read the function when it and this disagree.
+It describes the
+three size verdicts of `guard_state_size`, its landing `ok` and what its ceiling FAILs add, and
+not the rung's other lines; read the function when it and this disagree.
 
 ## Working-memory compression
 
@@ -553,6 +564,21 @@ multiple ledger lessons, debugging chronology, completed state, or material that
 history. Never shave clauses until the guard goes quiet, and never cut text into another file — moving a passage OUT
 is not compression, it is the owner's call, and it has now been granted exactly twice: the
 guard-output description (owner, 2026-08-11) and this section (owner, 2026-08-25).
+A pass may compress an open Owner-queue item's prose and never drops one: the decision or owner
+action it asks for, its date, its `Check:` and the pointer to where its detail lives all survive,
+and an item compressed until it no longer asks anything has been dropped. Closing an item stays
+the owner's (**Session discipline** 7).
+
+**When folding cannot land.** If folding every completed stage and compressing open items' prose
+still leaves this file above either post-action ceiling, the fold has run out: stop substantive
+work and ask the owner for relief. Restore the file to its last green state rather than commit a
+pass that cannot land, then put the ask in the Owner queue with what a fold could and could not
+remove; that edit only grows the file, which the landing check never fails. If the file is past
+the rejection boundary even so, no green commit exists: say so in the final chat message and
+commit nothing further. Do not shave to get under. The ceilings' FAIL says how much of them the protected sections
+(`STATE_PROTECTED_SECTIONS`) hold and, when they alone fill a ceiling, that relief is the owner's;
+its figure counts only those sections, so a smaller remainder can still be too little, and the
+judgement is yours (**DD-143**).
 
 **What may be in `Current state` at all — the content rule beside the size rule.** Compression
 decides how much survives; this decides what is eligible. Three categories, and only the first is
@@ -585,6 +611,7 @@ is **prose-only** — no guard reads a State sentence for temporal validity, non
 making startup or a rung grep this file for forbidden phrases is a decided non-item, because the
 discriminator is meaning and P3 forbids building a gate on that.
 
-**What the ladder does not check.** It checks sizes, structure and repeated headings
-(**D-034**) and nothing else — not whether what survived is any good, not whether what survived is
-still *true*, and not whether you dropped an open Owner-queue item. Never drop one.
+**What the ladder does not check.** It checks sizes, structure, repeated headings (**D-034**) and
+the size of a new or changed Owner-queue item (**DD-143**), and nothing else — not whether what
+survived is any good, not whether what survived is still *true*, not whether an item asks one
+thing, and not whether you dropped an open Owner-queue item. Never drop one.

@@ -59,6 +59,15 @@ STATE_HARD_KB=16
 STATE_EDIT_DELTA_BYTES=1024
 STATE_REQUIRED_SECTIONS='## Project|## Current state|## Changelog'
 STATE_OWNER_QUEUE_SECTION='## Owner queue'
+# Sections no compression pass may fold, '|' separated. Empty means the Owner queue alone. Read
+# by guard_state_size only to say how much of the ceilings they leave for everything else.
+STATE_PROTECTED_SECTIONS=''
+# A match of this ERE opens an Owner-queue item at a paragraph's start, or on any line when
+# it ends in a blank (a list marker); see queue_chunks. Both caps are rejection boundaries for a NEW or CHANGED item; both at
+# zero switch the rung off.
+STATE_QUEUE_ITEM_PATTERN='^([0-9]+[.)] |[-+*] |\*\*)'
+STATE_QUEUE_ITEM_SENTENCE_CAP=5
+STATE_QUEUE_ITEM_BYTE_CAP=800
 LEDGER_DIR=docs
 LEDGER_BASENAME=LEDGER
 LEDGER_LINE_CAP=800
@@ -76,6 +85,7 @@ PLAN_DIR=docs/plans
 RULE_FILES=''
 # shellcheck source=/dev/null
 [ -f "$ROOT/amh.conf" ] && . "$ROOT/amh.conf"
+[ -n "${STATE_PROTECTED_SECTIONS:-}" ] || STATE_PROTECTED_SECTIONS=$STATE_OWNER_QUEUE_SECTION
 
 FAILS=0
 WARNS=0
@@ -182,6 +192,51 @@ count_sentences() { # <file> — the sentences awk can see, one number on stdout
 	printf '%s' "$n"
 }
 
+# The level-2 sections a '|'-separated list names, heading lines included, on stdout. A heading
+# matches only as the whole line, trailing blanks aside: a prefix match let `## Owner queue
+# (old)` stand in for the queue, and a regex built from the name read `(` as syntax. A section
+# ends at the next level-2 heading outside a code fence and nowhere else, so a `### `
+# subheading, or a `## ` line inside a fenced example, cannot cut it short and leave the text
+# after it outside every bound. A trailing carriage return is a blank here, or a CRLF checkout
+# would find no section at all and skip green.
+section_lines() { # <file> <'|'-separated headings>
+	SECS=$2 LC_ALL=C awk '
+		BEGIN { n = split(ENVIRON["SECS"], want, "|"); for (i = 1; i <= n; i++) if (want[i] != "") set[want[i]] = 1 }
+		/^[ \t]*(```|~~~)/ { fence = !fence }
+		!fence && /^##[ \t]/ { h = $0; sub(/[ \t\r]+$/, "", h); inside = (h in set) }
+		inside
+	' "$1"
+}
+
+# The diagnostic every guard_state_size FAIL that names the post-action ceilings carries: how
+# much of them the sections no pass may fold already hold. It is appended to a FAIL and never
+# stands alone as a WARN, because "the queue is too big to fold" as a warning would be the
+# queue exempted from the ceilings by another route. It names no remedy beyond the owner: a
+# pass may compress an open item's prose but never drop one, and the cheap move left is
+# shaving what IS foldable, which the compression rules forbid. The figures are the configured
+# sections only — the file's preamble and any other unfolded section are not in them, so the
+# room this reports is an upper bound, and its wording says "the rest of the file", not
+# "what a pass may fold".
+protected_room() { # <ceiling bytes> <ceiling sentences> — a suffix on stdout, or nothing
+	local f=$TMP/state-protected pb ps
+	section_lines "$STATE_FILE" "$STATE_PROTECTED_SECTIONS" >"$f" 2>/dev/null || return 0
+	[ -s "$f" ] || return 0
+	pb=$(LC_ALL=C wc -c <"$f") || pb=''
+	pb=${pb//[[:space:]]/}
+	case $pb in '' | *[!0-9]*) pb='' ;; esac
+	ps=''
+	[ -z "$pb" ] || ps=$(count_sentences "$f") || ps=''
+	[ -n "$ps" ] || {
+		printf '; the protected section(s) (%s) could not be counted' "$STATE_PROTECTED_SECTIONS"
+		return 0
+	}
+	printf '; the protected section(s) (%s) hold %s bytes and %s sentences of it, leaving %s bytes and %s sentences of the post-action ceilings for the rest of the file' \
+		"$STATE_PROTECTED_SECTIONS" "$pb" "$ps" "$(($1 - pb))" "$(($2 - ps))"
+	if [ "$pb" -ge "$1" ] || [ "$ps" -ge "$2" ]; then
+		printf ' — so no fold can reach them: relief is the owner'"'"'s (Working-memory compression), so stop substantive work and ask rather than shaving'
+	fi
+}
+
 guard_state_size() {
 	section "Working memory: $STATE_FILE size band (hysteresis)"
 	if [ ! -f "$STATE_FILE" ]; then
@@ -205,7 +260,7 @@ guard_state_size() {
 	esac
 
 	if [ "$cur" -gt "$hard_b" ]; then
-		fail "$((cur / 1024)) KB crosses the ${STATE_HARD_KB} KB rejection boundary; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${ceiling} sentences"
+		fail "$((cur / 1024)) KB crosses the ${STATE_HARD_KB} KB rejection boundary; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${ceiling} sentences$(protected_room "$comp_b" "$ceiling")"
 	elif [ "$cur" -gt "$warn_b" ]; then
 		warn "$((cur / 1024)) KB crosses the ${STATE_WARN_KB} KB compression trigger; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${ceiling} sentences"
 	else
@@ -293,7 +348,7 @@ guard_state_size() {
 			return
 		}
 		if [ "$cur" -gt "$comp_b" ] || [ "$cur_s" -gt "$ceiling" ]; then
-			fail "compression result is $cur bytes and $cur_s sentences — post-action ceilings require ≤ $comp_b bytes (${STATE_COMPRESS_TO_KB} KB) AND ≤ $ceiling sentences"
+			fail "compression result is $cur bytes and $cur_s sentences — post-action ceilings require ≤ $comp_b bytes (${STATE_COMPRESS_TO_KB} KB) AND ≤ $ceiling sentences$(protected_room "$comp_b" "$ceiling")"
 		else
 			# Reports the MARGIN, not the post-action ceilings it was measured against. The landing
 			# line is the one an agent reads immediately after compressing, so the
@@ -312,7 +367,7 @@ guard_state_size() {
 	elif [ "$shrank" -lt "$delta" ]; then
 		ok "edit above the compression trigger (shrank $shrank bytes, below the $delta-byte edit-delta trigger); compression still owed"
 	else
-		fail "unfinished compression pass: shrank $shrank bytes, crossing the $delta-byte edit-delta trigger, and stopped at $cur bytes — still above the compression trigger ($warn_b bytes); post-action ceilings require ≤ $comp_b bytes AND ≤ $ceiling sentences"
+		fail "unfinished compression pass: shrank $shrank bytes, crossing the $delta-byte edit-delta trigger, and stopped at $cur bytes — still above the compression trigger ($warn_b bytes); post-action ceilings require ≤ $comp_b bytes AND ≤ $ceiling sentences$(protected_room "$comp_b" "$ceiling")"
 	fi
 }
 
@@ -371,6 +426,203 @@ guard_state_structure() {
 	# stated wherever this section is described as protected.
 	if ! grep -q "^${STATE_OWNER_QUEUE_SECTION}[[:space:]]*$" "$STATE_FILE"; then
 		warn "'$STATE_OWNER_QUEUE_SECTION' has vanished — that section is the owner's channel; its items are theirs to close"
+	fi
+}
+
+# The Owner-queue section of a state file, split into chunks: <outdir>/N.txt is chunk N as
+# written and <outdir>/N.key is the same text with the item marker cut from its first line, so
+# renumbering a list does not make every later item read as changed. EVERY body line belongs
+# to exactly one chunk — the text before the first item is a chunk of its own, and an unmarked
+# paragraph joins the item above it — because a line that belonged to none would be the one
+# place in the section no bound reaches. A marker opens an item at the start of a paragraph,
+# and mid-paragraph only when the match ends in a blank, as a list marker (`2. `, `- `) does:
+# a tight list is one item per marker, as Markdown renders it, while a wrapped line that
+# happens to begin with `**` stays in its paragraph instead of cutting one long item into two
+# short ones that each pass. A match counts only at the start of a line. A subheading inside
+# the section is a chunk of its own with the text under it up to the next item, so editing
+# around it never changes the item above. Nothing inside a code fence opens or ends anything,
+# and a trailing carriage return is dropped, so a CRLF checkout of an unchanged file reads as
+# unchanged. Blank lines at either end of a chunk are
+# dropped, as extract_ledger_rows drops them from a row.
+queue_chunks() { # <state file> <outdir>
+	mkdir -p "$2" || return 1
+	section_lines "$1" "$STATE_OWNER_QUEUE_SECTION" | PAT=$STATE_QUEUE_ITEM_PATTERN OUT=$2 LC_ALL=C awk '
+		function flush(    s, e, i, f, first) {
+			s = 1
+			while (s <= n && lines[s] ~ /^[ \t]*$/) s++
+			e = n
+			while (e >= s && lines[e] ~ /^[ \t]*$/) e--
+			if (e >= s) {
+				k++
+				f = ENVIRON["OUT"] "/" k
+				first = lines[s]
+				if (marked && match(first, ENVIRON["PAT"])) first = substr(first, RSTART + RLENGTH)
+				print first >(f ".key")
+				for (i = s; i <= e; i++) {
+					print lines[i] >(f ".txt")
+					if (i > s) print lines[i] >(f ".key")
+				}
+				close(f ".txt")
+				close(f ".key")
+			}
+			delete lines
+			n = 0
+			marked = 0
+		}
+		{ sub(/\r$/, "") }
+		/^[ \t]*(```|~~~)/ { fence = !fence }
+		!fence && /^##[ \t]/ { flush(); blank = 1; next }
+		!fence && /^#+[ \t]/ { flush(); lines[++n] = $0; blank = 1; next }
+		{
+			if (!fence && $0 !~ /^[ \t]*$/ && match($0, ENVIRON["PAT"]) && RSTART == 1 && (blank || substr($0, RLENGTH, 1) ~ /[ \t]/)) {
+				flush()
+				marked = 1
+			}
+			lines[++n] = $0
+			blank = ($0 ~ /^[ \t]*$/)
+		}
+		END { flush() }
+	'
+}
+
+# A bound on the FORM of an Owner-queue item, not on how many there are: a new or changed item
+# is rejected past either cap, the way a new ledger row is, and an item already committed is
+# exempt until it changes, so no open item fails the day this ships. It cannot delay a fork —
+# a fork stated in a few sentences, with its detail where the item points, always fits — and
+# that is what keeps it on the right side of "never suppress a warranted decision". What it
+# does not judge: whether an item asks one thing, is dated or carries one check. Those are
+# meaning, and the compression rules say them in prose.
+#
+# The baseline is HEAD, or HEAD~1 when the state file is committed as it stands, so the run
+# after a commit — the one CI and a post-commit guards-only run make — still sees what that
+# commit added. With no parent to read (a first commit, a shallow clone) it skips and says
+# so: measuring every item there would fail an adopter's long-standing items on a CI
+# checkout, which is the opposite of "only new or changed".
+guard_queue_items() {
+	section "Working memory: new Owner-queue items"
+	local cap=${STATE_QUEUE_ITEM_BYTE_CAP-} sent_cap=${STATE_QUEUE_ITEM_SENTENCE_CAP-} queue
+	local base=HEAD base_file=$TMP/queue-base-state chunk key old seen checked=0 bad=0 lengths='' n s head
+	case $cap in
+	'' | *[!0-9]*)
+		fail "STATE_QUEUE_ITEM_BYTE_CAP must be a non-negative integer, got '$cap'"
+		return
+		;;
+	esac
+	case $sent_cap in
+	'' | *[!0-9]*)
+		fail "STATE_QUEUE_ITEM_SENTENCE_CAP must be a non-negative integer, got '$sent_cap'"
+		return
+		;;
+	esac
+	if [ "$cap" -eq 0 ] && [ "$sent_cap" -eq 0 ]; then
+		skip "both Owner-queue item caps are 0 in amh.conf — this rung is switched off"
+		return
+	fi
+	# A pattern that matches the empty string opens an item at every paragraph, and one awk
+	# cannot compile ends the split with nothing written: either way the bound would judge
+	# fragments, or nothing, while printing a verdict.
+	PAT=$STATE_QUEUE_ITEM_PATTERN LC_ALL=C awk 'BEGIN { if (ENVIRON["PAT"] == "" || "" ~ ENVIRON["PAT"]) exit 3; exit 0 }' </dev/null 2>/dev/null
+	case $? in
+	0) ;;
+	3)
+		fail "STATE_QUEUE_ITEM_PATTERN='$STATE_QUEUE_ITEM_PATTERN' matches an empty line — it must name what starts an item, or every paragraph becomes one"
+		return
+		;;
+	*)
+		fail "STATE_QUEUE_ITEM_PATTERN='$STATE_QUEUE_ITEM_PATTERN' is not an extended regular expression awk can read — no Owner-queue item was measured"
+		return
+		;;
+	esac
+	if [ ! -f "$STATE_FILE" ]; then
+		skip "no $STATE_FILE — no Owner-queue item to measure"
+		return
+	fi
+	queue=$(section_lines "$STATE_FILE" "$STATE_OWNER_QUEUE_SECTION") || {
+		fail "could not read $STATE_FILE — no Owner-queue item was measured"
+		return
+	}
+	if [ -z "$queue" ]; then
+		skip "no '$STATE_OWNER_QUEUE_SECTION' section in $STATE_FILE — no Owner-queue item to measure"
+		return
+	fi
+	if ! has_git || ! git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+		skip "no commit to compare with — no Owner-queue item was measured"
+		return
+	fi
+	: >"$base_file"
+	if git cat-file -e "HEAD:$STATE_FILE" 2>/dev/null; then
+		git show "HEAD:$STATE_FILE" >"$base_file" 2>/dev/null || {
+			fail "could not read HEAD:$STATE_FILE — no Owner-queue item was measured"
+			return
+		}
+		# Compared without carriage returns: a CRLF checkout of the committed LF file is the
+		# same file, and reading it as changed would skip the HEAD~1 baseline.
+		if cmp -s <(tr -d '\r' <"$STATE_FILE") <(tr -d '\r' <"$base_file"); then
+			if ! git rev-parse --verify -q 'HEAD~1' >/dev/null 2>&1; then
+				skip "$STATE_FILE is committed as it stands and HEAD has no parent here (a first commit or a shallow clone) — no Owner-queue item was measured"
+				return
+			fi
+			base='HEAD~1'
+			: >"$base_file"
+			if git cat-file -e "HEAD~1:$STATE_FILE" 2>/dev/null; then
+				git show "HEAD~1:$STATE_FILE" >"$base_file" 2>/dev/null || {
+					fail "could not read HEAD~1:$STATE_FILE — no Owner-queue item was measured"
+					return
+				}
+			fi
+		fi
+	fi
+	if ! queue_chunks "$base_file" "$TMP/queue-base" || ! queue_chunks "$STATE_FILE" "$TMP/queue-work"; then
+		fail "could not split the '$STATE_OWNER_QUEUE_SECTION' section into items — no Owner-queue item was measured"
+		return
+	fi
+	for chunk in "$TMP"/queue-work/*.txt; do
+		[ -e "$chunk" ] || continue
+		key=${chunk%.txt}.key
+		seen=0
+		for old in "$TMP"/queue-base/*.key; do
+			[ -e "$old" ] || continue
+			if cmp -s "$key" "$old"; then
+				seen=1
+				break
+			fi
+		done
+		[ "$seen" = 1 ] && continue
+		checked=$((checked + 1))
+		IFS= read -r head <"$chunk" || head=''
+		[ "${#head}" -le 60 ] || head="${head:0:60}…"
+		# Sentences are counted without the marker, which is not prose: the counter reads the
+		# `1.` of a numbered item as a sentence of its own.
+		s=$(count_sentences "$key") || {
+			fail "Owner-queue item '$head': could not count its sentences — the rung judged NOTHING for it, and a green line here would say it had"
+			bad=$((bad + 1))
+			continue
+		}
+		n=$(LC_ALL=C wc -c <"$chunk") || n=''
+		n=${n//[[:space:]]/}
+		case $n in '' | *[!0-9]*)
+			fail "Owner-queue item '$head': could not count its bytes — the rung judged NOTHING for it, and a green line here would say it had"
+			bad=$((bad + 1))
+			continue
+			;;
+		esac
+		if [ "$sent_cap" -gt 0 ] && [ "$s" -gt "$sent_cap" ]; then
+			fail "Owner-queue item '$head' runs to $s sentences, crossing rejection boundary STATE_QUEUE_ITEM_SENTENCE_CAP=$sent_cap (against $base). An item is one decision or one owner action: a procedure it needs belongs in the runbook or a plan section, its evidence in a plan section or a ledger row, and the item names where"
+			bad=$((bad + 1))
+		elif [ "$cap" -gt 0 ] && [ "$n" -gt "$cap" ]; then
+			fail "Owner-queue item '$head' is $n bytes, crossing rejection boundary STATE_QUEUE_ITEM_BYTE_CAP=$cap (against $base). An item is one decision or one owner action: a procedure it needs belongs in the runbook or a plan section, its evidence in a plan section or a ledger row, and the item names where"
+			bad=$((bad + 1))
+		else
+			lengths="$lengths $s"
+		fi
+	done
+	[ "$bad" = 0 ] || return
+	# Counts only, as the ledger-row line prints them: no cap and no byte size, which would
+	# be the number the next item is drafted toward.
+	if [ "$checked" = 0 ]; then
+		ok "no new or changed Owner-queue item against $base"
+	else
+		ok "checked $checked new or changed Owner-queue item(s) against $base —$lengths sentence(s)"
 	fi
 }
 
@@ -1775,6 +2027,7 @@ subject() {
 run_guards() {
 	guard_state_size
 	guard_state_structure
+	guard_queue_items
 	guard_ledger_rollover
 	guard_citations
 	guard_secret_shapes

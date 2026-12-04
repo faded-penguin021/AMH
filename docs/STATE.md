@@ -32,7 +32,7 @@ that unit, given for it or in advance when the plan was adopted:
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved, no findings listed in either; G1, one review of both, comes first (Owner queue).
 - `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 3 findings listed, all parked (its §7): M1,
-  its review, M2, its measurement, M3, the finding triage, and M3b, the retirement trigger, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, and M4, the queue-item bound, are done, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -50,8 +50,8 @@ Operational gotchas:
 
 > **Protected section.** Never delete it, and never silently drop items during compression.
 > Items leave only when done, answered or triaged — then delete the item and record the outcome
-> as a Changelog line or a ledger row. How to test an item before restating it, and why the
-> final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
+> as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
+> why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
 **OPEN — decide whether to plan a fix for a quote inside backticks.** Bash ends a backtick
 substitution at the first unescaped backtick, quotes or not, while every walker in the command
@@ -119,6 +119,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **Queue-cycle plan M4: a new or changed Owner-queue item fails past 5 sentences or
+  800 bytes, and each state-size ceiling FAIL says what the protected sections hold; the item's
+  form in Session discipline 7, the seed, both configs and P9, riding 18.0.0** (**DD-143**).
 - 2026-12-03 — **Queue-cycle plan M3b: a plan retires on its own trigger — the commit that
   settles its last unit archives it, no merge gating, a parked or declined unit leaving as a
   ledger row, a runner-driven plan one commit later — in Session discipline 5, the seed, P2 and

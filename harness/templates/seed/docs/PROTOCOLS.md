@@ -134,8 +134,22 @@ The task-specific half — the module map, the change-type playbooks, CI triage 
    ledger in the plan's place: a defect inside the default fix class is fixed under item 5's
    step 2, with no plan to widen the class; anything else
    gets a ledger row stating the condition that reopens it, with a changelog pointer, and
-   reaches the Owner queue only when it asks the owner for an action or a choice. The
-   final chat message restates the Owner queue — **each item tested first, never copied
+   reaches the Owner queue only when it asks the owner for an action or a choice. **An
+   item's form:** one decision — the fork, its options, a recommendation — or one owner action,
+   dated, with at most one `Check:`; a procedure it needs lives in the runbook or a plan section
+   and its evidence in a plan section or a ledger row, and the item names where. Only the size is
+   a rung: a new or changed item past `STATE_QUEUE_ITEM_SENTENCE_CAP` or
+   `STATE_QUEUE_ITEM_BYTE_CAP` fails it, and `STATE_QUEUE_ITEM_PATTERN` says what opens an item;
+   the rest of the form is prose-only, being meaning. With the resolution spelled out so the next
+   session is not guessing at it:
+
+   ```
+   1. [2026-01-05] Publish the 1.4.0 release once the changelog PR is merged.
+      Check: `git ls-remote --tags origin 'refs/tags/v1.4.0'` — a line back means it is cut; done.
+   2. [2026-01-05] Rotate the staging API key (owner-only; no session can see the secret store).
+   ```
+
+   The final chat message restates the Owner queue — **each item tested first, never copied
    forward.** Run the `Check:` command an item carries and read its OUTPUT against the
    resolution the item states, not its exit status (a check written to detect the unresolved
    condition exits 0 exactly when the item is still open). Resolved means done in this session:
@@ -330,6 +344,9 @@ changes in seconds.
 | `STATE_HARD_KB` | rejection boundary | crossing it fails the state-size rung |
 | `STATE_COMPRESS_TO_KB`, `STATE_COMPRESS_TO_SENTENCES` | post-action ceiling | a compression result must satisfy both |
 | `STATE_EDIT_DELTA_BYTES` | trigger | a shrink at or above it is treated as a compression pass |
+| `STATE_QUEUE_ITEM_SENTENCE_CAP`, `STATE_QUEUE_ITEM_BYTE_CAP` | rejection boundary | crossing either rejects a new or changed Owner-queue item |
+| `STATE_QUEUE_ITEM_PATTERN` | item boundary | a match opens an Owner-queue item at a paragraph's start, or on any line when it ends in a blank, as a list marker does |
+| `STATE_PROTECTED_SECTIONS` | measurement only | each FAIL naming the post-action ceilings reports what those sections hold |
 | `LEDGER_ROW_SENTENCE_CAP`, `LEDGER_ROW_CHAR_CAP` | rejection boundary | crossing either rejects a new row |
 | `LEDGER_LINE_CAP` | rollover boundary | a later row starts a new volume |
 | live-ledger byte size | measurement only | the rung reports it and never judges it |
@@ -366,11 +383,16 @@ where the config cannot answer you. Where a verdict does print a configured valu
 Two honest exceptions, so the discipline is not read as wider than it is. The boot banner still
 prints your state file's size **against the compression trigger**, deliberately: it is read before a session
 writes, where knowing you are near the cap is the whole point. The `ok` for a small edit above the cap names
-`STATE_EDIT_DELTA_BYTES`, which is the threshold that verdict turns on. This paragraph lives here
+`STATE_EDIT_DELTA_BYTES`, which is the threshold that verdict turns on. Each FAIL that names
+the post-action ceilings also says how much of them the sections in `STATE_PROTECTED_SECTIONS`
+hold and what that leaves, and when those sections alone fill either ceiling, that no fold can
+reach them and relief is the owner's (**Working-memory compression**) — always inside the FAIL,
+never as a warning of its own. This paragraph lives here
 rather than in `docs/STATE.md`: a description of a guard's output is not working memory and
 should not be charged to that file's byte cap. The rules that governed that file have since
 followed it here — see **Working-memory compression** below. It
-describes the three size verdicts and the landing `ok`, not the rung's other lines; read
+describes the three size verdicts, the landing `ok` and what the ceiling FAILs add, not the
+rung's other lines; read
 `guard_state_size` when it and this disagree.
 
 ## Working-memory compression
@@ -422,7 +444,21 @@ operational gotchas. Never shave clauses until the guard goes quiet, and never c
 another file — that is not compression, it is the relocation the second paragraph above makes
 the owner's call.
 **Project**, **Current state** and **Owner queue** must always survive it: compress an
-Owner-queue item's prose, never drop an open one — closing them is the owner's call.
+Owner-queue item's prose, never drop an open one — closing them is the owner's call. The decision
+or owner action an item asks for, its date, its `Check:` and the pointer to where its detail
+lives all survive the compression, and an item compressed until it no longer asks anything has
+been dropped.
+
+**When folding cannot land.** If folding every completed stage and compressing open items' prose
+still leaves this file above either post-action ceiling, the fold has run out: stop substantive
+work and ask the owner for relief. Restore the file to its last green state rather than commit a
+pass that cannot land, then put the ask in the Owner queue with what a fold could and could not
+remove; that edit only grows the file, which the landing check never fails. If the file is past
+the rejection boundary even so, no green commit exists: say so in the final chat message and
+commit nothing further. Do not shave to get under. The ceilings' FAIL says how much of them the protected sections
+(`STATE_PROTECTED_SECTIONS`) hold and, when they alone fill a ceiling, that relief is the
+owner's; its figure counts only those sections, so a smaller remainder can still be too little,
+and the judgement is yours.
 
 **What may be in `Current state` at all — the content rule beside the size rule.** Compression
 decides how much survives; this decides what is eligible. Three categories, and only the first is
@@ -461,12 +497,13 @@ and that a compression pass lands on the post-action ceilings rather than just c
 cap it tells a pass from an ordinary edit by how much the file shrank
 (`STATE_EDIT_DELTA_BYTES`), so the ladder will not fail you for fixing a typo up there — which
 is a statement about the guard, not a release: the size warning stays armed and the pass is
-still owed. **And that list is the whole of it** — a claim about `guard_state_size` and
-`guard_state_structure` in `scripts/ladder.sh`, a file that upgrades independently of this one,
-so those two functions are the authority and this sentence is what goes stale when a version
+still owed. It also rejects a new or changed Owner-queue item past either item cap, leaving an
+item already committed alone until it changes. **And that list is the whole of it** — a claim
+about `guard_state_size`, `guard_state_structure` and `guard_queue_items` in `scripts/ladder.sh`,
+a file that upgrades independently of this one, so those three functions are the authority and this sentence is what goes stale when a version
 adds a rung, with nothing checking it against the script. Everything else here — what to fold,
-what to move to the ledger, whether what survived is any good, and whether you dropped an open
-Owner-queue item — is prose no guard will catch you breaking. Never drop one.
+what to move to the ledger, whether what survived is any good, whether an item asks one thing,
+and whether you dropped an open Owner-queue item — is prose no guard will catch you breaking. Never drop one.
 
 **One consequence, since silence reads as approval: the landing check never runs below the soft
 cap.** Only a file that started above it reaches that check, though the structure checks run at
