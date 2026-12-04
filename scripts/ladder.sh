@@ -237,14 +237,38 @@ protected_room() { # <ceiling bytes> <ceiling sentences> — a suffix on stdout,
 	fi
 }
 
+state_at_rev() { # <rev> <out> — 0 read, 1 <rev> has no $STATE_FILE, 2 could not read it
+	local listed
+	# The tree is asked first, and only it answers "absent": a `git show` that fails for any
+	# other reason — a missing or damaged object — is a failed read, never an empty file.
+	listed=$(GIT_LITERAL_PATHSPECS=1 git ls-tree --name-only "$1" -- "$STATE_FILE" 2>/dev/null) || return 2
+	[ -n "$listed" ] || return 1
+	# `./`, because `ls-tree` reads its path from the working directory and a bare `<rev>:path`
+	# from the repository's top: where this ladder lives below it, the two named different files.
+	git show "$1:./$STATE_FILE" >"$2" 2>/dev/null || return 2
+}
+
 guard_state_size() {
 	section "Working memory: $STATE_FILE size band (hysteresis)"
 	if [ ! -f "$STATE_FILE" ]; then
 		fail "$STATE_FILE is missing — it is protocol step 1 for every session"
 		return
 	fi
-	local cur warn_b hard_b comp_b ceiling prev prev_file prev_s cur_s shrank delta
-	cur=$(wc -c <"$STATE_FILE")
+	local cur warn_b hard_b comp_b ceiling prev prev_file prev_s cur_s shrank delta work_file base_file
+	# Measured without carriage returns, here and in the landing check below, as the Owner-queue
+	# rung reads the file: a CRLF checkout of the committed LF file is the same file. Measured
+	# raw, a Windows checkout sat a byte a line above its LF twin, and the band line could warn
+	# while the landing check, judging the same file without them, called it within the band
+	# (AMH ledger row DD150). One copy, read once, and a failed read judges nothing.
+	work_file=$TMP/state-work
+	cur=''
+	LC_ALL=C tr -d '\r' <"$STATE_FILE" >"$work_file" && cur=$(LC_ALL=C wc -c <"$work_file")
+	cur=${cur//[[:space:]]/}
+	case $cur in '' | *[!0-9]*)
+		fail "could not read $STATE_FILE — its size band and landing were judged NOTHING, and a green line here would say they had"
+		return
+		;;
+	esac
 	warn_b=$((STATE_WARN_KB * 1024))
 	hard_b=$((STATE_HARD_KB * 1024))
 	comp_b=$((STATE_COMPRESS_TO_KB * 1024))
@@ -299,18 +323,96 @@ guard_state_size() {
 	# that is being measured, never the band — widening the band is what reopens the
 	# original hole, and nothing here touches it. Growth, and edits that start below the
 	# cap, never reach this check at all.
-	has_git || return
+	#
+	# Every end below prints a line. This check shares its section with the band line above,
+	# which prints on every run, so an end that returned without a word read as a pass: a
+	# failed `git show` read as an empty committed file, and a compression nobody judged
+	# looked judged (AMH ledger row DD148). Its window is HEAD, or HEAD~1 when the file is
+	# committed as it stands, and every line names which; one with no baseline says so. None
+	# names a threshold: they print on green runs.
+	local base=HEAD
+	if ! has_git; then
+		skip "landing check: git names no repository here, so no committed $STATE_FILE to compare with — no shrink was judged"
+		return
+	fi
+	if ! git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+		skip "landing check: HEAD names no commit here, so no committed $STATE_FILE to compare with — no shrink was judged"
+		return
+	fi
 	# Materialised rather than piped, because the landing verdict needs the committed
 	# file's SENTENCE count as well as its size and one `git show` should answer both.
 	prev_file=$TMP/state-head
-	git show "HEAD:$STATE_FILE" >"$prev_file" 2>/dev/null || : >"$prev_file"
-	prev=$(wc -c <"$prev_file")
-	if [ "$prev" = "$cur" ]; then
-		git show "HEAD~1:$STATE_FILE" >"$prev_file" 2>/dev/null || : >"$prev_file"
-		prev=$(wc -c <"$prev_file")
+	state_at_rev HEAD "$prev_file"
+	case $? in
+	0) ;;
+	1)
+		skip "landing check: HEAD has no $STATE_FILE, so no baseline — no shrink was judged"
+		return
+		;;
+	*)
+		fail "landing check: could not read $STATE_FILE at HEAD — it judged NOTHING, and a green line here would say it had"
+		return
+		;;
+	esac
+	# Judged without carriage returns, on the copy made above. Compared byte for byte, a CRLF
+	# checkout of the committed LF file read as changed, and as LARGER by a byte a line, so a
+	# compression committed at HEAD was never judged against HEAD~1; and the sentence counter,
+	# which sees no sentence end before a carriage return, read a CRLF file as nearly
+	# sentence-free. The committed side is copied the same way, and every size and count below
+	# is taken from the copies.
+	base_file=$TMP/state-base
+	LC_ALL=C tr -d '\r' <"$prev_file" >"$base_file" || {
+		fail "landing check: could not copy $STATE_FILE at HEAD without carriage returns — it judged NOTHING, and a green line here would say it had"
+		return
+	}
+	# `cmp` answers 2 when it could not read, and read as "differs" that kept the baseline at
+	# HEAD over a file nobody compared.
+	local same
+	cmp -s "$work_file" "$base_file"
+	same=$?
+	if [ "$same" -gt 1 ]; then
+		fail "landing check: could not compare $STATE_FILE with HEAD — it judged NOTHING, and a green line here would say it had"
+		return
 	fi
-	[ "${prev:-0}" -gt 0 ] || return
-	[ "$prev" -gt "$warn_b" ] && [ "$cur" -lt "$prev" ] || return
+	if [ "$same" = 0 ]; then
+		if ! git rev-parse --verify -q 'HEAD~1' >/dev/null 2>&1; then
+			skip "landing check: $STATE_FILE is committed as it stands and HEAD has no parent here (a first commit or a shallow clone), so no baseline — no shrink was judged"
+			return
+		fi
+		base='HEAD~1'
+		state_at_rev HEAD~1 "$prev_file"
+		case $? in
+		0) ;;
+		1)
+			skip "landing check: $STATE_FILE is committed as it stands and HEAD~1 has none, so no baseline — no shrink was judged"
+			return
+			;;
+		*)
+			fail "landing check: could not read $STATE_FILE at HEAD~1 — it judged NOTHING, and a green line here would say it had"
+			return
+			;;
+		esac
+		LC_ALL=C tr -d '\r' <"$prev_file" >"$base_file" || {
+			fail "landing check: could not copy $STATE_FILE at HEAD~1 without carriage returns — it judged NOTHING, and a green line here would say it had"
+			return
+		}
+	fi
+	# `cur` was counted from the same copy at the top of this function.
+	prev=$(LC_ALL=C wc -c <"$base_file") || prev=''
+	prev=${prev//[[:space:]]/}
+	case $prev in '' | *[!0-9]*) prev='' ;; esac
+	if [ -z "$prev" ]; then
+		fail "landing check: could not count the bytes of $STATE_FILE against $base — it judged NOTHING, and a green line here would say it had"
+		return
+	fi
+	if [ "$prev" -le "$warn_b" ]; then
+		ok "landing check: nothing to land — $STATE_FILE was within the band at $base"
+		return
+	fi
+	if [ "$cur" -ge "$prev" ]; then
+		ok "landing check: nothing to land — $STATE_FILE has not shrunk since $base"
+		return
+	fi
 	shrank=$((prev - cur))
 
 	# A threshold arriving from config is exactly the kind of property that is not this
@@ -343,7 +445,7 @@ guard_state_size() {
 		# sentence ceiling; a pass that rewrote `. T` to `; t` to halve the sentence count
 		# frees no space and fails on the byte ceiling. Either number alone is satisfiable by
 		# a move that removes nothing, and that is why neither stands here alone.
-		cur_s=$(count_sentences "$STATE_FILE") || {
+		cur_s=$(count_sentences "$work_file") || {
 			fail "could not count the sentences in $STATE_FILE — this landing check judged NOTHING, and a green line here would say it had"
 			return
 		}
@@ -361,7 +463,7 @@ guard_state_size() {
 			# completed stages; do not shave), and this line is a measurement, not a
 			# grade. The configured ceilings remain one addition away for anyone who wants it, and
 			# the fail branch beside this one names it outright.
-			prev_s=$(count_sentences "$prev_file") || prev_s='?'
+			prev_s=$(count_sentences "$base_file") || prev_s='?'
 			ok "crossed below the compression trigger and landed at $cur bytes and $cur_s sentences, $((comp_b - cur)) bytes and $((ceiling - cur_s)) sentences below the post-action ceilings (from $prev bytes and $prev_s sentences)"
 		fi
 	elif [ "$shrank" -lt "$delta" ]; then
@@ -1164,10 +1266,33 @@ guard_secret_shapes() {
 	fi
 	# NUL-separated: a word-split list silently skips names with spaces or non-ASCII
 	# characters, and a scan with a silent hole is worse than no scan.
-	local f pos cmperr=$TMP/cmp.err base=$TMP/redact.base
+	local f pos cmperr=$TMP/cmp.err base=$TMP/redact.base unread=0 unread_detail=''
 	while IFS= read -r -d '' f; do
 		[ -f "$f" ] || continue
-		LC_ALL=C grep -qI . "$f" 2>/dev/null || continue # text files only
+		# Text files only. grep answers 1 for a binary or empty file and 2 for one it could not
+		# read, and the two were one `continue`: a credential in a file nobody could read sat
+		# behind this section's `ok` (AMH ledger row DD148). An unreadable TRACKED file is part
+		# of the tree being verified and nothing here scanned it, so it fails, as the path
+		# guard's own reading does — and a sandbox that denies reading it is one way to get
+		# there, so the line says to run the ladder where the tree can be read. An UNTRACKED one
+		# is named in a `skip` line and not failed: a sandbox leaves unreadable placeholders in a
+		# worktree, and a session that cannot read a file cannot commit it either. Off git no
+		# index tells the two apart, and every listed file is the tree.
+		LC_ALL=C grep -qI . -- "$f" 2>/dev/null
+		case $? in
+		0) ;;
+		1) continue ;;
+		*)
+			if ! has_git || GIT_LITERAL_PATHSPECS=1 git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then
+				fail "could not read $f — the secret scan checked it for NOTHING. If a sandbox denies reading it, run the ladder where the whole tree can be read"
+				hits=$((hits + 1))
+			else
+				unread=$((unread + 1))
+				unread_detail="$unread_detail $f"
+			fi
+			continue
+			;;
+		esac
 		# `cmp`'s stderr carries the truncation verdict (`EOF on -`) while its stdout
 		# carries the difference verdict. Discarding stderr made a filter that stopped
 		# mid-stream indistinguishable from a clean file.
@@ -1218,7 +1343,14 @@ guard_secret_shapes() {
 			hits=$((hits + 1))
 		fi
 	done <"$list"
-	[ "$hits" = 0 ] && ok "no credential-shaped strings in tracked or untracked text files"
+	[ "$unread" = 0 ] || skip "$unread untracked file(s) could not be read and were not scanned:$unread_detail"
+	if [ "$hits" = 0 ]; then
+		if [ "$unread" = 0 ]; then
+			ok "no credential-shaped strings in tracked or untracked text files"
+		else
+			ok "no credential-shaped strings in the tracked or untracked text files it could read"
+		fi
+	fi
 }
 
 guard_poison_tokens() {
@@ -1878,11 +2010,16 @@ guard_repo_local() {
 advisories() {
 	in_ci && return
 	has_git || return
-	local base
+	local base warns_before=$WARNS
 	base=$(upstream_ref)
 	section "Local advisories (not run in CI)"
 
-	if [ -n "$base" ]; then
+	# The first two advisories read the branch against the default branch's remote-tracking
+	# ref. Without one they did not run, and the section said nothing about it (AMH ledger row
+	# DD150).
+	if [ -z "$base" ]; then
+		skip "no origin/$DEFAULT_BRANCH here — the missing-changelog-line and behind-the-default-branch advisories did not run"
+	else
 		local changed
 		changed=$(git diff --name-only "$base...HEAD" 2>/dev/null)
 		# A `case` match, not `printf | grep -qF`: on a branch whose changed-file list passed a
@@ -1987,7 +2124,15 @@ advisories() {
 			note "subagent spawns that proceeded past the advisory this session: $spawns (the rule permits ONE reviewer at a time, blocking; this line says a spawn went ahead, never that any two overlapped)"
 		fi
 	fi
-	[ "$WARNS" = 0 ] && ok "nothing to flag"
+	# Its OWN warnings: counted globally, any other rung's WARN left this section with no line
+	# (AMH ledger row DD150).
+	if [ "$WARNS" = "$warns_before" ]; then
+		if [ -n "$base" ]; then
+			ok "nothing to flag"
+		else
+			ok "nothing to flag in the advisories that ran"
+		fi
+	fi
 }
 
 # --- the verdict's subject --------------------------------------------------

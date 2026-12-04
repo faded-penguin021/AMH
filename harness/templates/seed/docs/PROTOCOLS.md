@@ -505,11 +505,12 @@ adds a rung, with nothing checking it against the script. Everything else here �
 what to move to the ledger, whether what survived is any good, whether an item asks one thing,
 and whether you dropped an open Owner-queue item — is prose no guard will catch you breaking. Never drop one.
 
-**One consequence, since silence reads as approval: the landing check never runs below the soft
-cap.** Only a file that started above it reaches that check, though the structure checks run at
-every size. So a deep pass on a file already under the cap draws a plain size line and nothing
-more: the absence of a check, not a verdict that the edit was right, and exactly the pass the
-paragraphs above forbid. Do not reach for a threshold to cover it. It is the SHRINK that is
+**One consequence, since a green line reads as approval: the landing check judges nothing below
+the soft cap.** Only a file that started above it is judged, though the structure checks run at
+every size. So a deep pass on a file already under the cap draws a plain size line and a landing
+line saying there was nothing to land: the absence of a check, not a verdict that the edit was
+right, and exactly the pass the paragraphs above forbid. Do not reach for a threshold to cover
+it. It is the SHRINK that is
 measured, never the band, and a check treating any large shrink as a compression pass fails a
 session for deleting one resolved Owner-queue item from a healthy file — leaving padding the
 file back as the only way to pass.

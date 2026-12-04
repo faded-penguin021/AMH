@@ -33,7 +33,7 @@ that unit, given for it or in advance when the plan was adopted:
   nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
 - `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 4 findings listed, all parked (its §7): M1,
-  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, M4, the queue-item bound, M4b, the queue's triage, M5a, the headline-first ledger search, M5b, the rollover boundary, M6, the silent-check list, and M6a, the new-row rung's verdicts, are done, M6 appending M6a to M6c, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, M4, the queue-item bound, M4b, the queue's triage, M5a, the headline-first ledger search, M5b, the rollover boundary, M6, the silent-check list, M6a, the new-row rung's verdicts, and M6b, the ladder's other silent ends, are done, M6 appending M6a to M6c and M6b appending M6d, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -89,6 +89,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **Queue-cycle plan M6b: the landing check, the secret scan and the advisories
+  name what they did where they ended in silence, and the size rung reads CRLF as LF, riding
+  18.0.0** (**DD-150**).
 - 2026-12-04 — **Queue-cycle plan M6a: the new-ledger-row rung prints a verdict at every end,
   measures every row before a first commit and fails a failed read, riding 18.0.0** (**DD-149**).
 - 2026-12-04 — **Queue-cycle plan M6: the checks that can end without a verdict listed, with

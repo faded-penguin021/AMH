@@ -93,6 +93,22 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   by a literal prefix with git's path quoting off, so a `+` in the directory or a non-ASCII byte
   in its path no longer hides a changed volume. The baseline is still HEAD, and committed rows
   are still exempt.
+- **The state file's landing check, the secret scan and the local advisories name what they
+  did.** Each could end without a word while another line in its section, or its own `ok`,
+  printed, so the silence read as a pass. The landing check prints a line at every end: an `ok`
+  naming its window, HEAD or HEAD~1, when there is nothing to land, and a `skip` when there is no
+  baseline. A committed state file git cannot show, a tree git cannot list and a comparison `cmp`
+  cannot make now FAIL where they read as an empty file or a changed one. The size band and the
+  landing check both measure the file without carriage returns, as the Owner-queue rung reads
+  it, so a CRLF checkout is sized as its LF twin and a compression committed at HEAD on one is
+  judged against HEAD~1 with its sentences counted. A state file that cannot be read FAILs where
+  it printed `0 KB, within the band`. The secret scan FAILs a tracked file it cannot read, and
+  off git any file, where it skipped it as binary behind its `ok`; it names an untracked one in a
+  `skip` line, and its `ok` then claims only the files it read. The advisories print their `ok`
+  on their own warnings, not every rung's, and with no `origin/<default branch>` say that their
+  two branch advisories did not run. The windows are unchanged. The seed's
+  **Working-memory compression** says a file under the soft cap now draws a landing line too,
+  saying there was nothing to land.
 - No rail or bootstrap changed.
 
 ### Upgrading
@@ -111,6 +127,13 @@ longer carries the example, which moved into item 7.
 
 A repository you have initialised but not yet committed to now has every ledger row measured
 against the row caps. Before its first commit, shorten or split any row the rung rejects.
+
+A tracked file the ladder cannot read now fails its secret scan. Make it readable or untrack it;
+if a sandbox denies reading it, run the ladder outside the sandbox. A Windows checkout's state
+file is now sized without its carriage returns, so it can sit up to a byte a line lower in the
+band than before. Hand-apply the paragraph **One consequence, since a green line reads as
+approval** in **Working-memory compression** from the seed's `docs/PROTOCOLS.md`: it replaces
+the paragraph that said the landing check never runs below the soft cap.
 
 Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
 **Session discipline** 5 and the sentences on a non-fork finding in item 7 from

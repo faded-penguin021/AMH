@@ -2036,6 +2036,133 @@ expect_fail "a ledger directory with a non-ASCII name still sees its changed vol
 	"D-003: new ledger row runs to 3 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=2"
 
 
+# --- every end of the landing check prints a line (AMH ledger row DD148)
+#
+# The landing check shares its section with the band line, which prints on every run, so an end
+# that returned without a word read as a pass. Its window is HEAD, or HEAD~1 when the file is
+# committed as it stands; each line names which, or says there was no baseline. None may name a
+# threshold, since they print on green runs (`state_size_green_anchor`).
+#
+# A compression committed at HEAD on a CRLF checkout, as Git for Windows makes one. Compared
+# byte for byte, the working file differed from HEAD by a carriage return a line, so the check
+# judged it against HEAD, saw it LARGER, and said nothing about the compression it carried.
+d=$(mk state_landing_crlf_at_head)
+state_grown "$d" 60
+cp "$d/sentences.md" "$d/docs/STATE.md"
+(cd "$d" && git commit -qam "a compression that misses the post-action ceilings" && git config core.autocrlf true)
+crlf_endings "$d/docs/STATE.md"
+expect_fail "a compression at HEAD on a CRLF checkout is judged against HEAD~1" "$d" "compression result is"
+
+# The window, named. The compression sits one commit back, past the window by design: HEAD~1
+# already holds the compressed file, and the line says what it compared with instead of nothing.
+d=$(mk state_landing_window_named)
+state_grown "$d" 60
+cp "$d/sentences.md" "$d/docs/STATE.md"
+(cd "$d" && git commit -qam "a compression that misses the post-action ceilings" &&
+	printf 'x\n' >other.txt && git add other.txt && git commit -qm "an unrelated commit")
+expect_pass_saying "a state file committed as it stands names HEAD~1 as the landing window" "$d" \
+	"   ok    landing check: nothing to land — docs/STATE.md was within the band at HEAD~1"
+
+d=$(mk state_landing_within_band)
+printf -- '- 2026-01-02 — an uncommitted line.\n' >>"$d/docs/STATE.md"
+expect_pass_saying "an edit to a state file within the band names HEAD as the landing window" "$d" \
+	"   ok    landing check: nothing to land — docs/STATE.md was within the band at HEAD"
+
+d=$(mk state_landing_grew)
+state_bytes "$d" $((15 * 1024))
+(cd "$d" && git commit -qam "grow crossing the compression trigger")
+printf 'More words.\n' >>"$d/docs/STATE.md"
+expect_warn "a state file that grew names HEAD as the landing window" "$d" \
+	"   ok    landing check: nothing to land — docs/STATE.md has not shrunk since HEAD"
+
+d=$(mk state_landing_no_parent)
+expect_pass_saying "a first commit gives the landing check no baseline, and it says so" "$d" \
+	"   skip  landing check: docs/STATE.md is committed as it stands and HEAD has no parent here"
+
+d=$(mk state_landing_new_at_head)
+(cd "$d" && git rm -q --cached docs/STATE.md && git commit -qm "untrack the state file" &&
+	git add docs/STATE.md && git commit -qm "track it again")
+expect_pass_saying "a state file new at HEAD gives the landing check no baseline, and it says so" "$d" \
+	"   skip  landing check: docs/STATE.md is committed as it stands and HEAD~1 has none"
+
+d=$(mk state_landing_untracked)
+(cd "$d" && git rm -q --cached docs/STATE.md && git commit -qm "untrack the state file")
+expect_pass_saying "a state file HEAD lacks gives the landing check no baseline, and it says so" "$d" \
+	"   skip  landing check: HEAD has no docs/STATE.md, so no baseline"
+
+d=$(mk state_landing_unborn)
+rm -rf "$d/.git"
+git -C "$d" init -q
+expect_pass_saying "with no commit yet the landing check says it had no baseline" "$d" \
+	"   skip  landing check: HEAD names no commit here"
+
+d=$(mk state_landing_no_git)
+rm -rf "$d/.git"
+expect_pass_saying "with no repository the landing check says it had no baseline" "$d" \
+	"   skip  landing check: git names no repository here"
+
+# The failed reads. A failed `git show` read as an empty committed file, which is "no
+# baseline", and the check returned in silence over a file it never saw. Each stub fails this
+# check's own call only, so the FAIL asserted is its line.
+d=$(mk state_landing_show_head_fails)
+printf -- '- 2026-01-02 — an uncommitted line.\n' >>"$d/docs/STATE.md"
+stub_tool "$d" git "'show HEAD:./docs/STATE.md'" 128
+expect_stubbed "a committed state file git cannot show fails the landing check" "$d" FAIL \
+	"landing check: could not read docs/STATE.md at HEAD — it judged NOTHING"
+
+d=$(mk state_landing_show_parent_fails)
+(cd "$d" && printf 'x\n' >other.txt && git add other.txt && git commit -qm "an unrelated commit")
+stub_tool "$d" git "'show HEAD~1:./docs/STATE.md'" 128
+expect_stubbed "a parent state file git cannot show fails the landing check" "$d" FAIL \
+	"landing check: could not read docs/STATE.md at HEAD~1 — it judged NOTHING"
+
+# Only the tree may answer "absent": a tree git cannot list is a failed read, not a missing file.
+d=$(mk state_landing_tree_fails)
+printf -- '- 2026-01-02 — an uncommitted line.\n' >>"$d/docs/STATE.md"
+stub_tool "$d" git "'ls-tree --name-only HEAD -- docs/STATE.md'" 128
+expect_stubbed "a tree git cannot list fails the landing check" "$d" FAIL \
+	"landing check: could not read docs/STATE.md at HEAD — it judged NOTHING"
+
+# The band line reads the same copy without carriage returns. Measured raw, a CRLF checkout of
+# a file under the band sat a byte a line above it and warned, beside a landing line that called
+# the same file within the band. Built to sit under the band as LF and over it as CRLF; the
+# construction is checked, so the case cannot pass over a file that was never between the two.
+d=$(mk state_band_crlf)
+i=0
+while [ "$i" -lt 282 ]; do
+	printf 'Line %03d of plain fixture text, forty-some bytes.\n' "$i"
+	i=$((i + 1))
+done >>"$d/docs/STATE.md"
+(cd "$d" && git commit -qam "a state file just under the band, as LF" && git config core.autocrlf true)
+crlf_endings "$d/docs/STATE.md"
+lf=$(LC_ALL=C tr -d '\r' <"$d/docs/STATE.md" | wc -c | tr -d ' ')
+raw=$(wc -c <"$d/docs/STATE.md" | tr -d ' ')
+if [ "$lf" -gt 14336 ] || [ "$raw" -le 14336 ]; then
+	report no "a CRLF checkout under the band as LF is within the band" \
+		"setup: wanted LF <= 14336 < CRLF bytes, got $lf and $raw"
+else
+	expect_pass_not_saying "a CRLF checkout under the band as LF is within the band" "$d" \
+		'^   WARN ' "   ok    13 KB, within the band"
+fi
+
+# `cmp` answers 2 when it could not read; read as "differs", the baseline stayed at HEAD over a
+# file nobody compared.
+d=$(mk state_landing_cmp_fails)
+stub_tool "$d" cmp "'-s '*'/state-work '*'/state-base'" 2
+expect_stubbed "a comparison cmp cannot make fails the landing check" "$d" FAIL \
+	"landing check: could not compare docs/STATE.md with HEAD — it judged NOTHING"
+
+# A state file nobody can read: measured raw it printed `0 KB, within the band`.
+d=$(mk state_unreadable)
+chmod 000 "$d/docs/STATE.md"
+if [ -r "$d/docs/STATE.md" ]; then
+	report skip "an unreadable state file fails its size band (mode 000 is readable on this host)"
+else
+	expect_fail "an unreadable state file fails its size band" "$d" \
+		"could not read docs/STATE.md — its size band and landing were judged NOTHING"
+fi
+chmod 600 "$d/docs/STATE.md"
+
 # --- ledger volumes past Z, and what counts as a volume at all
 #
 # One continuation volume whose first row starts at line 5, for a fixture whose cap is 4.
@@ -2478,6 +2605,57 @@ d=$(mk secret_spacey)
 tok=$(akia_token)
 printf 'key = %s\n' "$tok" >"$d/scripts/deploy notes.sh"
 expect_fail "a secret in a file name with a space is still caught" "$d" "credential-shaped"
+
+# A file the scan cannot read. grep's "could not read" and "binary or empty" were one
+# `continue`, so a credential in a file nobody could read sat behind the section's `ok` (AMH
+# ledger row DD148). A tracked one fails; an untracked one is named, as the path guard does. A
+# host where mode 000 still reads (root) cannot run either case, and says so.
+d=$(mk secret_unreadable_tracked)
+printf 'key = %s\n' "$(akia_token)" >"$d/notes.txt"
+(cd "$d" && git add notes.txt && git commit -qm "a planted string")
+chmod 000 "$d/notes.txt"
+if [ -r "$d/notes.txt" ]; then
+	report skip "a tracked file the secret scan cannot read fails (mode 000 is readable on this host)"
+else
+	expect_fail "a tracked file the secret scan cannot read fails" "$d" \
+		"could not read notes.txt — the secret scan checked it for NOTHING"
+fi
+chmod 600 "$d/notes.txt"
+
+# Off git no index tells tracked from untracked, so every listed file is the tree.
+d=$(mk secret_unreadable_no_git)
+rm -rf "$d/.git"
+printf 'key = %s\n' "$(akia_token)" >"$d/notes.txt"
+chmod 000 "$d/notes.txt"
+if [ -r "$d/notes.txt" ]; then
+	report skip "off git, a file the secret scan cannot read fails (mode 000 is readable on this host)"
+else
+	expect_fail "off git, a file the secret scan cannot read fails" "$d" \
+		"could not read ./notes.txt — the secret scan checked it for NOTHING"
+fi
+chmod 600 "$d/notes.txt"
+
+# Named in a `skip`, and the `ok` beside it claims only the files it read.
+d=$(mk secret_unreadable_untracked)
+printf 'key = %s\n' "$(akia_token)" >"$d/notes.txt"
+chmod 000 "$d/notes.txt"
+name="an untracked file the secret scan cannot read is named, and the ok claims only what it read"
+if [ -r "$d/notes.txt" ]; then
+	report skip "$name (mode 000 is readable on this host)"
+else
+	started=$SECONDS
+	out=$(run "$d")
+	rc=$?
+	FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+	if [ "$rc" -eq 0 ] &&
+		grep -qF "   skip  1 untracked file(s) could not be read and were not scanned: notes.txt" <<<"$out" &&
+		grep -qF "   ok    no credential-shaped strings in the tracked or untracked text files it could read" <<<"$out"; then
+		report ok "$name"
+	else
+		report no "$name" "expected exit 0, the skip line and the qualified ok; got exit $rc" "$out"
+	fi
+fi
+chmod 600 "$d/notes.txt"
 
 # --- Claude adapter: AMH hooks pin their shell
 # The fixture adapter is written here, in the shipped layout, rather than copied: an adopter
@@ -4611,6 +4789,58 @@ elif grep -qF "changelog line is probably missing" <<<"$out"; then
 		"the advisory read the listed state file as missing — an early-exiting reader under pipefail" "$out"
 else
 	report ok "a state file listed first among 200 KiB of changed paths is seen"
+fi
+
+# The section's `ok` waited on the GLOBAL warning count, so another rung's WARN — here the size
+# band's — left it with no line at all (AMH ledger row DD150).
+d=$(mk advisory_ok_beside_another_warn)
+state_bytes "$d" $((15 * 1024))
+(cd "$d" && git commit -qam "grow crossing the compression trigger" &&
+	git update-ref "refs/remotes/origin/$DEFAULT_BRANCH_FIXTURE" HEAD)
+started=$SECONDS
+out=$(run_local "$d")
+FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+rc=$?
+section_out=$(printf '%s\n' "$out" | sed -n '/^▸ Local advisories/,/^▸ /p')
+if [ "$rc" -ne 0 ]; then
+	report no "the advisories print their ok beside another rung's warning" "expected exit 0, got $rc" "$out"
+elif ! grep -q '^   WARN ' <<<"$out"; then
+	report no "the advisories print their ok beside another rung's warning" "setup: no other rung warned" "$out"
+elif ! grep -qF "   ok    nothing to flag" <<<"$section_out"; then
+	report no "the advisories print their ok beside another rung's warning" "no ok line in the advisory section" "$out"
+else
+	report ok "the advisories print their ok beside another rung's warning"
+fi
+
+# With no remote-tracking ref for the default branch, the first two advisories skipped in silence.
+d=$(mk advisory_no_origin)
+git -C "$d" update-ref -d "refs/remotes/origin/$DEFAULT_BRANCH_FIXTURE"
+started=$SECONDS
+out=$(run_local "$d")
+rc=$?
+FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+if [ "$rc" -eq 0 ] &&
+	grep -qF "   skip  no origin/main here — the missing-changelog-line and behind-the-default-branch advisories did not run" <<<"$out" &&
+	grep -qF "   ok    nothing to flag in the advisories that ran" <<<"$out"; then
+	report ok "with no origin ref the advisories say which two did not run"
+else
+	report no "with no origin ref the advisories say which two did not run" "expected exit 0, the skip line and the qualified ok; got exit $rc" "$out"
+fi
+
+# The other direction: an advisory of its own that warns leaves no `ok` in the section.
+d=$(mk advisory_own_warn_no_ok)
+sed_in_place "s|^RULE_FILES=''|RULE_FILES='amh.conf'|" "$d/amh.conf"
+printf '\n# an uncommitted legislation edit\n' >>"$d/amh.conf"
+started=$SECONDS
+out=$(run_local "$d")
+rc=$?
+FIXTURE_ELAPSED_SECONDS=$((SECONDS - started))
+section_out=$(printf '%s\n' "$out" | sed -n '/^▸ Local advisories/,/^▸ /p')
+if [ "$rc" -eq 0 ] && grep -qF "touches legislation" <<<"$section_out" &&
+	! grep -qF "nothing to flag" <<<"$section_out"; then
+	report ok "an advisory that warns leaves the section without its ok"
+else
+	report no "an advisory that warns leaves the section without its ok" "expected exit 0, the warning and no ok; got exit $rc" "$out"
 fi
 
 # --- the verdict's subject: which commit, and whether the tree IS that commit

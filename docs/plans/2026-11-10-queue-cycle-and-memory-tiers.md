@@ -4,9 +4,10 @@
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
 > (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), M5a, the
-> headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), and M6,
+> headline-first ledger search (DD-145), M5b, the rollover boundary (DD-146, DD-147), M6,
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
-> and M6a, the new-row rung's verdicts (DD-149).** Rev 1 was committed
+> M6a, the new-row rung's verdicts (DD-149), and M6b, the ladder's other silent ends, which
+> appended M6d (DD-150).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -285,7 +286,7 @@ into that plan.
 
 ## 5. The units
 
-**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M6a → M6b → M6c → M8a → M7 → M8c.** M8b, M8d and M9
+**Order: M1 → M2 → M3 → M3b → M4 → M4b → M5a → M5b → M6 → M6a → M6b → M6c → M6d → M8a → M7 → M8c.** M8b, M8d and M9
 are dropped on M1's advice (§9).
 Part A (M2 to M4b) carries the owner's points of 2026-11-10 and 2026-11-26 and comes first.
 M3, M3b and M4 change rules, and each gets its own pass before its commit: a pass covers only
@@ -761,7 +762,7 @@ ordinary vocabulary there).
   suite and manifests were copied down. Pass: rule review at the strongest tier, Gemini 4 Neon
   at `-e high`: revise, every finding applied, the corrected diff not reviewed again.
 
-### M6b — the ladder's other silent ends name what they did
+### M6b — the ladder's other silent ends name what they did: done 2026-12-04
 
 - **Why:** M6's list, rows two to four (**DD-148**).
 - **Do:** in `harness/templates/scripts/ladder.sh`, copied down, with the manifest regenerated.
@@ -780,6 +781,22 @@ ordinary vocabulary there).
   a unit M6 appended.
 - **Acceptance:** a shipped-suite fixture for each, seen failing without it; the full ladder
   green.
+- **What ran (2026-12-04, DD-150):** every end of the landing check prints a line, as **Do**
+  says. Its reads go through the tree first, so only `ls-tree` answers "absent", and a failed
+  `ls-tree`, `git show` or `cmp` FAILs. Beyond the list, the sentence counter sees no sentence
+  end before a carriage return, so the landing check counts sentences on a copy without them:
+  the CRLF case otherwise landed at 0 sentences. The size band reads the same copy, Carbon's
+  choice, so one section cannot warn and call the file within the band at once, and an
+  unreadable state file FAILs where it printed `0 KB`. The secret scan fails a tracked file it
+  cannot read, and off git any file, Carbon keeping FAIL over a sandbox that may deny a tracked
+  file, with the line saying to run the ladder where the tree can be read. It names an untracked
+  one in a `skip`, as `path-refs.sh` splits them. Twenty shipped-suite cases fail against the
+  ladder at `073bf38` and pass against this one; a twenty-first, and the CRLF and off-git cases,
+  fail with only their own fix removed. The counter's undercount elsewhere goes to M6d. The
+  change rides the drafted 18.0.0 with a changelog bullet and Upgrading sentences, and the suite
+  and manifests were copied down. Pass: rule review at the strongest tier, Gemini 4 Neon at
+  `-e high`: revise, every finding applied but the broken-HEAD `skip`, the corrected diff not
+  reviewed again.
 
 ### M6c — two repo-local guards stop passing over what they did not read
 
@@ -794,6 +811,27 @@ ordinary vocabulary there).
 - **Pass owed:** rule review at the strongest tier: guard semantics. Approved in advance by §2
   item 4, as a unit M6 appended.
 - **Acceptance:** a repo-local fixture for each, seen failing without it; the full ladder green.
+
+### M6d — the sentence counter sees a sentence that ends a CRLF line
+
+- **Why:** found by M6b (**DD-150**). `count_sentences` joins lines with a space, so a sentence
+  ending at a carriage return is followed by `\r`, never a blank, and is not counted. The
+  Owner-queue rung strips carriage returns before it counts, and the landing check now does.
+  The ledger-row rung and `protected_room` do not: on a CRLF checkout a long row can pass the
+  sentence cap that fails it on an LF one, and what the protected sections hold is undercounted.
+  `protected_room` also counts their bytes raw, where the size rung now counts without carriage
+  returns, so its line can report more bytes than the file it is part of. The counter's own
+  comment names the CRLF undercount as part of a deliberate leniency toward a lower count; a cap
+  that passes on a Windows checkout what it fails in CI is what this unit weighs against it.
+- **Do:** in `harness/templates/scripts/ladder.sh`, copied down, with the manifest
+  regenerated, `count_sentences` reads a trailing carriage return as the end of its line, so
+  every caller counts a CRLF file as its LF twin, and `protected_room` counts bytes without
+  carriage returns.
+- **Constraint:** existing fixtures are frozen (**Session discipline** 13).
+- **Pass owed:** rule review at the strongest tier: guard semantics. Its version follows §2
+  item 9. Approved in advance by §2 item 4, as a unit M6b appended.
+- **Acceptance:** a shipped-suite fixture each for a CRLF ledger row and a CRLF protected
+  section, seen failing without the change; the full ladder green.
 
 ### M7 — P2 says what the analogy holds and where it does not
 
