@@ -287,6 +287,16 @@ PYROW
 expect fail "ledger-append-only: a new row over the byte-counted character cap fails" "$d" \
 	ledger-append-only.sh "crossing rejection boundary LEDGER_ROW_CHAR_CAP=80"
 
+# A CRLF row at the cap is charged what its LF twin is, as the ladder's row rung charges it
+# (DD-154): its carriage returns are not counted and its trailing line of one alone is trimmed
+# as blank. Raw, this row was charged its byte cap plus three, and each half of the fix is
+# worth at least one of them, so either alone still fails it.
+d=$(snapshot ledger_append_only_new_row_crlf_at_cap)
+m6e_row='- DD-999: **A CRLF row at the byte cap.** It passes as its LF twin does.'
+sed_in_place "s/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=$((${#m6e_row} + 1))/" "$d/amh.conf"
+printf '%s\r\n\r\n' "$m6e_row" >>"$d/docs/LEDGER_D.md"
+expect pass "ledger-append-only: a new CRLF row at the byte cap passes as its LF twin does" "$d" ledger-append-only.sh
+
 d=$(snapshot ledger_append_only_committed_over_cap_exempt)
 sed_in_place 's/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=80/' "$d/amh.conf"
 python3 - "$d/docs/LEDGER_D.md" <<'PYROW'

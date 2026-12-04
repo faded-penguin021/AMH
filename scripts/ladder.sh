@@ -482,12 +482,15 @@ guard_state_size() {
 # non-blank follows before the next header. Header-presence alone is trivially gamed:
 # the cheapest way to "survive compression" is to keep four headings and delete every
 # body under them. This does not judge whether the content is any GOOD — no guard can —
-# it only refuses to call an empty shell a section.
+# it only refuses to call an empty shell a section. A line of carriage returns and blanks
+# alone is empty too: awk does not split fields on a carriage return, so `NF` read a CRLF
+# checkout's blank line as body, and a required section with nothing in it passed on Windows
+# what it failed on an LF checkout (AMH ledger row DD154).
 section_has_body() { # <file> <header>
 	awk -v h="$2" '
 		index($0, h) == 1 && !inside { inside = 1; next }
 		inside && /^#{1,6} / { exit }
-		inside && NF { found = 1; exit }
+		inside { t = $0; gsub(/[ \t\r]/, "", t); if (t != "") { found = 1; exit } }
 		END { exit(found ? 0 : 1) }
 	' "$1"
 }
@@ -1064,8 +1067,17 @@ guard_ledger_rollover() {
 	# the proxy diverging before deciding whether it needs a gate at all.
 	# One decimal, not integer KB: a volume under 1024 bytes would otherwise report
 	# `0 KB`, which is both false and exactly the kind of quiet rounding this figure
-	# exists to expose. Tenths in integer arithmetic — no bc, no float.
-	size=$(wc -c <"$live")
+	# exists to expose. Tenths in integer arithmetic — no bc, no float. Counted without
+	# carriage returns, as the state file's size is, so a CRLF checkout reports what its LF
+	# twin does (AMH ledger row DD154). A failed read judges nothing: raw or not, it printed
+	# `0.0 KB` behind a verdict on a file nobody had read.
+	size=$(LC_ALL=C tr -d '\r' <"$live" | LC_ALL=C wc -c) || size=''
+	size=${size//[[:space:]]/}
+	case $size in '' | *[!0-9]*)
+		fail "could not read $live — its line cap and size were judged NOTHING, and a green line here would say they had"
+		return
+		;;
+	esac
 	size=$((size * 10 / 1024))
 	size="$((size / 10)).$((size % 10))"
 	# The row pattern admits ANY number of volume letters (a `DAA-` row, a `DAAA-` row),

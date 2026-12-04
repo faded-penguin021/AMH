@@ -938,6 +938,57 @@ else
 	report no "session-start still warns on a detached HEAD" "$out"
 fi
 
+# The banner sizes the state file as the ladder's size rung does, without carriage returns
+# (AMH ledger row DD154). As LF this file is exactly at the compression trigger, which the rung
+# calls within the band; as CRLF, sized raw, it sat a byte a line above it and the banner warned.
+# The control is the same file one byte longer, which must warn, so the silence is evidence.
+ss_state_at_trigger() { # <dir> <bytes over the trigger> — STATE.md of many short lines, then CRLF
+	local f=$1/docs/STATE.md want have
+	want=$(($(sed -n 's/^STATE_WARN_KB=//p' "$1/amh.conf") * 1024 + $2))
+	have=$(wc -c <"$f")
+	while [ $((have + 34)) -lt "$want" ]; do
+		printf 'a short line of working memory.\n' >>"$f"
+		have=$((have + 32))
+	done
+	have=$(wc -c <"$f")
+	printf '%s\n' "$(filler $((want - have - 1)))" >>"$f"
+	have=$(wc -c <"$f")
+	[ "$have" -eq "$want" ] || { printf 'FIXTURE ERROR: STATE.md is %s bytes, not %s\n' "$have" "$want" >&2; exit 1; }
+	crlf_endings "$f"
+}
+for ss_over in 0 1; do
+	d=$(mk "ss_state_crlf_$ss_over")
+	ss_state_at_trigger "$d" "$ss_over"
+	out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh </dev/null 2>/dev/null)
+	ss_ok=no
+	if [ "$ss_over" = 0 ]; then
+		ss_name="session-start sizes a CRLF state file at the trigger as its LF twin, without a warning"
+		ss_kb=$(sed -n 's/^STATE_WARN_KB=//p' "$d/amh.conf")
+		grep -qF "$ss_kb KB measured; compression trigger is $ss_kb KB" <<<"$out" &&
+			! grep -qF 'compression trigger crossed' <<<"$out" && ss_ok=ok
+	else
+		ss_name="session-start warns on a CRLF state file a byte over the trigger"
+		grep -qF 'compression trigger crossed' <<<"$out" && ss_ok=ok
+	fi
+	if [ "$ss_ok" = ok ]; then report ok "$ss_name"; else report no "$ss_name" "$out"; fi
+done
+# A state file the banner cannot read is said to be unmeasured. Sized raw it printed `0 KB
+# measured`; through the pipeline that drops carriage returns it would have done the same.
+d=$(mk ss_state_unreadable)
+chmod 000 "$d/docs/STATE.md"
+if [ -r "$d/docs/STATE.md" ]; then
+	report skip "session-start says an unreadable state file was not measured (mode 000 is readable on this host)"
+else
+	out=$(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh </dev/null 2>/dev/null)
+	if grep -qF 'docs/STATE.md could not be read — its size against the compression trigger was NOT measured.' <<<"$out" &&
+		! grep -qF 'KB measured; compression trigger' <<<"$out"; then
+		report ok "session-start says an unreadable state file was not measured"
+	else
+		report no "session-start says an unreadable state file was not measured" "$out"
+	fi
+fi
+chmod 600 "$d/docs/STATE.md"
+
 # --- command-guard.sh: machine mode (`--machine`) -----------------------------
 # The user-level install: the guard copied OUTSIDE any repository, to the path the Claude machine
 # template names, beside an `amh.conf` machine mode must never read — sourcing it prints a marker.
@@ -1338,6 +1389,16 @@ awk '/^## Current state/{print; skip=1; next} skip && /^## /{skip=0} !skip' \
 	"$d/docs/STATE.md" >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
 expect_fail "a required section emptied of content fails" "$d" "is empty"
 
+# The same emptied section on a CRLF checkout, its blank lines left behind (AMH ledger row
+# DD154). awk does not split fields on a carriage return, so a line holding one, or blanks
+# and one, read as body, and the empty section passed here what it fails as LF.
+d=$(mk state_empty_section_crlf)
+awk '/^## Current state/{print; print ""; print " \t "; skip=1; next} skip && /^## /{skip=0} !skip' \
+	"$d/docs/STATE.md" >"$d/t" && mv "$d/t" "$d/docs/STATE.md"
+crlf_endings "$d/docs/STATE.md"
+expect_fail "a required section emptied to CRLF blank lines fails as its LF twin does" "$d" \
+	"section '## Current state' is empty"
+
 # A section present TWICE. The file is a session's working memory, so two copies are two
 # answers to one question — and this is not hypothetical: a scripted edit anchored on a
 # string the preamble also contains spliced the whole document in after itself, shipped,
@@ -1654,6 +1715,35 @@ done
 ledger_tenths=$(($(wc -c <"$d/docs/LEDGER.md") * 10 / 1024))
 expect_pass_saying "the reported size is measured, not a hardcoded zero" "$d" \
 	"lines, $((ledger_tenths / 10)).$((ledger_tenths % 10)) KB"
+
+# A CRLF checkout of the same kind of volume reports its LF twin's size (AMH ledger row DD154).
+# The padding sits in the preamble, in no row, and is 300 lines, so the raw count's carriage
+# returns are worth more than a tenth of a kilobyte whatever the fixture ledger's own length.
+d=$(mk ledger_bytes_crlf)
+{
+	head -n 1 "$d/docs/LEDGER.md"
+	i=0
+	while [ "$i" -lt 300 ]; do
+		printf 'preamble padding.\n'
+		i=$((i + 1))
+	done
+	tail -n +2 "$d/docs/LEDGER.md"
+} >"$d/ledger.tmp" && mv "$d/ledger.tmp" "$d/docs/LEDGER.md"
+ledger_tenths=$(($(wc -c <"$d/docs/LEDGER.md") * 10 / 1024))
+crlf_endings "$d/docs/LEDGER.md"
+expect_pass_saying "a CRLF ledger volume's size is reported as its LF twin's" "$d" \
+	"lines, $((ledger_tenths / 10)).$((ledger_tenths % 10)) KB"
+
+# A live volume nobody can read: its size printed `0.0 KB` beside a verdict on its lines.
+d=$(mk ledger_unreadable_size)
+chmod 000 "$d/docs/LEDGER.md"
+if [ -r "$d/docs/LEDGER.md" ]; then
+	report skip "an unreadable live volume fails the ledger cap rung (mode 000 is readable on this host)"
+else
+	expect_fail "an unreadable live volume fails the ledger cap rung" "$d" \
+		"could not read docs/LEDGER.md — its line cap and size were judged NOTHING"
+fi
+chmod 600 "$d/docs/LEDGER.md"
 
 d=$(mk ledger_bytes_near_rollover)
 # Nearness has no separate warning band: until a later row crosses the rollover boundary,

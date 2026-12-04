@@ -419,13 +419,24 @@ fi
 
 # 3. Working-memory headroom, BEFORE any writing — so a session that needs to
 #    compress learns it now, not from a failed commit-time guard.
+#    Measured without carriage returns, as the ladder's size rung measures it: sized raw, a
+#    CRLF checkout sat a byte a line above its LF twin, and this line could warn of a trigger
+#    the ladder called within the band (AMH ledger row DD154).
 if [ -f "$STATE_FILE" ]; then
-	bytes=$(wc -c <"$STATE_FILE")
+	bytes=$(LC_ALL=C tr -d '\r' <"$STATE_FILE" | LC_ALL=C wc -c) || bytes=''
+	bytes=${bytes//[[:space:]]/}
 	warn_b=$((STATE_WARN_KB * 1024))
-	printf '· %s: %s KB measured; compression trigger is %s KB\n' "$STATE_FILE" "$((bytes / 1024))" "$STATE_WARN_KB"
-	if [ "$bytes" -gt "$warn_b" ]; then
-		say "    ⚠ compression trigger crossed — run ONE deep compression pass; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${STATE_COMPRESS_TO_SENTENCES} sentences before adding to it."
-	fi
+	case $bytes in
+	'' | *[!0-9]*)
+		say "· ⚠ $STATE_FILE could not be read — its size against the compression trigger was NOT measured."
+		;;
+	*)
+		printf '· %s: %s KB measured; compression trigger is %s KB\n' "$STATE_FILE" "$((bytes / 1024))" "$STATE_WARN_KB"
+		if [ "$bytes" -gt "$warn_b" ]; then
+			say "    ⚠ compression trigger crossed — run ONE deep compression pass; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${STATE_COMPRESS_TO_SENTENCES} sentences before adding to it."
+		fi
+		;;
+	esac
 else
 	say "· ⚠ $STATE_FILE is missing — working memory is where every session starts."
 fi

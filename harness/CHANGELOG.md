@@ -116,17 +116,24 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   ledger row's bytes are counted without carriage returns, and a row's trailing line of
   carriage returns alone is blank, so neither is charged more on a Windows checkout than on an
   LF one.
+- **Three more readings take a CRLF file as its LF twin.** A required state section holding
+  only blank lines is empty when they end in carriage returns too, where on a Windows checkout
+  it passed as body. The session bootstrap sizes the state file without carriage returns, as
+  the size rung does, so its banner no longer warns of a compression trigger the ladder calls
+  within the band, and it says so when it cannot read the file instead of printing `0 KB`. The
+  rollover rung's size figure counts the live volume without them, and the rung FAILs a live
+  volume it cannot read, where it printed `0.0 KB`.
 - **P3 states the rule that three principles cited and P20 never stated.** P3, P13 and P17
   pointed at "P20's companion" rule, and P20 names none. P3 now ends with it: prose must not
   imply a check that no guard or rail performs, and where a rule could be read as enforced it
   says which layer holds it, or *prose-only*. That is the rule review's enforcement-asymmetry
   class, stated as a principle. The three citations point at P3. No rule's force changed.
-- No rail or bootstrap changed.
+- No rail changed; the session bootstrap changed only in how it sizes the state file.
 
 ### Upgrading
 
-Copy the 18.0.0 `ladder.sh`, `test-ladder-guards.sh` and manifest through the normal upgrade
-procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
+Copy the 18.0.0 `ladder.sh`, `session-start.sh`, `test-ladder-guards.sh` and manifest through
+the normal upgrade procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
 `STATE_QUEUE_ITEM_SENTENCE_CAP` and `STATE_QUEUE_ITEM_BYTE_CAP` to your `amh.conf` from
 `harness/templates/amh.conf.example`; a key you leave out takes the ladder's default. If your
 queue's items open with something the default pattern does not match, set the pattern, or the
@@ -150,6 +157,9 @@ the paragraph that said the landing check never runs below the soft cap.
 A new ledger row is now counted as its LF twin, on a Windows checkout and wherever a carriage
 return sits inside a line: a row the sentence cap passed there may now fail, and a row at the
 byte cap may now pass. Shorten or split a row the rung rejects.
+
+On a Windows checkout, a required state section that holds only blank lines now fails as empty,
+as it already did on an LF one: give it back its content.
 
 Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
 **Session discipline** 5 and the sentences on a non-fork finding in item 7 from

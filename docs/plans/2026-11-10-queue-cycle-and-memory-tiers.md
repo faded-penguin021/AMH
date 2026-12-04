@@ -8,7 +8,8 @@
 > the list of checks that can end without a verdict, which appended M6a, M6b and M6c (DD-148),
 > M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
 > appended M6d (DD-150), M6c, the two repo-local guards (DD-151), M6d, the CRLF count,
-> which appended M6e (DD-152), and M8a, P3's rule on false enforcement claims (DD-153).**
+> which appended M6e (DD-152), M6e, the CRLF readings M6d left (DD-154), and M8a, P3's rule on
+> false enforcement claims (DD-153).**
 > Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -864,7 +865,7 @@ ordinary vocabulary there).
   every finding applied but a failed `tr` in `protected_room` dropping the suffix, as a failed
   listing already did, and the corrected diff not reviewed again.
 
-### M6e — the CRLF readings M6d left
+### M6e — the CRLF readings M6d left: done 2026-12-04
 
 - **Why:** found by M6d's review (**DD-152**). Four more readings charge a CRLF file
   differently from its LF twin. `section_has_body` in the ladder reads a line holding only a
@@ -885,6 +886,21 @@ ordinary vocabulary there).
 - **Acceptance:** a fixture for each reading, in the shipped suite for the shipped scripts and
   in `scripts/tests/local-guards.sh` for the guard, seen failing without the change; the full
   ladder green.
+- **What ran (2026-12-04, DD-154):** `section_has_body` drops blanks and carriage returns from a
+  copy of the line before it calls it body; `session-start.sh` and the rollover rung count bytes
+  through `tr -d '\r'`; the guard counts a new row's bytes the same way and trims a trailing
+  line of carriage returns alone, as `extract_ledger_rows` does. Beyond **Do**, from the review: a
+  failed read now speaks in both shipped sizes, the banner saying the state file was not
+  measured and the rollover rung failing, each with a mode-000 fixture skipped where root reads
+  it. Shipped-suite cases for a CRLF section of blank lines, a CRLF state file at the trigger
+  with a control a byte over it, a CRLF volume's size and the two unreadable files, and a
+  `scripts/tests/local-guards.sh` case for a CRLF row at the byte cap, fail against the scripts
+  at `0d9e097`; each of the guard's two arms fails its case alone. No existing fixture changed.
+  The shipped half rides the drafted 18.0.0 with a changelog bullet and an Upgrading paragraph,
+  and the 18.0.0 note that no bootstrap changed now says how it did; suite and manifests copied
+  down. Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`: revise, every
+  finding applied but a numeric check on a count `wc` printed in the guard, a pre-existing path,
+  and the corrected diff not reviewed again.
 
 ### M7 — P2 says what the analogy holds and where it does not
 

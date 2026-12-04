@@ -14,6 +14,9 @@
 # implementation deliberately counts bytes under LC_ALL=C: that is locale-stable across
 # POSIX shells and matches the harness's existing byte-oriented size checks. ASCII text therefore counts as one byte per
 # character; non-ASCII UTF-8 counts by encoded bytes, not Unicode scalar values. See DB-012.
+# A new row's carriage returns are not counted and its trailing line of them alone is trimmed as
+# blank, as the ladder's row rung does, so a new CRLF row is charged the bytes its LF twin is
+# (DD-154). That is the byte cap only: a committed row is still compared byte for byte.
 
 set -uo pipefail
 
@@ -150,7 +153,9 @@ extract_rows() { # extract_rows <tree-dir> <rows-dir>
 			function flush(    file, n) {
 				if (id == "") return
 				n = count
-				while (n > 1 && lines[n] == "") n--
+				# A line of carriage returns alone is blank too, as the ladder trims it, or a
+				# CRLF row kept its trailing blank line and was charged bytes its LF twin is not.
+				while (n > 1 && lines[n] ~ /^\r*$/) n--
 				file = out "/" id
 				for (i = 1; i <= n; i++) print lines[i] >file
 				close(file)
@@ -182,8 +187,10 @@ validate_row_cap() { # validate_row_cap <row-file> <id>
 	[ "${LEDGER_ROW_CHAR_CAP:-0}" -gt 0 ] || return 0
 	# Locale-stable character policy: count bytes with LC_ALL=C. For this Markdown ledger's
 	# normal ASCII prose that is one byte per character; UTF-8 non-ASCII text is charged by
-	# encoded bytes so the same row has the same verdict on every host locale.
-	count=$(LC_ALL=C wc -c <"$row") || exit 1
+	# encoded bytes so the same row has the same verdict on every host locale. Carriage
+	# returns are not counted, as the ladder's row rung does not count them, so a CRLF row is
+	# charged what its LF twin is (DD-154).
+	count=$(LC_ALL=C tr -d '\r' <"$row" | LC_ALL=C wc -c) || exit 1
 	count=${count//[[:space:]]/}
 	if [ "$count" -gt "$LEDGER_ROW_CHAR_CAP" ]; then
 		fail "ledger append-only: $id is a new ledger row with $count byte-counted character(s), crossing rejection boundary LEDGER_ROW_CHAR_CAP=$LEDGER_ROW_CHAR_CAP — approaching this rejection boundary means the material probably contains narrative or multiple lessons; split it, keep only the durable conclusion, or route it to docs/history/ with a concise pointer; historical committed rows and sanctioned metadata-only additions are exempt"
