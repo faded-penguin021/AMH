@@ -88,9 +88,13 @@ first — the cardinal sin is letting RAM accrete what belongs on disk. **(c)** 
 **addressed, not scanned**: a citation is a seek to one row, and a session that reads a whole
 ledger volume has loaded the disk into the context window — the very move the tiering exists to
 prevent. Working memory is capped so it can be read whole every session; permanent memory is
-capped so no single volume grows past what a *search* over it stays cheap on. That is why the
-ledger's cap counts lines while the rung beside it reports the live volume's size: the cap is a
-proxy, and a proxy that drifts from the cost it stands for should at least show you the drift.
+never read whole, so what keeps it cheap is that addressing, not a size. A search walks the
+whole volume chain and costs what its matching rows cost, wherever the volume boundaries fall.
+The ledger's line cap bounds how large one file grows, not what a search over the chain loads.
+The rung beside it reports the live volume's bytes because lines and bytes drift apart as rows
+change shape: volumes of wrapped rows rolled at under 100 bytes a line, and a volume of
+one-line rows holds about ten times that. A proxy that drifts from what it stands for should at
+least show you the drift.
 
 **Working memory is TREE-RELATIVE, and that is the second bound on it — the cap says how much
 may be there, this says what may be there at all.** The state file records what stays true of

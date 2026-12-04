@@ -77,6 +77,10 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   It is never a WARN of its own. **Working-memory compression** now lets a pass compress an
   open item's prose while its decision, date, `Check:` and pointer survive, and says to stop
   and ask the owner when folding cannot land. P9 states the same.
+- **P2 no longer says the ledger's line cap keeps a search cheap.** A search walks the whole
+  volume chain, so where the volumes split does not change what it loads. The cap bounds how
+  large one file grows, and the rung keeps reporting the live volume's bytes beside its lines.
+  `LEDGER_LINE_CAP`, its default and the rung are unchanged.
 - No rail or bootstrap changed.
 
 ### Upgrading

@@ -3,8 +3,8 @@
 > **Status: rev 4, 2026-12-03: M1 done and folded; every unit M1 advises is approved (§2, item
 > 2; DD-130), and M8b, M8d and M9 are dropped on its advice (§9; DD-138). M2, the measurement,
 > is done (DD-139), M3, the finding triage (DD-140, DD-141), M3b, the retirement trigger
-> (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), and M5a, the
-> headline-first ledger search (DD-145).** Rev 1 was committed
+> (DD-142), M4, the queue-item bound (DD-143), M4b, the queue's triage (DD-144), M5a, the
+> headline-first ledger search (DD-145), and M5b, the rollover boundary (DD-146, DD-147).** Rev 1 was committed
 > on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -649,7 +649,7 @@ ordinary vocabulary there).
   taken: volume suffixes past one letter, blank lines inside a row, the query passed through the
   environment, an unclosed headline, CRLF.
 
-### M5b — decide whether the rollover boundary still means anything (measurement, then a choice)
+### M5b — decide whether the rollover boundary still means anything (measurement, then a choice): done 2026-12-04
 
 - **Why:** **DA-022**(d) kept the line boundary as a proxy and had the rung report bytes
   beside it. Its figures, 826 lines and 74 KB at rollover, describe wrapped rows.
@@ -660,6 +660,22 @@ ordinary vocabulary there).
   decide a change owes that change's pass, no change included (**Session discipline** 10).
 - **Acceptance:** the figures are replayable; the choice is recorded as a ledger row; a
   changed boundary ships with a fixture that fails without it; `scripts/ladder.sh` green.
+- **What ran (2026-12-04, DD-146, DD-147):** re-taken at `f66b6e0` by
+  `2026-11-10-queue-cycle-m5b-replay.sh`, its output beside it as `.out`: the closed volumes
+  rolled at 727 to 832 lines, 63,440 to 74,276 B, 26 to 44 rows and 84 to 89 B a line; volume D
+  holds 200,497 B in 214 lines and 145 rows, 132 of them one line, at 936 B a line. Estimated,
+  D passes line 800 near row 612 (its lifetime lines per row) to 699 (the last 30 days'), at
+  819 to 935 KiB, 155 to 299 days out. The runbook's search walks the chain, and only the rollover
+  rung reads the live volume alone. Gemini 4 Carbon chose no change to the boundary over a row
+  boundary or a lower cap, and chose to correct P2 (c)'s claim that the cap keeps a search
+  cheap in this unit rather than hand it to M7, whose scope **DD-130** settled; the bundle and
+  the 18.0.0 notes follow, the seed untouched. It sent the constitutions' "tens of kilobytes"
+  in §7. No boundary changed, so no fixture is owed. Pass: rule review at the strongest tier
+  on the P2 edit and the no-change conclusion, Gemini 4 Neon at `-e high`: the conclusion and
+  P2's unchanged force held; taken, a false "nearly all from D" in **DD-146**, the §7 entry's
+  missing no-fork sentence, a 30-day rate read from a squash merge's parent, mixed KB units and
+  a narrow Part 5. Left: `guard_ledger_rollover`'s comment still calls the cap a stand-in for
+  read cost, a shipped-script churn for a comment.
 
 ### M6 — list the checks that can end without a verdict (measurement)
 
@@ -777,6 +793,11 @@ Recommendations only. Each belongs to the plan or queue item named, and none is 
   the command guard meets a proposal the incident bar cannot decide; M8d if two copies of the
   threshold sentence are found saying different things; M9 if a session is recorded misreading
   P13 for its length.
+- **The constitutions' "tens of kilobytes" for a ledger volume at its cap,** in `AGENTS.md`
+  and the seed's, which volume D outgrew at 214 of its 800 lines (M5b, **DD-147**). Reopens
+  when a unit next edits either constitution's ledger-retrieval sentence, or an adopter reports
+  reading a volume whole on the strength of that figure. No fork: it asks the owner for nothing
+  and blocks no unit, since the rule the figure gives a reason for stands.
 
 ## 8. Not verified
 
