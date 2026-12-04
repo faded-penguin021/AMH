@@ -184,12 +184,12 @@ follows its own tier's lifecycle. Add a `Corrected by` pointer when the row's ME
 never merely because a path stopped resolving. A path guard that implements this must tell three
 states apart — a new citation, which must resolve; an established one whose target later moved,
 which does not fail; and one it cannot classify because the history or baseline it would need is
-absent, which is reported as unknown rather than as proof in either direction. Ordinary editable
-documentation is exempt from none of this: it follows a target when the target moves, and so does
-a ledger volume's preamble, which is editable legislation rather than an immutable row. The
-archive is the one place that is neither: it is frozen, so a path guard must not scan it at all —
-demanding that an archived document's paths keep resolving rebuilds this same trap one tier down,
-where the only repair is an edit the archive tier forbids.
+absent, which is reported as unknown rather than as proof in either direction (P3's three
+answers). Ordinary editable documentation is exempt from none of this: it follows a target when
+the target moves, and so does a ledger volume's preamble, which is editable legislation rather
+than an immutable row. The archive is the one place that is neither: it is frozen, so a path
+guard must not scan it at all — demanding that an archived document's paths keep resolving
+rebuilds this same trap one tier down, where the only repair is an edit the archive tier forbids.
 
 **And never another tier's live file.** Retiring the working-memory file into the archive and
 starting a fresh one satisfies every word above while defeating the point: it is the same
@@ -247,6 +247,23 @@ what it is configured to refuse, and no more, so a sentence that credits either 
 false enforcement claim, and that is worse than claiming nothing: a reader who believes something
 holds the rule stops checking it by hand, and the gap is left where nobody looks. This rule is
 itself prose-only: no guard can tell what a sentence implies, so a reviewer reads for it.
+
+**A check has three answers — clean, dirty, and did-not-look — and the third never prints as
+the first.** A check that could not read what it judges — a listing that failed, or came back
+empty where something had to be there, a file it could not open, a remote it could not reach, a
+tool or a scratch path it did not have — has found nothing, and that is not finding nothing
+wrong. Printed as clean it manufactures a fact no reader can tell from the real one, because the
+line is the same; and a check whose reads all fail at once lands on its clean branch, since its
+loop never runs. So "not judged" never takes the branch, or prints the line, that "nothing to
+object to" does. Which of fail, warn or skip the third answer takes is the check's own design,
+set by what it guards — the session banner's release line reports *could-not-ask* beside
+*present* and *absent* (P9), and a ladder rung that could not look says it checked nothing — but
+whichever it takes, it says in its own words that it did not look, and a reader takes it as no
+evidence either way. A permission rail prints no clean verdict, only an allow, and its direction
+is P13's: open on input it does not understand, never on its own failure to parse it. This rule
+is prose-only: no guard can tell an empty read from a clean one in a check it did not write, so
+a reviewer reads for it, and where a check's empty read is reachable, a fixture that plants it
+beside a control that is caught keeps it from coming back.
 
 **P4. One verification entrypoint, shared by CI and local *by construction*.** A single
 `scripts/ladder.sh` — guards, then the full test/build/lint set — that CI invokes directly. No
@@ -358,10 +375,10 @@ or state the underlying fact where the session cannot miss it.
 The harness ships one instance of that second form, and its bounds are the point. The
 session-start banner's release line looks for the tag the version file implies — in the clone
 first, then on the remote — and reports **present, absent, or could-not-ask** as three distinct
-outcomes. The third is not a nicety: a check that renders "I could not reach the remote" as "the
-tag is not there" manufactures a fact, and one that reports a clone's unfetched tags as an
-unreleased version alarms every session until nobody reads the line at all. Neither failure is
-visible from the line itself, which is why both are fixtures.
+outcomes, P3's three answers. The third is not a nicety: a check that renders "I could not reach
+the remote" as "the tag is not there" manufactures a fact, and one that reports a clone's
+unfetched tags as an unreleased version alarms every session until nobody reads the line at all.
+Neither failure is visible from the line itself, which is why both are fixtures.
 
 **P10. Keep negative memory: "Decided non-items."** A standing list of things considered and
 rejected, with dates and reasons ("don't re-litigate without new evidence"). Agents — and

@@ -32,8 +32,8 @@ that unit, given for it or in advance when the plan was adopted:
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
-- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, adopted, 4 findings listed, all parked (its §7): M1,
-  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, M4, the queue-item bound, M4b, the queue's triage, M5a, the headline-first ledger search, M5b, the rollover boundary, M6, the silent-check list, M6a, the new-row rung's verdicts, M6b, the ladder's other silent ends, M6c, the two repo-local guards, M6d, the CRLF count, M6e, the CRLF readings it left, M8a, P3's enforcement-claim rule, and M7, P2's context window, are done, M6 appending M6a to M6c, M6b appending M6d and M6d appending M6e, and every unit runs but M8b, M8d and M9, which it advised against (**DD-138**). The plan runner runs
+- `2026-11-10-queue-cycle-and-memory-tiers.md`, rev 4, **finished**: the next session that commits on this branch archives it with its replay files and drops this line first (**DD-142**). 3 findings listed, all parked (its §7; **DD-147**, **DD-160**): M1,
+  its review, M2, its measurement, M3, the finding triage, M3b, the retirement trigger, M4, the queue-item bound, M4b, the queue's triage, M5a, the headline-first ledger search, M5b, the rollover boundary, M6, the silent-check list, M6a, the new-row rung's verdicts, M6b, the ladder's other silent ends, M6c, the two repo-local guards, M6d, the CRLF count, M6e, the CRLF readings it left, M8a, P3's enforcement-claim rule, M7, P2's context window, and M8c, P3's three answers, are done, M6 appending M6a to M6c, M6b appending M6d and M6d appending M6e, and M8b, M8d and M9 are parked on M1's advice (**DD-138**; **DD-157** to **DD-159**). The plan runner ran
   it on this branch, with Gemini 4 Carbon deciding its forks and no unit adding to the Owner
   queue (**DD-137**).
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -89,6 +89,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-04 — **Queue-cycle plan M8c: P3 says a check has three answers, clean, dirty and
+  did-not-look, and the third never prints as the first, riding 18.0.0; the plan is finished and
+  its parked units and findings left as ledger rows** (**DD-156** to **DD-160**).
 - 2026-12-04 — **Queue-cycle plan M7: P2 names the store its table leaves out, the session's
   context window, the analogy and its corollaries unchanged, riding 18.0.0** (**DD-155**).
 - 2026-12-04 — **Queue-cycle plan M6e: the required-section body test, the session bootstrap's

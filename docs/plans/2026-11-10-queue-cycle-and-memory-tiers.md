@@ -9,7 +9,9 @@
 > M6a, the new-row rung's verdicts (DD-149), M6b, the ladder's other silent ends, which
 > appended M6d (DD-150), M6c, the two repo-local guards (DD-151), M6d, the CRLF count,
 > which appended M6e (DD-152), M6e, the CRLF readings M6d left (DD-154), M8a, P3's rule on
-> false enforcement claims (DD-153), and M7, P2's context window (DD-155).**
+> false enforcement claims (DD-153), M7, P2's context window (DD-155), and M8c, P3's three
+> answers (DD-156). Every unit is done or dropped, so the plan is finished: the closing triage
+> left its dropped units and §7's findings as ledger rows (DD-147, DD-157 to DD-160).**
 > Rev 1 was committed on 2026-11-10 (M0). Rev 2 added the owner's points of 2026-11-26 (§1, items 5 to 8), §3.2, M3b
 > and M4b. Rev 3 recorded the owner's answers in §2. Rev 4 folds M1's review: §3.3 re-takes the
 > figures, §4.1 tests §4 against the queue's history, and §9 has a row per finding.
@@ -937,7 +939,7 @@ ordinary vocabulary there).
 
 ### M8 — state once what is now said in several places
 
-Two units remain, M8a and M8c; each is the playbook above, rule review at the strongest tier,
+Two units ran, M8a and M8c, both done 2026-12-04; each is the playbook above, rule review at the strongest tier,
 and the full ladder, dist-drift included. M8b and M8d are dropped on M1's advice (§9, F16).
 
 - **M8a — the reference with no target.** State the rule that "P20's companion" points at:
@@ -955,6 +957,16 @@ and the full ladder, dist-drift included. M8b and M8d are dropped on M1's advice
   prints as the first. It is in P9's release line, **DC-002**, `scripts/guards/path-refs.sh`,
   the session banner and **DD-072**, and is stated as a principle nowhere. Acceptance adds:
   the places it is now said point at the new statement, and no rule's force changes.
+  **Done 2026-12-04 (DD-156):** P3 ends with the rule, prose-only, saying which of fail, warn or
+  skip the third answer takes stays each check's own design, and that a permission rail's
+  direction stays P13's. P9's release line, P2's path-guard sentence, the scaffolds' banner and
+  rail sections, two comments in `session-start.sh`, `path-refs.sh`'s verdict 3 and
+  `docs/PROTOCOLS.md`'s fail-closed class point at P3; **DC-002** and **DD-072** are committed
+  rows, so **DD-156** links them instead. The bundle, manifests and an 18.0.0 bullet follow.
+  As the last unit, its commit made the closing triage: **DD-157** to **DD-159** record M8b, M8d
+  and M9 with §7's reopening conditions, **DD-160** two of §7's findings, and **DD-147** already
+  carried the third. Pass: rule review at the strongest tier, Gemini 4 Neon at `-e high`:
+  revise, every finding applied, the corrected diff not reviewed again.
 - **M8d — what a threshold is for: dropped by M1.** One principle in place of the sentence §3
   found in 11 files. The five ledger preambles are editable; the rows are not, and none need
   change. Dropped because each copy sits where its threshold is read: a principle in their

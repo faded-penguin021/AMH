@@ -328,8 +328,8 @@ no commits of its own is an ancestor of every branch cut since, and a sibling un
 state file exactly as a continuation does; which one carries a train is the owner's to say, so
 there the banner judges the default branch alone and says the rest was not judged. It reads refs
 as last fetched without fetching anything, hedges a shallow clone's empty answer, and reports
-"could not look" as its own outcome rather than as "nothing". It misses a continuation that was
-rebased, or cut from a newer commit than HEAD.
+"could not look" as its own outcome rather than as "nothing" (P3's three answers). It misses a
+continuation that was rebased, or cut from a newer commit than HEAD.
 
 ### 3.8 Permission rails — the adapter layer
 
@@ -363,8 +363,8 @@ rebased, or cut from a newer commit than HEAD.
   makes rails *self-correcting*; the static deny list stays beneath it as the second net. Follow the P13 pattern rules: leading-command
   matching, mistake-not-evasion threat model, fail open on malformed input — but never on the
   guard's own failure to parse, which is not an odd command and must not be reported as a clean
-  one — and a self-test run by the ladder. Wire it so the guard's OWN failure cannot pass
-  silently either: anchor every hook path at the project root and run the script through its
+  one (P3's three answers) — and a self-test run by the ladder. Wire it so the guard's OWN
+  failure cannot pass silently either: anchor every hook path at the project root and run the script through its
   interpreter rather than by path, because an agent may run hooks
   in the session's current directory and a relative path then goes missing after the first
   `cd`, and where the agent can refuse the call when a hook fails, declare it (Claude Code:

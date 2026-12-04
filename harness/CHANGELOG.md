@@ -134,7 +134,16 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   session knows only there is kept once it is written into the repository and checkpointed
   under P5. The analogy, its table and its corollaries are unchanged, and no rule's force
   changed.
-- No rail changed; the session bootstrap changed only in how it sizes the state file.
+- **P3 says a check has three answers: clean, dirty and did-not-look, and the third never
+  prints as the first.** A check that could not read what it judges has found nothing, which is
+  not finding nothing wrong, so "not judged" never takes the branch, or prints the line, that
+  "nothing to object to" does. Whether the third answer fails, warns or skips stays each check's
+  own design, and a permission rail's direction stays P13's. The rule, prose-only, was held
+  check by check and stated as a principle nowhere; P2's path-guard sentence, P9's release
+  line, the scaffolds' banner and rail sections and two of the session bootstrap's comments now
+  point at it. No rule's force changed.
+- No rail changed; the session bootstrap changed only in how it sizes the state file, and in
+  two comments that now cite P3.
 
 ### Upgrading
 
