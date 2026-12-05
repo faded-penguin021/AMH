@@ -22,7 +22,7 @@ selects which seed prose lands in the target tree, and nothing else:
 
 | Profile | Seeds it installs | When it is right |
 |---|---|---|
-| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh` | a new adoption, and most repos indefinitely |
+| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh`, `.gitattributes` | a new adoption, and most repos indefinitely |
 | `full` | + the archive tier (`docs/history/`) | something has been retired whole and needs a home |
 
 The layers are deliberately unlike each other. The **shipped scripts are parametric** —

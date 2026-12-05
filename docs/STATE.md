@@ -85,6 +85,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-05 — **Descriptive prose brought up to 18.0.0: the README's size claim and its
+  `light`-era "Start smaller" section, its repo map and CI line, the bundle's reach, the
+  placeholder kinds, the shipped-script count and the CONTRIBUTING legislation list** (no ledger
+  row: prose repair, no rule changed).
 - 2026-12-04 — **CI's Linux job lints with shellcheck's `stable` release, as the session
   bootstrap does, and asserts it is the one on PATH; DD-162 closed** (**DD-164**).
 - 2026-12-04 — **The shipped scripts lint clean under shellcheck 0.12.0: the 18 SC2337 sites read

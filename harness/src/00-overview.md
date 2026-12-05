@@ -7,7 +7,8 @@ diagnosable as the harness evolves.
 This is an operating harness for **any** repository maintained by agentic AI sessions — any
 agent, any model vendor — with a human in the loop. It is deliberately agent-agnostic: the
 behaviour lives in a constitution file, a protocols file, a state file, a runbook, an
-append-only ledger and a handful of shell scripts, and each agent gets a thin adapter that wires them up.
+append-only ledger and a set of shipped shell scripts that verify the work and guard the session,
+and each agent gets a thin adapter that wires them up.
 
 It has three parts:
 
@@ -24,6 +25,7 @@ that genuinely does not apply — but read Part 1 first: most pieces earn their 
 combination.
 
 **Source of truth.** The canonical home of this harness is a repository that both distributes
-it and is maintained under it. This file is generated there from the same template files an
-adopting repo copies, so the document and the artifacts cannot disagree. If you have the
+it and is maintained under it. This file is generated there, and the scaffolds it reproduces are
+included from the same template files an adopting repo copies, so those cannot disagree with it;
+the shipped scripts are described here, not reproduced. If you have the
 repository, prefer `scripts/amh-init.sh` over copying out of this document by hand.

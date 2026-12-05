@@ -60,7 +60,7 @@ so never edit the bundle by hand. Run `build-dist.sh` and let the drift guard co
 
 ## Every legislation diff gets a fresh-context review
 
-Changing `AGENTS.md`, this file, the runbook's protocols **and its rule sections**, guard
+Changing `AGENTS.md`, this file, `docs/PROTOCOLS.md`, the runbook's rule sections, guard
 semantics *or their fixtures*,
 the rail scripts, the session bootstrap, ledger preambles, permission rails, or anything under
 `harness/src/` or `templates/` requires the rule-review protocol in `docs/PROTOCOLS.md`: one fresh-context reviewer, at
@@ -160,7 +160,7 @@ the address behind it. Choosing the right identity is still yours — see the id
 Playbook 5 in `RUNBOOK.md` is the procedure and is the authority. In outline: bump `VERSION`,
 add the changelog entry *including its Upgrading section*, update the four other
 hand-maintained copies of the version — `AGENTS.md`, `STATE.md`, `amh.conf` and the release tag
-in the `README.md` Quick Start — rebuild the bundle, queue the tag for the owner in
+in the `README.md` Quick Start — rebuild the bundle and the integrity manifest, queue the tag for the owner in
 `docs/STATE.md`, then run the ladder on that final tree. Those four plus the changelog's top
 entry are the five copies the lockstep guard binds;
 `VERSION` itself is the source they are checked against.
@@ -171,8 +171,10 @@ empty, say so explicitly; an absent section reads as an oversight.
 
 ## Acceptance
 
-`ladder.sh` is the single entrypoint, and CI runs the same command, so "green locally, red in
-CI" can only mean the environment differs. Green is the bar for every change. `--guards-only`
+`ladder.sh` is the single entrypoint, and CI runs the same command, so a ladder rung that is
+"green locally, red in CI" can only mean the environment differs. CI also runs checks of its own
+around the ladder, portability across hosts above all, and those can be red where no local run
+looks. Green is the bar for every change. `--guards-only`
 is the seconds-long subset for docs-only work.
 
 Two things the ladder cannot tell you, so they are on you:

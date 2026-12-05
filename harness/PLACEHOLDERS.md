@@ -6,11 +6,12 @@ narrow: an undocumented placeholder is one an adopter ships to production unfill
 
 Two kinds:
 
-- **Substituted at init** — the harness init script fills these in automatically from the
-  answers it collects. They appear in `configs/` and `amh.conf.example`, which are JSON,
-  YAML and shell-config files that cannot read `amh.conf` at runtime.
-- **Filled in by you** — everything in `seed/`. These are prose scaffolds; no tool can guess
-  what your repo's invariants are. Search for `{{` after instantiating.
+- **Substituted at init** — the harness init script fills these in automatically, from its
+  options or the defaults it documents, in every file it installs. Most appear in `configs/`
+  and `amh.conf.example`, which are JSON, YAML and shell-config files that cannot read
+  `amh.conf` at runtime; a few appear in the seed constitution and the adoption brief too.
+- **Filled in by you** — every other slot in `seed/`. These are prose scaffolds; no tool can
+  guess what your repo's invariants are. Search for `{{` after instantiating.
 
 | Placeholder | Kind | What it is |
 |---|---|---|
