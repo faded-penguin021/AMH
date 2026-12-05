@@ -47,16 +47,8 @@ probe, in the Owner queue, or scoped as a dated observation — not here as fact
 > ladder guard warns if the header vanishes). Items leave only when done, answered or triaged
 > — then delete the item and record the outcome as a Changelog line or a ledger row.
 >
-> How to test an item before restating it, and why every session's final chat message must:
-> `docs/PROTOCOLS.md` → **Session discipline** 7.
->
-> The form, with the resolution spelled out so the next session is not guessing at it:
->
-> ```
-> 1. Publish the 1.4.0 release once the changelog PR is merged.
->    Check: `git ls-remote --tags origin 'refs/tags/v1.4.0'` — a line back means it is cut; done.
-> 2. Rotate the staging API key (owner-only; no session can see the secret store).
-> ```
+> An item's form, how to test it before restating it, and why every session's final chat
+> message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
 **Pending owner actions:** (none)
 

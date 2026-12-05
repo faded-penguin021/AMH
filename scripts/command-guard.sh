@@ -10338,7 +10338,7 @@ git push --force origin main
 		printf 'SELF-TEST FAIL: machine mode wrote advisory state: %s\n' "${mm_f##*/}" >&2
 		ST_FAILS=$((ST_FAILS + 1))
 	done
-	rm -f -- "$mm_dir"/*
+	rm -f -- "${mm_dir:?}"/*
 	rmdir -- "$mm_dir" 2>/dev/null || :
 	if [ -n "$mm_old_dotenv_set" ]; then DOTENV_ADVISORY_STATE=$mm_old_dotenv; else unset DOTENV_ADVISORY_STATE; fi
 	if [ -n "$mm_old_keymaterial_set" ]; then KEYMATERIAL_ADVISORY_STATE=$mm_old_keymaterial; else unset KEYMATERIAL_ADVISORY_STATE; fi

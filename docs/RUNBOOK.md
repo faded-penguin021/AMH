@@ -63,6 +63,35 @@ awk '/^## Rule-review protocol/{p=1} p && /^## / && !/^## Rule-review protocol/{
 grep -nF 'DA-016:' docs/LEDGER_A.md
 ```
 
+A topical ledger search prints headlines first. A plain `grep` returns whole rows, and a row in
+the live volume is one long line, so a common word such as `Windows` returns tens of kilobytes
+from `docs/LEDGER_D.md` alone. Search every volume for a fixed string, ignoring case, and print
+one line per matching row: its volume, its identifier and its bold headline. The string reaches
+awk through the environment, so a backslash in it is matched as written. Each row is read from
+its own `- D…-NNN` line to the next row's, blank lines inside it skipped, so a wrapped row in an
+older volume counts once, a match split across its lines is still found, and so is a headline
+that runs past its first line. A row with no headline prints its first 120 characters instead.
+Then read only the rows you chose, whole:
+
+```bash
+q='command guard' awk '
+  function hit() {
+    if (row != "" && index(tolower(row), tolower(ENVIRON["q"]))) {
+      match(row, /D[A-Z]*-[0-9]+/); id = substr(row, RSTART, RLENGTH)
+      h = substr(row, index(row, ": ") + 2); j = index(substr(h, 3), "**")
+      print f ": " id ": " (substr(h, 1, 2) == "**" && j ? substr(h, 3, j - 1) : substr(h, 1, 120))
+    }
+    row = ""
+  }
+  { sub(/\r$/, "") }
+  /^- D[A-Z]*-[0-9]+/ { hit(); row = $0; f = FILENAME; next }
+  FNR == 1 { hit() }
+  row != "" && NF { sub(/^[ \t]+/, ""); row = row " " $0 }
+  END { hit() }
+' docs/LEDGER*.md
+awk '/^- DB-022[ :]/{p=1; print; next} p && /^- D[A-Z]*-[0-9]+/{exit} p' docs/LEDGER_B.md
+```
+
 The documentation-navigation guard checks that every runbook or protocols section named by the
 entry constitution exists exactly once, in the file its pointer names and not in the other. It cannot prove what an agent read, and no attestation or
 shell history may be used as evidence that this procedure was followed (DA-017).
@@ -475,7 +504,13 @@ mismatch (fix the workflow, in the same change), or a flake (re-run once; never 
 a flake). (3) Never weaken a gate to get green. (4) Real but out of scope: say so, with the log
 excerpt. A common environment difference here is `shellcheck`, which CI installs and a local
 container may not have — `verify.sh` deliberately FAILS rather than skips when it is missing
-under `CI`.
+under `CI`. CI's Linux job and the remote-session bootstrap both install shellcheck's `stable`
+release, so a new release can turn CI red with no code change: that is a real failure, fixed by
+fixing the findings on the branch. A scoped directive that names its reason is a fix like any
+other; disabling a code for the whole repository (`.shellcheckrc`, `--exclude`,
+`SHELLCHECK_OPTS`) or pinning a version is not (**DD-164**).
+The bootstrap installs only where no shellcheck runs, so a host that already has an older one
+lints with it; `shellcheck --version` beside CI's printed version tells the two apart.
 
 ## Self-adaptation — keep this runbook useful
 

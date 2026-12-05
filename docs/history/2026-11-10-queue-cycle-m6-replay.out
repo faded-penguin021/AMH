@@ -1,0 +1,114 @@
+== base: 8b6fd2e
+
+== 1. control: a long row, uncommitted (scripts/ladder.sh guard_new_ledger_row_lengths)
+▸ Permanent memory: ledger file cap
+   FAIL  DD-900: new ledger row runs to 13 sentences, crossing rejection boundary LEDGER_ROW_SENTENCE_CAP=6; historical committed rows and sanctioned metadata-only additions are exempt
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 1)
+
+== 2. the same row, committed (line 748: no uncommitted ledger change, so return)
+▸ Permanent memory: ledger file cap
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 0)
+
+== 3. the same row, no commit yet in the repository (line 736)
+▸ Permanent memory: ledger file cap
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 1)
+
+== 4. the same row, uncommitted, both row caps 0 in amh.conf (line 735)
+▸ Permanent memory: ledger file cap
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 0)
+
+== 5. the ledger changed, no new row: a blank line appended (line 806)
+▸ Permanent memory: ledger file cap
+   ok    docs/LEDGER_D.md: 217 lines, 197.9 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 0)
+
+== 6. the long row, uncommitted, an earlier volume unreadable (line 766)
+▸ Permanent memory: ledger file cap
+cp: cannot open 'docs/LEDGER_C.md' for reading: Permission denied
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 1)
+   other FAIL lines in that run:
+      FAIL  cited from configured implementation paths but no such ledger row: DC-002 DC-003 DC-011 DC-020 DC-023 DC-030 DC
+      FAIL  cited from configured implementation paths but not marked [cited] in the ledger: DC-002 DC-003 DC-011 DC-020 DC
+      FAIL  ledger-append-only.sh:
+      FAIL  path-refs.sh:
+
+== 7. a compression that crossed below the trigger and did not land (guard_state_size)
+   state at HEAD: 14912 bytes
+   state after the shrink: 11001 bytes
+   7a. control, run on the commit that shrank it:
+▸ Working memory: docs/STATE.md size band (hysteresis)
+   ok    10 KB, within the band
+   FAIL  compression result is 11001 bytes and 19 sentences — post-action ceilings require ≤ 9216 bytes (9 KB) AND ≤ 50 sentences; the protected section(s) (## Owner queue) hold 584 bytes and 5 sentences of it, leaving 8632 bytes and 45 sentences of the post-action ceilings for the rest of the file
+
+   (ladder exit 1)
+   7b. one more commit, touching another file (line 313):
+▸ Working memory: docs/STATE.md size band (hysteresis)
+   ok    10 KB, within the band
+
+   (ladder exit 0)
+   7c. the same two commits on a CRLF checkout (core.autocrlf=true), run on the shrinking commit (line 308):
+   git status lines for the state file: 1
+▸ Working memory: docs/STATE.md size band (hysteresis)
+   ok    10 KB, within the band
+
+   (ladder exit 0)
+
+== 8. local advisories after another rung warned (line 1919): no origin/main
+▸ Local advisories (not run in CI)
+
+✓ guards clean (2 warning(s)), verification set NOT executed (guards-only run) — HEAD 8b6fd2e, worktree clean
+   (ladder exit 0)
+   WARN lines in that run: 2
+
+== 9. an unfilled placeholder in a live file (scripts/guards/placeholder-integrity.sh line 66)
+   9a. control, in a git checkout:
+   unfilled placeholder(s) in live files: README.md
+      (exit 1)
+   9b. the same file in an export with no .git:
+   fatal: not a git repository (or any of the parent directories): .git
+   34 placeholder(s) documented, none left unfilled
+      (exit 0)
+
+== 10. a new row that names a plan file (scripts/guards/ledger-append-only.sh lines 347-354)
+   10a. control, the row appended to the live volume:
+   ledger append-only: new row DD-900 names the plan file 'docs/plans/2026-11-10-queue-cycle-and-memory-tiers.md'. A commit
+   
+      (exit 1)
+   10b. the same row as the first of a new, untracked volume, as a rollover makes it:
+   no committed ledger rows changed against HEAD
+   
+      (exit 0)
+
+== 11. a credential-shaped string in a tracked file nobody can read (scripts/ladder.sh line 1099)
+   11a. control, the file readable:
+▸ Secret-shape scan (the redaction filter IS the scan)
+   FAIL  credential-shaped string in m6-replay.txt (char 25, line 1)
+
+   (ladder exit 1)
+   11b. the same file at mode 000:
+▸ Secret-shape scan (the redaction filter IS the scan)
+   ok    no credential-shaped strings in tracked or untracked text files
+
+   (ladder exit 0)
+
+== 12. the plan-citing row before any commit (scripts/guards/ledger-append-only.sh lines 342-345)
+   ledger append-only: no HEAD commit yet; nothing to compare
+      (exit 0)
+
+== 13. the long row, uncommitted, with a corrupt index (line 748; ledger-append-only.sh line 347)
+▸ Permanent memory: ledger file cap
+   ok    docs/LEDGER_D.md: 218 lines, 198.2 KB (grep it; a volume is retrieval storage, not a read)
+
+   (ladder exit 1)
+   ok    ledger-append-only.sh — fatal: .git/index: index file smaller than expected

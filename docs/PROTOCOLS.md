@@ -29,8 +29,8 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
 4. **You are the last reviewer.** The review protocols below are mandatory. There is no
    stronger pass behind you.
 5. **Multi-unit work** persists an owner-approved plan file plus a STATE checklist; segments
-   run sequentially and each ends shippable. At the end, move a completed plan worth retaining
-   whole to `docs/history/`; otherwise delete it. Its durable outcomes live in changelog lines
+   run sequentially and each ends shippable. When a plan retires (below), move it whole to
+   `docs/history/` if it is worth retaining; otherwise delete it. Its durable outcomes live in changelog lines
    and ledger rows either way. Code cites ledger rows, never plans: an archived plan is a
    historical record, not permanent memory. **And no ledger row may cite a plan's PATH** — not
    in backticks, not as a link, not as a bare filename. A plan is provisional context, not
@@ -44,6 +44,70 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
    path drift. On a checkout too shallow to show the commit that introduced the citing row, and
    with no default-branch baseline carrying it, that guard WARNs rather than guessing; a
    full-history checkout (CI uses `fetch-depth: 0`) answers it.
+
+   **A plan retires on its own trigger, never on the forge's.** It is finished once every unit
+   it holds is done, parked or declined. A unit on `main` or in a tag counts as done. Parked
+   means set aside with a condition a session could observe that reopens it, and a unit the owner
+   deferred on a stated condition counts; declined is the owner's. A unit stopped at a blocker or
+   a fork (items 6 and 7), or parked unreviewed under the **Rule-review protocol**, waits on the
+   owner and is not parked: it keeps the plan live, and so does a unit nobody has decided, an
+   open draft's above all. Only the owner moves an approved unit to parked or declined, so no
+   session retires a plan early. A finding's proposed unit the owner has not approved is a
+   finding, which the closing triage below parks. The commit that settles the last unit retires
+   the plan, after that triage: each parked unit becomes one ledger row naming its reopening
+   condition, a declined unit keeps the record of its decline — a ledger row and, where one is
+   due, a Decided non-items line, which owes its own pass — and the plan, with any file beside it
+   that serves only that plan, is archived or deleted and its line dropped from
+   `docs/STATE.md`. No merge, tag or release gates that, and the retirement travels in the train
+   like any other change. **Leftovers do not pin a plan:** a reopened unit starts a new plan.
+   **A plan a runner drives waits one commit,** where the runner reads each unit's done marker
+   in the file: the last unit's commit makes the triage and the rows above and marks the plan
+   finished on its `docs/STATE.md` line, and the next session that commits on a branch whose
+   state file carries that mark moves the file and drops the line first, as a checkpoint of its
+   own (item 3). A session the owner confined to other work leaves the mark for the next.
+   Prose-only: whether every unit is settled is a judgement no check makes (P3), and the
+   plan-orphan tripwire, which matches a plan's file name anywhere in `docs/STATE.md`, cannot see
+   a retirement that was missed.
+
+   **A plan keeps its own findings; the Owner queue does not.** What a plan's unit finds outside
+   its scope is triaged in this order, and the first test it meets decides it:
+   1. **What cannot wait, or only the owner can do, goes to the Owner queue at once:** a leaked
+      credential, a red default branch, a blocker that survives a second retry (item 6), a fork
+      that blocks the unit in flight, any of item 7's four fork kinds, and an external action
+      only the owner can take, such as a merge, a tag or a forge setting, with its `Check:`.
+   2. **A defect is fixed in the unit, unasked, only inside the plan's fix class.** The default
+      class, which the owner may narrow or widen when adopting the plan and no session may widen:
+      the script's own header or a ledger row states the behaviour, and that text predates the
+      finding — a row written to state it does not count; a fixture reproducing the defect is
+      seen failing first (item 13); nothing widens — a new list member, arm or judged surface
+      is a widening (P13), never a defect; and the change is PATCH. The fix lands before the
+      unit's pass runs, so that pass covers it, and a file the fix touches makes the unit owe
+      the pass that file owes. A fix no pass would cover is not made unasked: a finding made
+      after the unit's one pass has reported, which cannot be repeated (**Rule-review
+      protocol**), or in a unit that owes no pass and touches no file that owes one, goes to
+      step 3.
+   3. **Everything else goes to the plan's findings list**, each entry with its disposition and
+      a sentence saying why it is none of item 7's four fork kinds. The disposition is a proposed
+      unit, which runs only on the owner's approval of it like any other unit, unless the owner's
+      adoption of the plan approved such units in advance, and which owes the pass its change
+      earns (item 10); or parked, with a condition that reopens it which a session could observe.
+      A pass the unit owes that has not yet reported checks each sentence; the plan's closing
+      triage reads the rest. A finding is never an Owner-queue item by default, and the list
+      holds findings, not state.
+
+   The plan's line in `docs/STATE.md` states how many findings its list holds, proposed and
+   parked, as the plan file stands in the tree, and the unit that changes the list changes the
+   count; the final chat message repeats each live plan's count beside the Owner queue. The
+   count is a disclosure, never a target. **A measuring unit states beforehand the result that
+   triggers its fix**, and the owner approves the trigger with the plan, both or neither; a
+   trigger that does not fire still owes the planned fix's pass (item 10). The trigger rule
+   binds a plan when it is adopted and does not reopen units already approved. **A plan closes
+   by triage:** each finding on its list is fixed, declined into the ledger as a non-item, or
+   left parked in a ledger row that carries its reopening condition, since the plan itself is
+   archived or deleted; the closing chat message lists every finding not fixed. Declining is
+   the owner's; a session fixes inside the class or parks. None becomes an Owner-queue item by
+   default. Prose-only: no check can show that sessions follow this default, and nothing
+   compares a count with its list.
 6. **Recovery (bounded).** If the unit in flight has gone wrong: reset to the last green
    checkpoint, re-run the ladder to confirm green, re-attempt smaller — recording any durable
    lesson first. Recovery is not infinite: if the SAME blocker survives a second
@@ -60,7 +124,18 @@ The task-specific half — the module map, the playbooks, the host rails, CI tri
    options and your recommendation under STATE → Owner queue → Open questions, then move to
    independent work. Genuinely unsure whether something is a fork? Treat it as one —
    escalation costs the owner one read; a wrong guess can cost a segment. Routine engineering
-   judgement inside a unit's stated scope is NOT a fork. The final chat message restates the
+   judgement inside a unit's stated scope is NOT a fork. **A finding that is none of the four is
+   not a fork, and it is not queued:** a plan's unit triages it under item 5, into the plan. A
+   unit that belongs to no plan triages it the same way, with the ledger in the plan's place: a
+   defect inside the default fix class is fixed under item 5's step 2, with no plan to widen
+   the class; anything else gets a ledger row stating the
+   condition that reopens it, with a Changelog pointer, and reaches the Owner queue only when it
+   asks the owner for an action or a choice (**DD-043**). **An item's form:** one decision — the
+   fork, its options, a recommendation — or one owner action, dated, with at most one `Check:`;
+   a procedure it needs lives in the runbook or a plan section and its evidence in a plan section
+   or a ledger row, and the item names where. Only the size is a rung: a new or changed item past
+   `STATE_QUEUE_ITEM_SENTENCE_CAP` or `STATE_QUEUE_ITEM_BYTE_CAP` fails it (**DD-143**); the
+   rest of the form is prose-only, being meaning. The final chat message restates the
    Owner queue — **each item tested first, never copied forward.** Run the `Check:` command an
    item carries and read its OUTPUT against the resolution the item states — not its exit
    status, which is a property of the command and says nothing about the item (a check written
@@ -192,9 +267,9 @@ the reader to discount all of it:
 - **Fail-closed rails** — a guard that blocks on malformed INPUT gets disabled, not fixed.
   Rails fail open on an odd command; the layers beneath them catch what leaks through. The
   direction reverses for the guard's OWN failure: when a scanner cannot read the command at
-  all, nothing was judged, and reporting that as clean is the worse error (**DC-002**). Ask
-  which of the two a new arm is about — "your input is strange" fails open, "I did not manage
-  to look" fails closed.
+  all, nothing was judged, and reporting that as clean is the worse error (**DC-002**; P3's
+  three answers). Ask which of the two a new arm is about — "your input is strange" fails
+  open, "I did not manage to look" fails closed.
 - **Guard/prose lockstep** *(inherited, not yet seen here)* — a constant in a script and the
   number stated in prose must move together. When they disagree the code says what the system
   DOES; it does not settle what the value SHOULD be (see the constitution's ground-truth
@@ -386,6 +461,9 @@ runs and what CI runs. `--guards-only` covers docs-only changes in seconds.
 | `STATE_HARD_KB` | rejection boundary | crossing it fails the state-size rung |
 | `STATE_COMPRESS_TO_KB`, `STATE_COMPRESS_TO_SENTENCES` | post-action ceiling | a compression result must satisfy both |
 | `STATE_EDIT_DELTA_BYTES` | trigger | a shrink at or above it is treated as a compression pass |
+| `STATE_QUEUE_ITEM_SENTENCE_CAP`, `STATE_QUEUE_ITEM_BYTE_CAP` | rejection boundary | crossing either rejects a new or changed Owner-queue item |
+| `STATE_QUEUE_ITEM_PATTERN` | item boundary | a match opens an Owner-queue item at a paragraph's start, or on any line when it ends in a blank, as a list marker does |
+| `STATE_PROTECTED_SECTIONS` | measurement only | each FAIL naming the post-action ceilings reports what those sections hold |
 | `LEDGER_ROW_SENTENCE_CAP`, `LEDGER_ROW_CHAR_CAP` | rejection boundary | crossing either rejects a new row |
 | `LEDGER_LINE_CAP` | rollover boundary | a later row starts a new volume |
 | live-ledger byte size | measurement only | the rung reports it and never judges it |
@@ -416,13 +494,16 @@ threshold from is `amh.conf`, which is now the answer for every threshold on a g
 than for the post-action ceilings alone.  Two exceptions keep this honest rather than wider than it is: the boot
 banner still prints the state file's size against the **compression trigger**, on purpose, because it is read
 before a session writes; and the small-edit-above-the-cap `ok` names `STATE_EDIT_DELTA_BYTES`,
-the threshold that verdict turns on. This paragraph lives here rather than in `docs/STATE.md`
+the threshold that verdict turns on. Each FAIL that names the post-action ceilings also says how
+much of them the sections in `STATE_PROTECTED_SECTIONS` hold and what that leaves, and when
+those sections alone fill either ceiling, that no fold can reach them and relief is the owner's
+(**Working-memory compression**) — always inside the FAIL, never as a WARN of its own. This paragraph lives here rather than in `docs/STATE.md`
 because a description of a guard's output is not working memory and should not be charged to a
 byte cap (owner, 2026-08-11, **DB-029**). The rules it used to sit beside have since followed it
 here — see **Working-memory compression** below; what remains in the state file is a pointer.
-It describes four branches of
-`guard_state_size` — the three size verdicts and the landing `ok` — and not the rung's other
-lines; read the function when it and this disagree.
+It describes the
+three size verdicts of `guard_state_size`, its landing `ok` and what its ceiling FAILs add, and
+not the rung's other lines; read the function when it and this disagree.
 
 ## Working-memory compression
 
@@ -483,6 +564,21 @@ multiple ledger lessons, debugging chronology, completed state, or material that
 history. Never shave clauses until the guard goes quiet, and never cut text into another file — moving a passage OUT
 is not compression, it is the owner's call, and it has now been granted exactly twice: the
 guard-output description (owner, 2026-08-11) and this section (owner, 2026-08-25).
+A pass may compress an open Owner-queue item's prose and never drops one: the decision or owner
+action it asks for, its date, its `Check:` and the pointer to where its detail lives all survive,
+and an item compressed until it no longer asks anything has been dropped. Closing an item stays
+the owner's (**Session discipline** 7).
+
+**When folding cannot land.** If folding every completed stage and compressing open items' prose
+still leaves this file above either post-action ceiling, the fold has run out: stop substantive
+work and ask the owner for relief. Restore the file to its last green state rather than commit a
+pass that cannot land, then put the ask in the Owner queue with what a fold could and could not
+remove; that edit only grows the file, which the landing check never fails. If the file is past
+the rejection boundary even so, no green commit exists: say so in the final chat message and
+commit nothing further. Do not shave to get under. The ceilings' FAIL says how much of them the protected sections
+(`STATE_PROTECTED_SECTIONS`) hold and, when they alone fill a ceiling, that relief is the owner's;
+its figure counts only those sections, so a smaller remainder can still be too little, and the
+judgement is yours (**DD-143**).
 
 **What may be in `Current state` at all — the content rule beside the size rule.** Compression
 decides how much survives; this decides what is eligible. Three categories, and only the first is
@@ -515,6 +611,7 @@ is **prose-only** — no guard reads a State sentence for temporal validity, non
 making startup or a rung grep this file for forbidden phrases is a decided non-item, because the
 discriminator is meaning and P3 forbids building a gate on that.
 
-**What the ladder does not check.** It checks sizes, structure and repeated headings
-(**D-034**) and nothing else — not whether what survived is any good, not whether what survived is
-still *true*, and not whether you dropped an open Owner-queue item. Never drop one.
+**What the ladder does not check.** It checks sizes, structure, repeated headings (**D-034**) and
+the size of a new or changed Owner-queue item (**DD-143**), and nothing else — not whether what
+survived is any good, not whether what survived is still *true*, not whether an item asks one
+thing, and not whether you dropped an open Owner-queue item. Never drop one.

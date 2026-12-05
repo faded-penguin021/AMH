@@ -142,6 +142,13 @@ The guards it ships with:
   passes a duplicate — bytes grew, which is allowed, and existence was satisfied twice over.
   Ask the question of the document, not of the configured list, or you close the one heading
   that broke and leave the class open.
+- **Owner-queue items** — fail a new or changed queue item past a sentence or byte boundary,
+  splitting the section at a configured item marker so that every body line, the text before
+  the first item included, counts toward some item. The baseline is the committed file, or its
+  parent when the file is committed as it stands, and a marker's own text is cut from an item's
+  identity so renumbering a list changes nothing. The same section count rides on every
+  ceiling failure of the length guard: how much the protected sections hold, and, when they
+  alone fill a ceiling, that the relief is the owner's — inside the failure, never as a warning.
 - **Ledger rollover** — warn approaching the line cap; fail when the live file's LAST row
   *starts* past the cap. The final row may overflow; the next belongs in the next file, and the
   failure NAMES that file — file name and row prefix both, computed by an odometer over A–Z
@@ -268,8 +275,8 @@ The guards it ships with:
 - **Local-only advisories (WARN, skipped in CI)** — a checkpoint tripwire (code changed versus
   the default branch but the state file is not in the diff, so the changelog line is probably
   missing); a stale-branch tripwire classified mechanically with the P13 test-merge; a
-  plan-orphan tripwire (a file under `docs/plans/` not referenced from the state file's active
-  work, meaning a finished or pivoted plan missed its archive-or-delete step); and a rule-review
+  plan-orphan tripwire (a file under `docs/plans/` whose name appears nowhere in the state file,
+  meaning a finished or pivoted plan missed its archive-or-delete step); and a rule-review
   tripwire on the uncommitted diff. The state file and the ledgers are deliberately excluded
   from that last one: they change in nearly every unit, and warn fatigue kills tripwires.
 
@@ -321,8 +328,8 @@ no commits of its own is an ancestor of every branch cut since, and a sibling un
 state file exactly as a continuation does; which one carries a train is the owner's to say, so
 there the banner judges the default branch alone and says the rest was not judged. It reads refs
 as last fetched without fetching anything, hedges a shallow clone's empty answer, and reports
-"could not look" as its own outcome rather than as "nothing". It misses a continuation that was
-rebased, or cut from a newer commit than HEAD.
+"could not look" as its own outcome rather than as "nothing" (P3's three answers). It misses a
+continuation that was rebased, or cut from a newer commit than HEAD.
 
 ### 3.8 Permission rails — the adapter layer
 
@@ -356,8 +363,8 @@ rebased, or cut from a newer commit than HEAD.
   makes rails *self-correcting*; the static deny list stays beneath it as the second net. Follow the P13 pattern rules: leading-command
   matching, mistake-not-evasion threat model, fail open on malformed input — but never on the
   guard's own failure to parse, which is not an odd command and must not be reported as a clean
-  one — and a self-test run by the ladder. Wire it so the guard's OWN failure cannot pass
-  silently either: anchor every hook path at the project root and run the script through its
+  one (P3's three answers) — and a self-test run by the ladder. Wire it so the guard's OWN
+  failure cannot pass silently either: anchor every hook path at the project root and run the script through its
   interpreter rather than by path, because an agent may run hooks
   in the session's current directory and a relative path then goes missing after the first
   `cd`, and where the agent can refuse the call when a hook fails, declare it (Claude Code:

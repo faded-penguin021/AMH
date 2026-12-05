@@ -287,6 +287,16 @@ PYROW
 expect fail "ledger-append-only: a new row over the byte-counted character cap fails" "$d" \
 	ledger-append-only.sh "crossing rejection boundary LEDGER_ROW_CHAR_CAP=80"
 
+# A CRLF row at the cap is charged what its LF twin is, as the ladder's row rung charges it
+# (DD-154): its carriage returns are not counted and its trailing line of one alone is trimmed
+# as blank. Raw, this row was charged its byte cap plus three, and each half of the fix is
+# worth at least one of them, so either alone still fails it.
+d=$(snapshot ledger_append_only_new_row_crlf_at_cap)
+m6e_row='- DD-999: **A CRLF row at the byte cap.** It passes as its LF twin does.'
+sed_in_place "s/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=$((${#m6e_row} + 1))/" "$d/amh.conf"
+printf '%s\r\n\r\n' "$m6e_row" >>"$d/docs/LEDGER_D.md"
+expect pass "ledger-append-only: a new CRLF row at the byte cap passes as its LF twin does" "$d" ledger-append-only.sh
+
 d=$(snapshot ledger_append_only_committed_over_cap_exempt)
 sed_in_place 's/^LEDGER_ROW_CHAR_CAP=.*/LEDGER_ROW_CHAR_CAP=80/' "$d/amh.conf"
 python3 - "$d/docs/LEDGER_D.md" <<'PYROW'
@@ -2936,6 +2946,258 @@ if [ "$vs_ci_fails" -eq 0 ]; then
 else
 	FAILED=$((FAILED + 1))
 fi
+
+# --- M6c: two guards stop passing over what they did not read (DD-151) ---------
+# Each case below exited 0 against the guards as M6 found them (DD-148): a listing
+# that failed or came back empty, a file grep could not read, a volume `git diff HEAD` cannot
+# see, and a repository with no commit, all read as "nothing to flag". The plants make a pass a
+# false one. Here rather than beside each guard's other cases so the shims above are defined.
+
+one_guard_tree() { # one_guard_tree <name> <guard> -> prints the path of a git repo holding one guard
+	local d="$WORK/$1"
+	mkdir -p "$d/scripts/guards"
+	cp "$ROOT/scripts/guards/$2" "$d/scripts/guards/$2"
+	(cd "$d" && git init -q -b main .)
+	printf '%s' "$d"
+}
+
+# placeholder-integrity: the listing's status. With no `.git`, with a corrupt index, and with a
+# git that dies after naming one path, `|| true` read each as a tree with nothing unfilled.
+d=$(snapshot ph_m6c_no_git)
+rm -rf "$d/.git"
+printf '{{%s}}\n' PROJECT_NAME >>"$d/docs/STATE.md"
+GIT_CEILING_DIRECTORIES=$WORK expect fail "placeholders: with no repository the listing failed, and it says so" \
+	"$d" placeholder-integrity.sh "listing FAILED"
+
+d=$(snapshot ph_m6c_corrupt_index)
+printf '{{%s}}\n' PROJECT_NAME >>"$d/docs/STATE.md"
+printf 'garbage' >"$d/.git/index"
+expect fail "placeholders: a corrupt index fails the listing, not the scan" "$d" placeholder-integrity.sh \
+	"the tracked-file listing FAILED (exit 128)"
+
+d=$(snapshot ph_m6c_git_dies)
+printf '{{%s}}\n' PROJECT_NAME >>"$d/docs/STATE.md"
+EXPECT_PATH_PREFIX=$(git_dying_shim ph_m6c_dies tree)
+expect fail "placeholders: a listing that dies after one path is not a clean sweep" "$d" placeholder-integrity.sh \
+	"listing FAILED (exit 128)"
+EXPECT_PATH_PREFIX=
+
+# Its emptiness: every file it lists is under harness/ or is the guard, and the one live file is
+# excluded, so nothing was scanned. The planted slot is what a green line would have passed.
+d=$(one_guard_tree ph_m6c_listing_empty placeholder-integrity.sh)
+mkdir -p "$d/harness/templates/seed" "$d/docs"
+cp "$ROOT/harness/PLACEHOLDERS.md" "$d/harness/PLACEHOLDERS.md"
+printf '{{%s}}\n' PROJECT_NAME >"$d/harness/templates/seed/x.md"
+printf '{{%s}}\n' PROJECT_NAME >"$d/docs/x.md"
+printf 'docs/\n' >"$d/.git/info/exclude"
+expect fail "placeholders: a listing with no live file in it is not a clean sweep" "$d" placeholder-integrity.sh \
+	"named no readable file outside harness/"
+
+# NUL-separated with quotePath off: a non-ASCII name was listed C-quoted, grep was handed a path
+# no file answers to, and its complaint went to /dev/null.
+d=$(snapshot ph_m6c_non_ascii)
+printf '{{%s}}\n' PROJECT_NAME >"$d/docs/$(printf 'n\303\274-slot.md')"
+expect fail "placeholders: a live file with a non-ASCII name is read, not skipped" "$d" placeholder-integrity.sh \
+	"unfilled placeholder(s) in live files: docs/"
+
+# A file grep cannot read. `chmod 000` is the only portable way to pose it and root reads
+# through it, so a root run skips these aloud, as the path-refs cases do.
+d=$(snapshot ph_m6c_unreadable_template)
+printf '{{%s}}\n' LOCAL_PLANTED >"$d/harness/templates/seed/planted.md"
+chmod 000 "$d/harness/templates/seed/planted.md"
+if cat "$d/harness/templates/seed/planted.md" >/dev/null 2>&1; then
+	printf '  SKIP 4 placeholder unreadable-file case(s): this user reads a mode-000 file, so the state cannot be posed\n' >&2
+else
+	expect fail "placeholders: a template grep cannot read fails the guard" "$d" placeholder-integrity.sh \
+		"grep could not read every file under harness/templates"
+	chmod 644 "$d/harness/templates/seed/planted.md"
+
+	d=$(snapshot ph_m6c_unreadable_doc)
+	chmod 000 "$d/harness/PLACEHOLDERS.md"
+	expect fail "placeholders: a PLACEHOLDERS.md it cannot read checked nothing, and says so" "$d" \
+		placeholder-integrity.sh "could not read the documented names from harness/PLACEHOLDERS.md"
+	chmod 644 "$d/harness/PLACEHOLDERS.md"
+
+	d=$(snapshot ph_m6c_unreadable_tracked)
+	printf '{{%s}}\n' PROJECT_NAME >"$d/docs/ph-hidden.md"
+	(cd "$d" && git add docs/ph-hidden.md && git commit -qm tracked)
+	chmod 000 "$d/docs/ph-hidden.md"
+	expect fail "placeholders: a tracked live file it cannot read is a failure" "$d" placeholder-integrity.sh \
+		"could not read tracked file docs/ph-hidden.md"
+	chmod 644 "$d/docs/ph-hidden.md"
+
+	# Untracked, it is skipped and named, as path-refs.sh does it (DD-089): before, it was
+	# skipped and the green line said nothing.
+	d=$(snapshot ph_m6c_unreadable_untracked)
+	printf '{{%s}}\n' PROJECT_NAME >"$d/docs/ph-hidden.md"
+	chmod 000 "$d/docs/ph-hidden.md"
+	expect pass "placeholders: an untracked file it cannot read is skipped and named" "$d" placeholder-integrity.sh \
+		"could not be read and were not checked: docs/ph-hidden.md"
+	chmod 644 "$d/docs/ph-hidden.md"
+fi
+
+# ledger-append-only: a new volume is untracked until staged, and `git diff HEAD` lists tracked
+# paths only, so a rollover's first rows skipped every new-row check.
+d=$(snapshot ledger_m6c_untracked_volume)
+mkdir -p "$d/docs/plans"
+printf '# fixture plan\n' >"$d/docs/plans/fixture-plan.md"
+# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+printf '# LEDGER — volume E\n\n- DE-001: **The first row of a new volume.** See `docs/plans/fixture-plan.md`.\n' \
+	>"$d/docs/LEDGER_E.md"
+expect fail "ledger-append-only: an untracked new volume's rows are checked" "$d" ledger-append-only.sh \
+	"new row DE-001 names the plan file 'docs/plans/fixture-plan.md'"
+
+# The same volume while the untracked listing dies after naming a path that is not a volume: the
+# listing is read, so only its status check can catch this.
+d=$(snapshot ledger_m6c_untracked_listing_dies)
+# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+printf '# LEDGER — volume E\n\n- DE-001: **The first row of a new volume.** See `docs/plans/x.md`.\n' \
+	>"$d/docs/LEDGER_E.md"
+EXPECT_PATH_PREFIX=$(git_dying_shim ledger_m6c_dies tree)
+expect fail "ledger-append-only: an untracked listing that fails is not an unchanged ledger" "$d" \
+	ledger-append-only.sh "could not list the untracked files"
+EXPECT_PATH_PREFIX=
+
+# A failed `git diff`, piped into the filter, read as "no ledger change".
+d=$(snapshot ledger_m6c_corrupt_index)
+# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+printf -- '- DD-999: **Planted.** See `docs/plans/x.md`.\n' >>"$d/docs/LEDGER_D.md"
+printf 'garbage' >"$d/.git/index"
+expect fail "ledger-append-only: a failed diff is not an unchanged ledger" "$d" ledger-append-only.sh \
+	"could not list the changes against HEAD"
+
+# The filter compares LEDGER_DIR as configured; it hard-coded `docs/`.
+d=$(one_guard_tree ledger_m6c_ledger_dir ledger-append-only.sh)
+mkdir -p "$d/notes"
+printf 'LEDGER_DIR=notes\n' >"$d/amh.conf"
+printf '# LEDGER\n\n- D-001: **First.** A row.\n' >"$d/notes/LEDGER.md"
+(cd "$d" && git add -A && git commit -qm ledger)
+# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+printf -- '- D-002: **Second.** See `docs/plans/x.md`.\n' >>"$d/notes/LEDGER.md"
+expect fail "ledger-append-only: a ledger outside docs/ is still seen to change" "$d" ledger-append-only.sh \
+	"new row D-002 names the plan file 'docs/plans/x.md'"
+
+# No commit yet: every row is new and gets the new-row checks, where the guard said "nothing to
+# compare" and the rows became exempt history on the commit that added them.
+d=$(one_guard_tree ledger_m6c_unborn ledger-append-only.sh)
+mkdir -p "$d/docs"
+# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+printf '# LEDGER\n\n- D-001: **First.** See `docs/plans/x.md`.\n' >"$d/docs/LEDGER.md"
+expect fail "ledger-append-only: with no commit yet every row is new and checked" "$d" ledger-append-only.sh \
+	"new row D-001 names the plan file 'docs/plans/x.md'"
+
+d=$(one_guard_tree ledger_m6c_unborn_clean ledger-append-only.sh)
+mkdir -p "$d/docs"
+printf '# LEDGER\n\n- D-001: **First.** A row.\n' >"$d/docs/LEDGER.md"
+expect pass "ledger-append-only: with no commit yet a clean row passes, and the line says why" "$d" \
+	ledger-append-only.sh "checked 0 committed ledger row(s) and 1 new ledger row(s) with no commit yet"
+
+# Neither unborn nor comparable: no repository, and a HEAD naming no commit in a repository with
+# history. Each said "nothing to compare" and exited 0.
+d=$(snapshot ledger_m6c_no_git)
+rm -rf "$d/.git"
+GIT_CEILING_DIRECTORIES=$WORK expect fail "ledger-append-only: with no repository it checked nothing, and says so" \
+	"$d" ledger-append-only.sh "git names no repository here"
+
+d=$(snapshot ledger_m6c_orphan_head)
+(cd "$d" && git symbolic-ref HEAD refs/heads/no-such-branch)
+expect fail "ledger-append-only: a HEAD naming no commit in a repository with history checked nothing" "$d" \
+	ledger-append-only.sh "this repository is not new"
+
+# Arms a tree alone cannot reach, each posed through one shim or one setting (the review's
+# DC-025 pass). A tree whose live files carry no placeholder at all: grep matches nothing,
+# `xargs` folds that into a status of its own, and only stderr says whether a file went unread.
+d=$(one_guard_tree ph_m6c_no_match placeholder-integrity.sh)
+mkdir -p "$d/harness/templates/seed" "$d/docs"
+cp "$ROOT/harness/PLACEHOLDERS.md" "$d/harness/PLACEHOLDERS.md"
+printf '{{%s}}\n' PROJECT_NAME >"$d/harness/templates/seed/x.md"
+printf 'no slot here\n' >"$d/docs/x.md"
+(cd "$d" && git add -A && git commit -qm no-match)
+expect pass "placeholders: live files with no placeholder at all pass" "$d" placeholder-integrity.sh \
+	"none left unfilled"
+
+m6c_shim() { # m6c_shim <name> <tool> <bash body> -> prints a directory holding <tool>, which runs the body and then the real tool
+	local dir="$WORK/m6c-shim-$1" real
+	real=$(command -v "$2") || return 1
+	mkdir -p "$dir"
+	printf '#!/usr/bin/env bash\n%s\nexec %s "$@"\n' "$3" "$real" >"$dir/$2"
+	chmod +x "$dir/$2"
+	printf '%s' "$dir"
+}
+# m6c_real <dir> <tool> -> <dir>/real-<tool>, a wrapper that runs the real tool by its absolute
+# path. Never a symlink: a multicall coreutils (uutils, on current Ubuntu runners) dispatches on
+# the name it is run by and refuses `real-sort`, and Git Bash copies instead (DD-161, DD-134).
+m6c_real() {
+	local real
+	real=$(command -v "$2") || return 1
+	printf '#!/usr/bin/env bash\nexec %s "$@"\n' "$real" >"$1/real-$2"
+	chmod +x "$1/real-$2"
+}
+
+# The untracked listing dies after one path; the tracked one is let through.
+d=$(snapshot ph_m6c_untracked_dies)
+EXPECT_PATH_PREFIX=$(m6c_shim ph_o git 'case " $* " in *" ls-files"*" -o "*) printf "AGENTS.md\0"; exit 128 ;; esac')
+expect fail "placeholders: an untracked listing that dies is not a clean sweep" "$d" placeholder-integrity.sh \
+	"the untracked-file listing FAILED (exit 128)"
+EXPECT_PATH_PREFIX=
+
+# grep complains about a file in the listing pass, and in the per-file pass, after answering.
+d=$(snapshot ph_m6c_list_grep_complains)
+# shellcheck disable=SC2016 # the body is written into the shim, which expands it
+EXPECT_PATH_PREFIX=$(m6c_shim ph_l grep 'case " $* " in *" -lE "*) "$(dirname "$0")/real-grep" "$@"; printf "grep: docs/x.md: Input/output error\n" >&2; exit 2 ;; esac')
+m6c_real "$EXPECT_PATH_PREFIX" grep
+expect fail "placeholders: a live file the listing pass could not read fails the guard" "$d" \
+	placeholder-integrity.sh "grep could not read every live file"
+EXPECT_PATH_PREFIX=
+
+d=$(snapshot ph_m6c_file_grep_complains)
+# shellcheck disable=SC2016 # the body is written into the shim, which expands it
+EXPECT_PATH_PREFIX=$(m6c_shim ph_f grep 'case " $* " in *" -ohE "*) "$(dirname "$0")/real-grep" "$@"; printf "grep: input/output error\n" >&2; exit 2 ;; esac')
+m6c_real "$EXPECT_PATH_PREFIX" grep
+expect fail "placeholders: a live file the per-file pass could not read fails the guard" "$d" \
+	placeholder-integrity.sh "a second time"
+EXPECT_PATH_PREFIX=
+
+# The template list's `sort` fails: the list comes back short, and the undocumented placeholder
+# planted in it is what a green line would have passed.
+d=$(snapshot ph_m6c_template_sort_fails)
+printf '{{%s}}\n' SORT_DIES >"$d/harness/templates/seed/planted.md"
+# shellcheck disable=SC2016 # the body is written into the shim, which expands it
+EXPECT_PATH_PREFIX=$(m6c_shim ph_s sort 'in=$(cat); case $in in *SORT_DIES*) exit 2 ;; esac; exec "$(dirname "$0")/real-sort" "$@" <<<"$in"')
+m6c_real "$EXPECT_PATH_PREFIX" sort
+expect fail "placeholders: a template list that could not be built is not a clean sweep" "$d" \
+	placeholder-integrity.sh "the template placeholder list could not be built"
+EXPECT_PATH_PREFIX=
+
+# ledger-append-only: the filter reads LEDGER_DIR literally and with git's quoting off. A `+`
+# read as regex syntax, or a C-quoted non-ASCII name, matched nothing and the ledger read as
+# unchanged.
+for m6c_dir in 'l+dger' "$(printf 'l\303\274dger')"; do
+	d=$(one_guard_tree "ledger_m6c_dir_$(printf '%s' "$m6c_dir" | od -An -tx1 | tr -d ' \n')" ledger-append-only.sh)
+	mkdir -p "$d/$m6c_dir"
+	printf 'LEDGER_DIR=%s\n' "$m6c_dir" >"$d/amh.conf"
+	printf '# LEDGER\n\n- D-001: **First.** A row.\n' >"$d/$m6c_dir/LEDGER.md"
+	(cd "$d" && git add -A && git commit -qm ledger)
+	# shellcheck disable=SC2016 # literal backticks: a Markdown code span in the planted row.
+	printf -- '- D-002: **Second.** See `docs/plans/x.md`.\n' >>"$d/$m6c_dir/LEDGER.md"
+	expect fail "ledger-append-only: LEDGER_DIR '$m6c_dir' is compared as written" "$d" ledger-append-only.sh \
+		"new row D-002 names the plan file 'docs/plans/x.md'"
+done
+
+# The filter itself fails: that is no verdict on the ledger either way.
+d=$(snapshot ledger_m6c_filter_fails)
+# shellcheck disable=SC2016 # the body is written into the shim, which expands it
+EXPECT_PATH_PREFIX=$(m6c_shim ledger_awk awk '[ -n "${DIR:-}" ] && [ -n "${BASE:-}" ] && exit 2')
+expect fail "ledger-append-only: a filter that fails is not an unchanged ledger" "$d" ledger-append-only.sh \
+	"could not read the list of changed paths"
+EXPECT_PATH_PREFIX=
+
+# No commit and no row: nothing was checked, and a green count of zero would say otherwise.
+d=$(one_guard_tree ledger_m6c_unborn_empty ledger-append-only.sh)
+mkdir -p "$d/docs"
+printf '# LEDGER\n\nNo row yet.\n' >"$d/docs/LEDGER.md"
+expect fail "ledger-append-only: a ledger with no row at all checked nothing, and says so" "$d" \
+	ledger-append-only.sh "held no row at all"
 
 printf '\n%d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]

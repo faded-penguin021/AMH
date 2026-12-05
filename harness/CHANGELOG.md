@@ -11,6 +11,210 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
+## 18.0.0 — 2026-12-03
+
+- **A finding has a default other than *ask*.** A unit's out-of-scope finding that is not a fork
+  no longer becomes an Owner-queue item. `docs/PROTOCOLS.md` → **Session discipline** 5 triages
+  it in order. What cannot wait, or only the owner can do, goes to the queue at once: a leak, a
+  red default branch, a blocker past its retries, a fork blocking the unit in flight, item 7's
+  four fork kinds, and an owner-only external action. A defect inside the plan's fix class is
+  fixed in the unit before its review pass, and only where a pass covers the fix. Anything else
+  goes to the plan's findings list as a proposed unit or parked with an observable reopening
+  condition, each with a sentence saying why it is no fork. The default fix class needs stating text that predates the finding, a test seen
+  failing first, nothing widened and a patch-level change. The owner may narrow or widen it when
+  adopting a plan, and no session may widen it.
+- **The state file's plan line counts the findings on the plan's list,** and the final chat
+  message repeats each count beside the queue. A plan closes by triage: each finding is fixed,
+  declined into the ledger by the owner, or left parked in a ledger row with its condition, and
+  none becomes a queue item by default.
+- **A measuring unit states beforehand what result triggers its fix,** approved with the plan.
+  A trigger that does not fire still owes the planned fix's review pass.
+- **A plan retires on its own trigger, never on the forge's.** `docs/PROTOCOLS.md` →
+  **Session discipline** 5 now says a plan is finished once every unit is done, parked or
+  declined. A unit the owner has not decided keeps it live, and so does one stopped at a blocker
+  or a fork, which waits on the owner; only the owner parks or declines an approved unit. The
+  commit that settles the last unit archives or deletes the plan and drops its state-file line,
+  with no merge, tag or release gating that. A parked unit leaves as a ledger row naming its
+  reopening condition, a declined one keeps the record of its decline, and a reopened unit
+  starts a new plan. Where an automated runner reads its done markers in the plan, the plan
+  waits one commit: the last unit's commit marks it finished on its state-file line, and the
+  next session that commits on that branch retires it in a checkpoint of its own. P2 and P16
+  state the same.
+- **Item 7 says what a non-fork finding is:** not queued. Outside any plan it goes to a ledger
+  row with its reopening condition unless the default class fixes it, and reaches the queue only when it asks the owner for
+  something. P8, P9 and P16 state the same.
+- **The shipped fixture suite no longer fails on Git Bash on Windows from its own test
+  harness.** `test-ladder-guards.sh` built its PATH shims and its symlink fixtures with `ln -s`.
+  Unless native symlinks are enabled, Git Bash turns that into a copy, and it fails outright on
+  a missing target. A copied MSYS tool outside `/usr/bin` cannot load its runtime library, so
+  every case that hid Python exited 127 before its subject ran, and the case that hides the
+  hashing tools was built the same way. The shims are now small wrapper scripts, each running
+  the real tool by its absolute path. A new case checks that every tool in the no-Python shim
+  runs and that no Python is found under it. The three cases that need a real symlink ask Git
+  Bash for a native one, which fails rather than copies where the host cannot make it. A host
+  that makes no symlinks skips the symlink half of each case by name and still runs the rest.
+  On such a host a plain `ln -s /tmp` had begun copying the whole temporary directory.
+- **The two `session-start --json` cases compare bytes on every host.** Their Python decoder
+  read and wrote text, which on Windows means `\r\n` line endings and the locale's code page.
+  It now reads and writes UTF-8 bytes, and the comparison is unchanged.
+- **Two cases that build very long paths set `core.longpaths` in their fixture repository.**
+  Under a Windows temporary directory their paths pass 260 characters, which Git for Windows
+  refuses without it. Git elsewhere ignores the setting.
+- **An Owner-queue item is bounded in form, and the queue is never exempted from the state
+  file's ceilings.** `scripts/ladder.sh` gains a rung that rejects a new or changed queue item
+  past `STATE_QUEUE_ITEM_SENTENCE_CAP` (5) or `STATE_QUEUE_ITEM_BYTE_CAP` (800 bytes), as it
+  rejects a long ledger row. `STATE_QUEUE_ITEM_PATTERN` says what opens an item: a match at a
+  paragraph's start, or on any line when it ends in a blank, as a list marker does. Text before
+  the first item is measured as one more. The baseline is `HEAD`, or `HEAD~1` when the state
+  file is committed as it stands; with no parent to read the rung skips and says so, and an item
+  already committed is left alone until it changes. Both caps at 0 switch it off.
+  **Session discipline** 7 states the item's form: one decision or one owner action, dated,
+  with at most one `Check:`, and its procedure and evidence where it points. Only the size is
+  checked.
+- **Each state-size FAIL that names the post-action ceilings says what the protected sections
+  hold of them,** from `STATE_PROTECTED_SECTIONS` (the Owner queue when unset or empty). When those
+  sections alone fill a ceiling, it adds that no fold can reach them and relief is the owner's.
+  It is never a WARN of its own. **Working-memory compression** now lets a pass compress an
+  open item's prose while its decision, date, `Check:` and pointer survive, and says to stop
+  and ask the owner when folding cannot land. P9 states the same.
+- **P2 no longer says the ledger's line cap keeps a search cheap.** A search walks the whole
+  volume chain, so where the volumes split does not change what it loads. The cap bounds how
+  large one file grows, and the rung keeps reporting the live volume's bytes beside its lines.
+  `LEDGER_LINE_CAP`, its default and the rung are unchanged.
+- **The new-ledger-row rung prints a verdict at every end.** It shares the ledger-cap section,
+  whose own line printed on every run, so each end that returned without a word read as a pass.
+  It now prints `skip` when both row caps are 0, and when git names no repository, and an `ok`
+  line naming HEAD when no volume differs from it or no row is new. That covers every clean tree
+  and every CI run. A repository with no commit yet has no history, so every row is new and is
+  measured: its first ledger was let through unread, and became exempt on the commit that added
+  it. A failed read of a committed or working volume, a failed split into rows and a byte count
+  that is not a number now FAIL. Git that cannot list the changes, or a HEAD naming no commit in
+  a repository with history, WARNs that no row was measured. Volumes under `LEDGER_DIR` are found
+  by a literal prefix with git's path quoting off, so a `+` in the directory or a non-ASCII byte
+  in its path no longer hides a changed volume. The baseline is still HEAD, and committed rows
+  are still exempt.
+- **The state file's landing check, the secret scan and the local advisories name what they
+  did.** Each could end without a word while another line in its section, or its own `ok`,
+  printed, so the silence read as a pass. The landing check prints a line at every end: an `ok`
+  naming its window, HEAD or HEAD~1, when there is nothing to land, and a `skip` when there is no
+  baseline. A committed state file git cannot show, a tree git cannot list and a comparison `cmp`
+  cannot make now FAIL where they read as an empty file or a changed one. The size band and the
+  landing check both measure the file without carriage returns, as the Owner-queue rung reads
+  it, so a CRLF checkout is sized as its LF twin and a compression committed at HEAD on one is
+  judged against HEAD~1 with its sentences counted. A state file that cannot be read FAILs where
+  it printed `0 KB, within the band`. The secret scan FAILs a tracked file it cannot read, and
+  off git any file, where it skipped it as binary behind its `ok`; it names an untracked one in a
+  `skip` line, and its `ok` then claims only the files it read. The advisories print their `ok`
+  on their own warnings, not every rung's, and with no `origin/<default branch>` say that their
+  two branch advisories did not run. The windows are unchanged. The seed's
+  **Working-memory compression** says a file under the soft cap now draws a landing line too,
+  saying there was nothing to land.
+- **The sentence counter and two byte counts read a CRLF file as its LF twin.** The sentence
+  counter drops every carriage return, where one stood between a terminator and the next
+  sentence: on a Windows checkout a new ledger row passed the sentence cap it failed on an LF
+  one, and the protected sections were undercounted. The protected sections' bytes and a new
+  ledger row's bytes are counted without carriage returns, and a row's trailing line of
+  carriage returns alone is blank, so neither is charged more on a Windows checkout than on an
+  LF one.
+- **Three more readings take a CRLF file as its LF twin.** A required state section holding
+  only blank lines is empty when they end in carriage returns too, where on a Windows checkout
+  it passed as body. The session bootstrap sizes the state file without carriage returns, as
+  the size rung does, so its banner no longer warns of a compression trigger the ladder calls
+  within the band, and it says so when it cannot read the file instead of printing `0 KB`. The
+  rollover rung's size figure counts the live volume without them, and the rung FAILs a live
+  volume it cannot read, where it printed `0.0 KB`.
+- **P3 states the rule that three principles cited and P20 never stated.** P3, P13 and P17
+  pointed at "P20's companion" rule, and P20 names none. P3 now ends with it: prose must not
+  imply a check that no guard or rail performs, and where a rule could be read as enforced it
+  says which layer holds it, or *prose-only*. That is the rule review's enforcement-asymmetry
+  class, stated as a principle. The three citations point at P3. No rule's force changed.
+- **P2 names the store its table leaves out: the session's context window.** It is the
+  processor's registers and cache, which whatever a session reads from any tier enters: its
+  size is why each tier an agent must read is bounded, and nothing in it is durable, so what a
+  session knows only there is kept once it is written into the repository and checkpointed
+  under P5. The analogy, its table and its corollaries are unchanged, and no rule's force
+  changed.
+- **P3 says a check has three answers: clean, dirty and did-not-look, and the third never
+  prints as the first.** A check that could not read what it judges has found nothing, which is
+  not finding nothing wrong, so "not judged" never takes the branch, or prints the line, that
+  "nothing to object to" does. Whether the third answer fails, warns or skips stays each check's
+  own design, and a permission rail's direction stays P13's. The rule, prose-only, was held
+  check by check and stated as a principle nowhere; P2's path-guard sentence, P9's release
+  line, the scaffolds' banner and rail sections and two of the session bootstrap's comments now
+  point at it. No rule's force changed.
+- **The shipped scripts lint clean under shellcheck 0.12.0.** Its new SC2337 flags a pipe into
+  `grep -q` under `pipefail`, where an early exit leaves the writer a broken pipe and can read a
+  match as absent. It flagged 18 sites: the identity rung's allowlist match, fourteen self-test
+  checks in `redact-tool-output.sh`, two in `redact.sh` and one fixture helper. Each now reads a
+  process substitution, which needs no temporary file. None could answer wrongly before, as
+  each writer sends one short write, and fourteen read a record with no newline, which `grep`
+  cannot match before its input ends. Its SC2115 flagged the command guard's self-test emptying
+  its scratch directory by a name that is now required to be non-empty. No rail's verdict
+  changed. One self-test case is stricter: `redact.sh`'s token on a CRLF line now fails whenever
+  the token is in the filter's output, where a filter that printed it and then failed passed. A
+  new case shows an allowlist whose stray `|` matches the empty string still not admitting an
+  empty address.
+- No rail's verdict changed: the command guard and both redaction rails changed only in their
+  self-tests, and the session bootstrap only in how it sizes the state file and in two comments
+  that now cite P3.
+
+### Upgrading
+
+Copy the 18.0.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
+`session-start.sh`, `test-ladder-guards.sh` and manifest through the normal upgrade
+procedure. Add `STATE_PROTECTED_SECTIONS`, `STATE_QUEUE_ITEM_PATTERN`,
+`STATE_QUEUE_ITEM_SENTENCE_CAP` and `STATE_QUEUE_ITEM_BYTE_CAP` to your `amh.conf` from
+`harness/templates/amh.conf.example`; a key you leave out takes the ladder's default. If your
+queue's items open with something the default pattern does not match, set the pattern, or the
+whole section reads as one item. Copy the item's form from **Session discipline** 7, the three
+new threshold rows and the protected-sections sentences from **Acceptance ladder**, and the new
+compression sentences, **When folding cannot land** and the third rung in **What the ladder
+checks, and what it does not** from **Working-memory compression**, out of the seed's
+`docs/PROTOCOLS.md`; the seed state file's queue preamble no
+longer carries the example, which moved into item 7.
+
+A repository you have initialised but not yet committed to now has every ledger row measured
+against the row caps. Before its first commit, shorten or split any row the rung rejects.
+
+A tracked file the ladder cannot read now fails its secret scan. Make it readable or untrack it;
+if a sandbox denies reading it, run the ladder outside the sandbox. A Windows checkout's state
+file is now sized without its carriage returns, so it can sit up to a byte a line lower in the
+band than before. Hand-apply the paragraph **One consequence, since a green line reads as
+approval** in **Working-memory compression** from the seed's `docs/PROTOCOLS.md`: it replaces
+the paragraph that said the landing check never runs below the soft cap.
+
+A new ledger row is now counted as its LF twin, on a Windows checkout and wherever a carriage
+return sits inside a line: a row the sentence cap passed there may now fail, and a row at the
+byte cap may now pass. Shorten or split a row the rung rejects.
+
+On a Windows checkout, a required state section that holds only blank lines now fails as empty,
+as it already did on an LF one: give it back its content.
+
+Hand-apply the finding triage to your `docs/PROTOCOLS.md`. Copy the new paragraphs at the end of
+**Session discipline** 5 and the sentences on a non-fork finding in item 7 from
+`harness/templates/seed/docs/PROTOCOLS.md`, keeping your own item numbers. Then triage your Owner
+queue once. Move into its plan any item that is that plan's own finding and none of item 5's
+step-1 kinds. Give any other item that is no fork and asks the owner for nothing a ledger row with
+its reopening condition. Record each removed item's outcome as the queue's preamble requires.
+Only then give each live plan's line in `docs/STATE.md` the count of findings on its list. A plan
+you adopted before this keeps its approved units as they are. The trigger rule binds plans
+adopted from now on.
+
+Hand-apply the plan retirement trigger the same way: copy the paragraph that opens
+**A plan retires on its own trigger** in **Session discipline** 5 of the seed's
+`docs/PROTOCOLS.md`. Then reword any plan of yours whose status names a merge, a tag or a
+release as the moment it is archived, and retire any plan whose units are all done, parked or
+declined.
+
+Apart from the queue-item size, nothing enforces any of this. The triage, the fix class, the
+count, the closing triage and an item's form beyond its size are prose-only: no guard reads where a finding went, and nothing compares a count with its list.
+Nor does anything judge whether a plan's units are all settled, so a missed retirement is seen
+by no check.
+
+The suite fixes were drafted earlier in this train as PATCH 17.1.1, which was never tagged. The
+finding triage made the release MAJOR: queueing a non-fork finding was correct under 17.1.0 and
+is wrong now.
+
 ## 17.1.0 — 2026-11-24
 
 - **Two more hosts get adapters: the Gemini CLI and Antigravity.** Both were written from each

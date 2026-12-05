@@ -11,6 +11,9 @@
 > **Amended 2026-11-13 without a new revision:** the incident bar no longer gates the command
 > guard (P13, **DD-074**), so N9's and N6b's deferrals have lost that basis. Neither is promoted
 > here; G1 decides both (owner, 2026-11-13).
+> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run G1, one gpt-6-astra
+> `-e high` review of this plan and the command-guard gap plan, then decide adoption of both
+> together and which units; the gap plan's Status carries the item in full, with its `Check:`.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -110,7 +113,7 @@ call.
    - N1's recommended combined order, which it had no authority to apply (§8, F14):
      N1 fold → S1 → S2 → S6a → S3 → N2 → N6a → H1 → H4a → H4b → N3 → N4 → N5 → N7a → N7b → H2 → H3 →
      H5 → H6a → optional H6b → H7 → H8. Unadopted or blocked H units do not stall the independent
-     N sequence. This is an Owner-queue item.
+     N sequence. Dropped by the owner on 2026-12-03: G1 proposes the order (**DD-132**).
 4. **One fresh-context reviewer per code unit.** Open. N3, N4, N5 and N7b each change a shipped
    script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a if it
    changes a shipped script, and N6b if it is promoted. Recommendation: one pass each, as the spill-guard plan's decision 4 granted.
@@ -772,7 +775,8 @@ conflated two different remedies. Both stay deferred.
 rows may measure a coverage change, but they cannot establish ordinary-session false-positive
 frequency. Logging live commands to get a corpus stays Owner-queue-only (§5).
 
-The Owner queue's backtick item stays separate until the owner adopts a concrete scope.
+The backtick item, finding F1 of the command-guard gap plan since 2026-12-04, stays separate
+until the owner adopts a concrete scope.
 
 ## 5. Considered and not taken
 

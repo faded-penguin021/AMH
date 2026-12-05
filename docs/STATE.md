@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 17.1.0** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 18.0.0** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -24,23 +24,16 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 `docs/LEDGER_D.md` is the live ledger volume.
 
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
-that unit:
+that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted: S1, S2, S6a and S3 approved on 2026-11-10, to
+- `2026-11-04-spill-guard-borrowings.md`, adopted, no findings listed: S1, S2, S6a and S3 approved on 2026-11-10, to
   run in that order, each with its own review and its version settled when its behaviour is
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; G1, one review of both, comes first (Owner queue).
-- `2026-11-10-queue-cycle-and-memory-tiers.md`: a draft at rev 2, nothing approved; it also
-  carries the queue's size, the queue triage and when a plan retires (M3b, M4, M4b).
-- `2026-11-22-build-output-secret-scan.md`: a draft, B0 done; only B1, its gpt-6-astra `-e high`
-  review, is approved (owner, 2026-11-22), and the plan runner runs it (Owner queue).
-- `2026-11-23-antigravity-gemini-adapter.md`, adopted: a Gemini CLI and Antigravity adapter,
-  every unit done, A5 last, drafting 17.1.0 (**DD-117**), and the Windows hooks fix made in this
-  tree (**DD-123**), re-probed on the App (**DD-129**); the tag and the Gemini CLI probe are in
-  the Owner queue, and the session that merges the train archives the plan.
-- `2026-11-25-ladder-throughput.md`, adopted: every unit done or dropped, T3 dropped
-  (**DD-125**, **DD-128**); the session that merges the train archives or deletes it.
+  nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
+  none; G1, one review of both, comes first, and the gap plan's Status carries it.
+- `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
+  review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
 Operational gotchas:
 
@@ -54,79 +47,12 @@ Operational gotchas:
 
 > **Protected section.** Never delete it, and never silently drop items during compression.
 > Items leave only when done, answered or triaged — then delete the item and record the outcome
-> as a Changelog line or a ledger row. How to test an item before restating it, and why the
-> final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
+> as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
+> why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
-**OPEN — decide whether to plan a fix for a quote inside backticks.** Bash ends a backtick
-substitution at the first unescaped backtick, quotes or not, while every walker in the command
-guard reads a `'` inside one as opening a string that hides the rest; no plan covers it, the
-guard's header names it, and it reaches heredoc bodies too (**DD-059**).
-Check: `scripts/command-guard.sh --command "echo \`echo 'x\`; printenv"` — exit 0 means open.
-
-**OPEN — the research-gaps plan's remaining decisions; the plan itself is archived in
-`docs/history/`.** Whether P6 admits retiring a compensation stays open until one is proposed,
-with H5's classification as input (**DD-082**). H8 stays parked: measure an adopter verification
-or output failure, reopened only on a recorded adopter incident or an explicit owner exception to
-the incident bar. Its advice was one step in `harness/templates/AMH-ADOPT.md` §4 and the seed
-`verify.sh` comments that exercises the product as a user would, with green output short and
-failures loud; a reopened H8 gets a new plan and keeps strongest-tier rule review. No check
-settles it.
-
-**OPEN — run G1, one gpt-6-astra `-e high` review of both command-guard plans,
-`docs/plans/2026-11-10-command-guard-gap-review.md` and
-`docs/plans/2026-11-09-cc-safety-net-borrowings.md`, then decide adoption of both together and
-which units** (owner, 2026-11-10, with N1's mandate, the gap plan's §2, item 2).
-Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap is still open.
-
-**OPEN — run B1, one gpt-6-astra `-e high` review of
-`docs/plans/2026-11-22-build-output-secret-scan.md`, then decide on rev 2** (owner, 2026-11-22).
-The review's first question is whether the incident bar admits the plan at all (its §2, item 2).
-No check settles it.
-
-**OPEN — decide on the queue-cycle plan, `docs/plans/2026-11-10-queue-cycle-and-memory-tiers.md`:
-review first (M1), adoption, and the decisions its §2 lists, rev 2's included.** No check
-settles it.
-
-**OPEN — decide whether the command guard's stand-down exits answer Antigravity.** An unreadable
-payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25: its
-own item). Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no
-output means open.
-
-**OPEN — the shipped suite's no-Python fallback cases exit 127 on Git Bash on Windows,**
-uninvestigated (**DD-124**). Check: on a Windows host, `bash scripts/test-ladder-guards.sh 2>&1 |
-grep 'FAIL.*without Python'` — any line means open.
-
-**OPEN — tag `amh-v17.1.0` once the train carrying 17.1.0 merges** (the adapter plan's A5).
-`harness/VERSION` here says 17.1.0; tag the merge commit on `main`, after checking that the
-squash message carries no poison token (**DC-040**). Check: `git ls-remote --tags origin
-amh-v17.1.0` — a line naming the tag means done; no output with exit 0 means open, and a
-non-zero exit means `origin` was not reached and settles nothing.
-
-**OPEN — probe the Gemini CLI and Antigravity adapters on a live host** (the adapter plan's A5).
-Antigravity is done: CLI print mode on Linux and the App on Windows (**DD-121**, **DD-122**,
-**DD-129**).
-Open: the Gemini CLI, not installed here or on `codex-runner` when looked for on 2026-11-25; the owner
-reports Google retired it for free and AI Pro/Ultra users on 2026-06-18 in favour of the
-Antigravity CLI, and its POSIX-shell hook commands are unmeasured on Windows (**DD-123**). On
-each host, open a scratch repository that has `amh-init.sh`'s install, with the folder trusted on the Gemini CLI, and see: the session-start
-banner reaching the agent; a deny, of `git push --force origin main` through the host's shell
-tool, harmless in a scratch repository with no remote if no hook fires; on the Gemini CLI only, a
-redaction, of an `echo` of `sk-ant-` followed by 20 or more made-up letters (Antigravity has no
-redactor); and on Antigravity, a harmless `git status` still running, since its guard answers
-every call `allow` or `deny`. Then append one ledger row per host whose bold lead opens `Live
-probe of the Gemini CLI` or `Live probe of Antigravity`, naming the host version and OS, which
-checks fired and how the agent saw each, and which **DD-112** cells it settled, such as a hook's
-working directory or what a timed-out hook does. In the same unit, move each settled cell out of
-that host's *Unverified* line in `docs/RUNBOOK.md` → **Host rails and what they miss**. Check:
-`grep -nE '^- D[A-Z]*-[0-9]+( \[cited\])?: \*\*Live probe of (the Gemini CLI|Antigravity)'
-docs/LEDGER_*.md` — a host with no row is still unprobed. Antigravity Remote Agents were
-probed on 2026-11-24 and are not the host this asks for: no hook fired there, and that row's
-lead does not match this check (**DD-120**).
-
-**OPEN — decide the N1 review's last recommendation it could not apply:** the cross-plan order
-and release placement in that plan's §2, decision 3. H0.5 recommended S1 → S2 → S6a → S3 → N2 →
-N6a → N3 → N4 → N5 → N7a → N7b, interleaved with research-gaps units that are now all done. No
-check settles it.
+**OPEN — tag `amh-v18.0.0` once the train carrying it merges** (Cut a harness release:
+tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.0` — no output means
+open.
 
 
 
@@ -152,55 +78,114 @@ from.
 - **2026-11-19:** a payload-parser fix for a non-UTF-8 code page until a host can test it
   (**DD-069**); a guard for a fix that changes an existing test until an incident earns one
   (**DD-073**); a `find` arm for the permanent targets, N8 (**DD-018**); all three **DD-106**.
+- **2026-12-03:** a Gemini CLI live probe, the CLI being deprecated (**DD-131**).
 
 ## Changelog
 
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
-- 2026-12-02 — **Antigravity App 2.36.0 on Windows re-probed on the new hook commands: banner,
-  denials and fail-closed `exit 1` hook all seen; a failing `SessionStart` is silent. The banner
-  now names a branch with no commits yet** (**DD-129**).
+- 2026-12-04 — **CI's Linux job lints with shellcheck's `stable` release, as the session
+  bootstrap does, and asserts it is the one on PATH; DD-162 closed** (**DD-164**).
+- 2026-12-04 — **The shipped scripts lint clean under shellcheck 0.12.0: the 18 SC2337 sites read
+  a process substitution and the SC2115 site a required name, none of them a live defect by
+  measurement, riding 18.0.0; a here-string in `redact.sh`'s runtime parked** (**DD-163**,
+  **DD-165**).
+- 2026-12-04 — **The 18.0.0 train's first CI run fixed: M6c's `real-<tool>` fixtures become
+  wrapper scripts, a uutils `sort` refusing its symlinked name, and the archived M2 replay's five
+  directives also name SC2329, the owner's call; shellcheck 0.12.0's findings on `main` parked**
+  (**DD-161**, **DD-162**).
+- 2026-12-04 — **The queue-cycle plan retired: its M8c mark followed, the plan and its three
+  replay scripts with their outputs moved whole to `docs/history/`, its line dropped** (no
+  ledger row: no decision; its parked units and findings are **DD-156** to **DD-160**).
+- 2026-12-04 — **Queue-cycle plan M8c: P3 says a check has three answers, clean, dirty and
+  did-not-look, and the third never prints as the first, riding 18.0.0; the plan is finished and
+  its parked units and findings left as ledger rows** (**DD-156** to **DD-160**).
+- 2026-12-04 — **Queue-cycle plan M7: P2 names the store its table leaves out, the session's
+  context window, the analogy and its corollaries unchanged, riding 18.0.0** (**DD-155**).
+- 2026-12-04 — **Queue-cycle plan M6e: the required-section body test, the session bootstrap's
+  state size, the rollover's size figure and the repo-local append-only guard's row bytes read a
+  CRLF file as its LF twin, the shipped half riding 18.0.0** (**DD-154**).
+- 2026-12-04 — **Queue-cycle plan M8a: P3 states the rule P3, P13 and P17 cited as "P20's
+  companion": prose must not imply a check no guard or rail performs, riding 18.0.0**
+  (**DD-153**).
+- 2026-12-04 — **Queue-cycle plan M6d: the sentence counter, the protected sections' bytes and
+  a new ledger row's bytes count a CRLF file as its LF twin, riding 18.0.0; four CRLF readings
+  left go to an appended M6e** (**DD-152**).
+- 2026-12-04 — **Queue-cycle plan M6c: the placeholder and ledger append-only guards fail a
+  listing they could not take and a file they could not read, and check an untracked volume and
+  a repository's first rows; repo-local, nothing ships** (**DD-151**).
+- 2026-12-04 — **Queue-cycle plan M6b: the landing check, the secret scan and the advisories
+  name what they did where they ended in silence, and the size rung reads CRLF as LF, riding
+  18.0.0** (**DD-150**).
+- 2026-12-04 — **Queue-cycle plan M6a: the new-ledger-row rung prints a verdict at every end,
+  measures every row before a first commit and fails a failed read, riding 18.0.0** (**DD-149**).
+- 2026-12-04 — **Queue-cycle plan M6: the checks that can end without a verdict listed, with
+  `2026-11-10-queue-cycle-m6-replay.sh` and its output `2026-11-10-queue-cycle-m6-replay.out`
+  beside the plan; five that can do so over
+  a defect go to three appended units, M6a to M6c, and the commit windows stay; no rule changed**
+  (**DD-148**).
+- 2026-12-04 — **Queue-cycle plan M5b: the ledger's rollover boundary stays 800 lines, measured
+  against volume D's one-line rows by `2026-11-10-queue-cycle-m5b-replay.sh`, its output
+  `2026-11-10-queue-cycle-m5b-replay.out` beside the plan; P2 no longer says the cap keeps a
+  search cheap, riding 18.0.0; the constitutions' "tens of kilobytes" parked** (**DD-146**,
+  **DD-147**).
+- 2026-12-04 — **Queue-cycle plan M5a: a topical ledger search prints one headline line per
+  matching row across the volume chain, wrapped rows included, before any row is read whole;
+  this runbook only** (**DD-145**).
+- 2026-12-04 — **Queue-cycle plan M4b: the Owner queue triaged — G1 into both command-guard
+  plans' Status, B1 into the build-output plan's, the backtick-quote and stand-down-exit
+  decisions into the gap plan's findings list as F1 and F2, the research-gaps leftovers parked
+  in the ledger; the release tag stays** (**DD-137**, **DD-144**).
+- 2026-12-04 — **Queue-cycle plan M4: a new or changed Owner-queue item fails past 5 sentences or
+  800 bytes, and each state-size ceiling FAIL says what the protected sections hold; the item's
+  form in Session discipline 7, the seed, both configs and P9, riding 18.0.0** (**DD-143**).
+- 2026-12-03 — **Queue-cycle plan M3b: a plan retires on its own trigger — the commit that
+  settles its last unit archives it, no merge gating, a parked or declined unit leaving as a
+  ledger row, a runner-driven plan one commit later — in Session discipline 5, the seed, P2 and
+  P16, riding 18.0.0; the build-output plan's archive trigger reworded** (**DD-142**).
+- 2026-12-03 — **Queue-cycle plan M3: a non-fork finding gets a default other than the Owner
+  queue — the plan's findings list, a fix class chosen at adoption, triggers stated beforehand,
+  and triage at a plan's close — in Session discipline 5 and 7, the seed and P8, P9 and P16;
+  the 17.1.1 draft re-headed as MAJOR 18.0.0** (**DD-140**, **DD-141**).
+- 2026-12-03 — **Queue-cycle plan M2: the state file's pressure and the queue's flow measured,
+  with `2026-11-10-queue-cycle-m2-replay.sh` and its output `2026-11-10-queue-cycle-m2-replay.out`
+  beside the plan; no rule changed** (**DD-139**).
+- 2026-12-03 — **Queue-cycle plan M1: Neon's review folded as rev 4, re-taken figures and the
+  queue's history added, M8b, M8d and M9 dropped** (**DD-138**).
+- 2026-12-03 — **Queue-cycle plan handed to the plan runner: Carbon decides each fork, no unit
+  adds to the Owner queue, M4b moves each queue item into the plan that carries it, and the M1
+  item left the queue** (**DD-137**).
+- 2026-12-03 — **The shipped suite's Windows harness defects fixed, drafted as PATCH 17.1.1:
+  wrapper-script shims, strict native symlinks, a byte-exact `--json` decode and
+  `core.longpaths` for two long-path cases; a native run of the final suite on Git Bash gave 300
+  passed, 0 failed, so the Windows queue item closed. The unit's second rule-review pass breached
+  "ONE pass per unit"** (**DD-134**, **DD-135**, **DD-136**).
+
+- 2026-12-03 — **The Windows suite failures investigated: both causes seen are in the suite's own
+  harness, the guard's no-Python path there still unmeasured; the queue item restated with them,
+  and the finished 17.1.0 train's Changelog lines folded** (**DD-133**).
+- 2026-12-03 — **N1's cross-plan order dropped, G1 proposing the order; the Windows exit-127
+  item kept in the queue** (**DD-132**).
+- 2026-12-03 — **The owner declined M3(e), M3b(d) and the Gemini CLI live probe; the probe item
+  closed, Antigravity being probed already** (**DD-131**).
+- 2026-12-03 — **Queue-cycle plan rev 3: the owner's answers to its §2, provisional adoption of
+  every unit pending M1, and Tideo's Decided non-items move measured** (**DD-130**).
+- 2026-12-03 — **Housekeeping: the `amh-v17.1.0` queue item closed, the tag seen on `origin` at
+  `db69953` that day; the adapter and ladder-throughput plans archived to `docs/history/`; the
+  queue-cycle plan's §2 item 11 and M4b table brought up to date** (no ledger row: no decision).
+- 2026-11-23 through 2026-12-02 — **The 17.1.0 train, folded: the Gemini CLI and Antigravity
+  adapter plan A0 to A5 with its live probes, re-probe and fixes, and the ladder-throughput
+  plan T0 to T3** (**DD-111** to **DD-129**; both plans in `docs/history/`).
 - 2026-11-26 — **Queue-cycle plan rev 2: the owner's four points on the queue's size, Tideo's
   item form, unapproved drafts and plans held live by a leftover, with re-taken measurements
   and two new units, M3b (a plan retires on its own trigger) and M4b (triage the open queue)**
   (no ledger row: nothing is decided yet).
-- 2026-11-25 — **Ladder throughput, T3 dropped: the full ladder is CPU-bound on 4 cores, so
-  splitting its longest stage cannot cut it by the 25% the plan required** (**DD-128**).
-- 2026-11-25 — **Ladder throughput, T2: `scripts/verify.sh` runs its five stages after the parse
-  check concurrently, at most `AMH_JOBS` at a time, printing each in the fixed order**
-  (**DD-127**).
-- 2026-11-25 — **Ladder throughput, T1: the command guard's self-test splits its cases across
-  `AMH_JOBS` workers and counts that each ran exactly once** (**DD-126**).
-- 2026-11-25 — **Ladder throughput, T0: the plan adopted, with the measurements behind it**
-  (**DD-125**).
-- 2026-11-25 — **Antigravity hooks reach Git Bash from `cmd.exe` and `sh` alike, its `run_command`
-  is read by the PowerShell reader on Windows, and the guard's parser stops writing `\r\n` on
-  Windows, which had sent Claude's PowerShell payloads to the bash reader** (**DD-123**,
-  **DD-124**).
-- 2026-11-25 — **Antigravity live probes: CLI print mode on Linux works; on the App on Windows
-  the hooks run in `cmd.exe` and the guard allows everything** (**DD-121**, **DD-122**).
-- 2026-11-23 through 2026-11-24 — **The Gemini CLI and Antigravity adapter plan, A0 to A5,
-  folded, with the Remote Agents probe and the live-probe fixes it needed; the research-gaps
-  plan and the merged pipefail plan archived** (**DD-111** to **DD-120**; the plan,
-  `docs/plans/2026-11-23-antigravity-gemini-adapter.md`).
 - 2026-11-22 — **Build-output secret scan, B0: a draft plan committed for a ladder rung that runs
   the secret scan over the build output an adopter names, a Resend redaction class and a seed
   sentence on client-exposed variables; B1, its review, is queued** (no ledger row: nothing is
   decided yet).
-- 2026-11-18 through 2026-11-19 — **The H4b follow-ups, the PR #75 review fixes F1 to F3 and
-  the pipefail race R1, folded** (**DD-097** to **DD-110**; `docs/history/`
-  `2026-11-01-harness-research-gaps-h4b-results.md` §5,
-  `2026-11-01-harness-research-gaps-h4b-probe.sh`, `2026-11-19-pr75-review-fixes.md` and
-  `2026-11-19-pipefail-grep-race.md`).
-- 2026-11-13 through 2026-11-17 — **The research-gaps plan's units and H4b follow-ups, folded**
-  (**DD-072** to **DD-096**, the plan's §1 and §5, companions
-  `2026-11-01-harness-research-gaps-h1-inventory.md`,
-  `2026-11-01-harness-research-gaps-h2-relocation.md`,
-  `2026-11-01-harness-research-gaps-h3-layout.md`,
-  `2026-11-01-harness-research-gaps-h4a-containment.md`,
-  `2026-11-01-harness-research-gaps-h5-classification.md` and
-  `2026-11-01-harness-research-gaps-h6-runs.md`).
-- 2026-07-25 through 2026-11-12 — **Everything before that, folded.** Founding through the
-  17.0.0 draft (**DD-001** to **DD-073**, **DC-020** to **DC-044**, and the volumes before them;
-  `docs/history/`).
+- 2026-07-25 through 2026-11-19 — **Everything before that, folded.** Founding through the
+  17.0.0 draft, the research-gaps plan and its H4b follow-ups, the PR #75 review fixes and the
+  pipefail race (**DD-001** to **DD-110**, **DC-020** to **DC-044**, and the volumes before
+  them; `docs/history/`).

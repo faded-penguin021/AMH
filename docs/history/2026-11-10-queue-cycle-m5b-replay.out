@@ -1,0 +1,73 @@
+== M5b replay at f66b6e0, 2026-12-04, LEDGER_LINE_CAP=800
+
+== Part 1: the volume chain
+volume              lines    bytes  rows  last_row    B/row    B/line  one-line
+docs/LEDGER.md        832    74276    36       822     1998        89      0/36
+docs/LEDGER_A.md      809    72493    26       763     2698        89      1/26
+docs/LEDGER_B.md      755    63440    39       747     1566        84      0/39
+docs/LEDGER_C.md      727    63529    44       723     1390        87      0/44
+docs/LEDGER_D.md      214   200497   145       214     1366       936   132/145
+(B/row counts only a row's own non-blank lines; B/line is the whole file's bytes over its lines.)
+
+== Part 2: volume D at each commit that changed it (date commit rows lines bytes last_row)
+2026-09-02 8ea473e 2 122 10337 120
+2026-09-02 6e79188 3 40 3663 40
+2026-09-02 35df502 6 45 6515 45
+2026-09-10 e5a9082 12 53 13813 53
+2026-10-03 2d7d7f9 35 94 40202 94
+2026-10-04 5910d25 37 98 42562 98
+2026-10-07 ea720f2 39 102 45929 102
+2026-11-06 e4dc726 61 125 80356 125
+2026-11-09 ffea953 67 131 89872 131
+2026-11-09 8b7c836 71 135 94383 135
+2026-11-19 6281bb5 110 178 150287 178
+2026-12-02 db69953 129 197 180765 197
+2026-12-03 df6b4cd 130 198 182231 198
+2026-12-03 2c0c6ee 131 199 182958 199
+2026-12-03 04bbac6 132 200 183614 200
+2026-12-03 8813240 133 201 185310 201
+2026-12-03 64d4648 136 204 188651 204
+2026-12-03 8312737 137 206 190159 206
+2026-12-03 34f8f61 138 207 191343 207
+2026-12-03 1c72cc4 139 208 192812 208
+2026-12-03 217df88 141 210 195681 210
+2026-12-03 b9c33ef 142 211 196897 211
+2026-12-04 28a26ad 143 212 197980 212
+2026-12-04 df8da7b 144 213 199203 213
+2026-12-04 f66b6e0 145 214 200497 214
+
+== Part 3: when volume D crosses the cap (ESTIMATED)
+lines per row so far 1.26; bytes per row 1366; preamble 32 lines, 2321 B
+a row starts past line 800 at about row 612, the volume then about 819 KB
+rate over the volume's life (2026-09-02 to 2026-12-04): 1.56 rows/day -> about 299 days to go
+rate over the last 30 days (from 2026-11-06, the oldest change inside them): 3.00 rows/day -> about 155 days to go
+at the same window's 1.06 lines per row: about row 699, about 935 KB, about 184 days at that rate
+(awk mktime is a gawk/mawk extension; both are on this host.)
+
+== Part 4: what a topical search returns (bytes: whole rows | headline lines)
+query                      LEDGER.md          LEDGER_A.md          LEDGER_B.md          LEDGER_C.md          LEDGER_D.md                chain
+Windows                          0|0                  0|0                  0|0              850|922           48625|8724           49475|9646
+command guard                 79|108                0|213              371|523              186|457           41652|7850           42288|9151
+ledger                     1936|1041            4083|1600            3624|2122            1388|1602           26352|4506          37383|10871
+rollover                        97|0              291|213              188|195                 97|0              762|154             1435|562
+(whole rows: grep -iF prints matching physical lines, which in volume D are whole rows and
+ in the wrapped volumes are fragments, so the closed volumes' whole-row figures are low.)
+
+== Part 5: what in scripts/ and scripts/guards/ names the live volume, and what walks the chain
+scripts/ladder.sh:678:chain_volumes() {
+scripts/ladder.sh:688:live_ledger() { chain_volumes | tail -1; }
+scripts/ladder.sh:849:	live=$(live_ledger)
+scripts/ladder.sh:867:	chain_volumes >"$TMP/chain"
+scripts/ladder.sh:961:	done < <(chain_volumes)
+scripts/guards/ledger-append-only.sh:75:materialize_head_chain() { # materialize_head_chain <out-dir>
+scripts/guards/ledger-append-only.sh:90:worktree_chain_paths() { # prints each worktree volume path, in chain order, live volume last
+scripts/guards/ledger-append-only.sh:115:load_chain() {
+scripts/guards/ledger-append-only.sh:117:	while IFS= read -r path; do CHAIN+=("$path"); done < <(worktree_chain_paths)
+scripts/guards/ledger-append-only.sh:363:materialize_head_chain "$TMPDIR/head-tree"
+scripts/guards/ledger-append-only.sh:382:load_chain
+scripts/guards/ledger-append-only.sh:384:live_volume=${CHAIN[${#CHAIN[@]} - 1]}
+scripts/guards/ledger-append-only.sh:417:	if [ "$home" != "$live_volume" ]; then
+scripts/guards/ledger-append-only.sh:418:		misfiled="$misfiled $id(in $home, live volume is $live_volume)"
+(ledger-append-only.sh names the live volume only to say where a NEW row belongs; it reads the chain.
+ Not matched above: path-refs.sh's row_in_ref loads one committed volume to slice out one row,
+ for a row whose path no longer resolves, and keeps only that row.)

@@ -373,9 +373,10 @@ fi
 # and its absence is escalated to `ls-remote` rather than reported as absence.
 #
 # Four outcomes, and NONE of them is "cannot tell" reported as "not there": unreachable is its
-# own branch, because a session that cannot ask must not be told the answer. The remote probe is
-# bounded by `timeout` where that exists and by GIT_TERMINAL_PROMPT=0 always — a boot sequence
-# that blocks on a credential prompt is worse than one that reports it could not look.
+# own branch, because a session that cannot ask must not be told the answer (AMH P3: a check
+# has three answers, and did-not-look never prints as clean). The remote probe is bounded by
+# `timeout` where that exists and by GIT_TERMINAL_PROMPT=0 always — a boot sequence that blocks
+# on a credential prompt is worse than one that reports it could not look.
 if [ -n "$VERSION_FILE" ] || [ -n "$RELEASE_TAG_PREFIX" ]; then
 	if [ -z "$VERSION_FILE" ] || [ -z "$RELEASE_TAG_PREFIX" ]; then
 		# Half-configured is a typo, not a choice. Silence here would be identical to the
@@ -419,13 +420,24 @@ fi
 
 # 3. Working-memory headroom, BEFORE any writing — so a session that needs to
 #    compress learns it now, not from a failed commit-time guard.
+#    Measured without carriage returns, as the ladder's size rung measures it: sized raw, a
+#    CRLF checkout sat a byte a line above its LF twin, and this line could warn of a trigger
+#    the ladder called within the band (AMH ledger row DD154).
 if [ -f "$STATE_FILE" ]; then
-	bytes=$(wc -c <"$STATE_FILE")
+	bytes=$(LC_ALL=C tr -d '\r' <"$STATE_FILE" | LC_ALL=C wc -c) || bytes=''
+	bytes=${bytes//[[:space:]]/}
 	warn_b=$((STATE_WARN_KB * 1024))
-	printf '· %s: %s KB measured; compression trigger is %s KB\n' "$STATE_FILE" "$((bytes / 1024))" "$STATE_WARN_KB"
-	if [ "$bytes" -gt "$warn_b" ]; then
-		say "    ⚠ compression trigger crossed — run ONE deep compression pass; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${STATE_COMPRESS_TO_SENTENCES} sentences before adding to it."
-	fi
+	case $bytes in
+	'' | *[!0-9]*)
+		say "· ⚠ $STATE_FILE could not be read — its size against the compression trigger was NOT measured."
+		;;
+	*)
+		printf '· %s: %s KB measured; compression trigger is %s KB\n' "$STATE_FILE" "$((bytes / 1024))" "$STATE_WARN_KB"
+		if [ "$bytes" -gt "$warn_b" ]; then
+			say "    ⚠ compression trigger crossed — run ONE deep compression pass; post-action ceilings require ≤ ${STATE_COMPRESS_TO_KB} KB AND ≤ ${STATE_COMPRESS_TO_SENTENCES} sentences before adding to it."
+		fi
+		;;
+	esac
 else
 	say "· ⚠ $STATE_FILE is missing — working memory is where every session starts."
 fi
@@ -463,8 +475,9 @@ fi
 # its "nothing" is hedged. A detached worktree is named by its commit and never its path, which
 # can carry a home directory, and one whose directory is gone (prunable) is not a place to read.
 #
-# Three outcomes, as with the release line: found, none, or could not look — and the last is
-# never reported as none. An unborn HEAD prints nothing: no commit, so nothing can build on it.
+# Three outcomes, as with the release line and AMH P3's three answers: found, none, or could not
+# look — and the last is never reported as none. An unborn HEAD prints nothing: no commit, so
+# nothing can build on it.
 wm_git() {
 	if command -v timeout >/dev/null 2>&1; then
 		GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 timeout 10 git "$@"

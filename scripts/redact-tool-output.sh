@@ -469,9 +469,9 @@ self_test() {
 	out=$(st_run "$(st_payload "$(printf '{"stdout":"downloading as %s\\n","stderr":"","interrupted":false,"exitCode":0,"tags":["a","b"]}' "$tok")")")
 	if [ -z "$out" ]; then
 		st_fail 'redacts a known shape' 'the hook produced no output at all'
-	elif printf '%s' "$out" | grep -qF "$tok"; then
+	elif grep -qF "$tok" < <(printf '%s' "$out"); then
 		st_fail 'redacts a known shape' 'the generated token survived into the hook response'
-	elif ! printf '%s' "$out" | grep -qF '[REDACTED:aws_access_key_id]'; then
+	elif ! grep -qF '[REDACTED:aws_access_key_id]' < <(printf '%s' "$out"); then
 		st_fail 'redacts a known shape' 'no redaction marker in the hook response'
 	else
 		st_pass 'redacts a known shape'
@@ -507,10 +507,10 @@ self_test() {
 	out=$(st_run "$(st_payload "$(printf '{"stdout":"%s\\n","stderr":""}' "$priv")")")
 	if [ -z "$out" ]; then
 		st_fail 'redacts a private key body carried in one JSON string' 'the hook produced no output at all'
-	elif printf '%s' "$out" | grep -qF "$body"; then
+	elif grep -qF "$body" < <(printf '%s' "$out"); then
 		st_fail 'redacts a private key body carried in one JSON string' \
 			'the base64 body survived — the marker was replaced over a live value'
-	elif ! printf '%s' "$out" | grep -qF '[REDACTED:private_key_body]'; then
+	elif ! grep -qF '[REDACTED:private_key_body]' < <(printf '%s' "$out"); then
 		st_fail 'redacts a private key body carried in one JSON string' 'no body marker in the response'
 	else
 		st_pass 'redacts a private key body carried in one JSON string'
@@ -520,7 +520,7 @@ self_test() {
 	tok="AKIA$(rand_upper 16)"
 	out=$(st_run "$(st_payload "$(printf '"token %s here"' "$tok")")")
 	shape=$(st_jq "$out" 'type(d["hookSpecificOutput"]["updatedToolOutput"]).__name__')
-	if [ "$shape" = str ] && ! printf '%s' "$out" | grep -qF "$tok"; then
+	if [ "$shape" = str ] && ! grep -qF "$tok" < <(printf '%s' "$out"); then
 		st_pass 'a string tool_response stays a string'
 	else
 		st_fail 'a string tool_response stays a string' "type: $shape"
@@ -533,8 +533,8 @@ self_test() {
 	out=$(st_run "$(st_codex_payload "$(printf '"token %s here"' "$tok")")")
 	shape=$(st_jq "$out" '[d.get("decision"), type(d.get("reason")).__name__, "hookSpecificOutput" in d]')
 	if [ "$shape" = "['block', 'str', False]" ] &&
-		! printf '%s' "$out" | grep -qF "$tok" &&
-		printf '%s' "$out" | grep -qF '[REDACTED:aws_access_key_id]'; then
+		! grep -qF "$tok" < <(printf '%s' "$out") &&
+		grep -qF '[REDACTED:aws_access_key_id]' < <(printf '%s' "$out"); then
 		st_pass 'Codex blocks the original and returns filtered model feedback'
 	else
 		st_fail 'Codex blocks the original and returns filtered model feedback' "got: ${out:0:200}"
@@ -548,7 +548,7 @@ self_test() {
 	tok="AKIA$(rand_upper 16)"
 	out=$(st_run "$(st_gemini_payload "$(printf '{"llmContent":"token %s here\\nline two","returnDisplay":"token %s here"}' "$tok" "$tok")")")
 	shape=$(st_jq "$out" '[d.get("decision"), "hookSpecificOutput" in d, d.get("reason", "").endswith("token [REDACTED:aws_access_key_id] here\nline two")]')
-	if [ "$shape" = "['deny', False, True]" ] && ! printf '%s' "$out" | grep -qF "$tok"; then
+	if [ "$shape" = "['deny', False, True]" ] && ! grep -qF "$tok" < <(printf '%s' "$out"); then
 		st_pass 'the Gemini CLI denies the original and returns the filtered llmContent'
 	else
 		st_fail 'the Gemini CLI denies the original and returns the filtered llmContent' "got: ${out:0:200}"
@@ -606,9 +606,9 @@ self_test() {
 	out=$(st_run "$(st_payload "$(printf '{"stdout":"%sBEGIN RSA PRIVATE KEY%s","stderr":"hello\\nworld\\n","path":"/home/user/scratch","token":"%s"}' "$dash" "$dash" "$body")")")
 	if [ -z "$out" ]; then
 		st_fail 'one leaf cannot redact another leaf' 'the hook produced no output at all'
-	elif ! printf '%s' "$out" | grep -qF 'hello' ||
-		! printf '%s' "$out" | grep -qF '/home/user/scratch' ||
-		! printf '%s' "$out" | grep -qF "$body"; then
+	elif ! grep -qF 'hello' < <(printf '%s' "$out") ||
+		! grep -qF '/home/user/scratch' < <(printf '%s' "$out") ||
+		! grep -qF "$body" < <(printf '%s' "$out"); then
 		st_fail 'one leaf cannot redact another leaf' \
 			"a later leaf was rewritten by an earlier leaf's open range: ${out:0:200}"
 	else
@@ -696,7 +696,7 @@ print(json.dumps(d))')")"
 		if [ -z "$out" ]; then
 			st_fail 'a Python that does not run is passed over, and redact.sh runs under this shell' \
 				'the hook produced no output: it used the stub python3, or ran redact.sh with the bash PATH names'
-		elif printf '%s' "$out" | grep -qF "$tok"; then
+		elif grep -qF "$tok" < <(printf '%s' "$out"); then
 			st_fail 'a Python that does not run is passed over, and redact.sh runs under this shell' \
 				'the token survived'
 		else
@@ -721,7 +721,7 @@ print(json.dumps(d))')")"
 		out=$(printf '%s' "$(st_payload "$(printf '{"stdout":"key %s\\n"}' "$tok")")" |
 			PATH="$shim:$PATH" "$BASH" "${BASH_SOURCE[0]}" 2>/dev/null)
 		rm -rf -- "$shim"
-		if [ -n "$out" ] && ! printf '%s' "$out" | grep -qF "$tok"; then
+		if [ -n "$out" ] && ! grep -qF "$tok" < <(printf '%s' "$out"); then
 			st_pass 'a Python 2 is passed over'
 		else
 			st_fail 'a Python 2 is passed over' 'the hook did not redact: it accepted the Python 2 and stood down'
@@ -742,7 +742,7 @@ print(json.dumps(d))')")"
 		out=$(cd "$shadow" && printf '%s' "$(st_payload "$(printf '{"stdout":"key %s\\n"}' "$tok")")" |
 			"$BASH" "$HERE/${BASH_SOURCE[0]##*/}" 2>/dev/null)
 		rm -rf -- "$shadow"
-		if [ -n "$out" ] && ! printf '%s' "$out" | grep -qF "$tok"; then
+		if [ -n "$out" ] && ! grep -qF "$tok" < <(printf '%s' "$out"); then
 			st_pass "a json.py in the session's folder does not stand redaction down"
 		else
 			st_fail "a json.py in the session's folder does not stand redaction down" \

@@ -4,8 +4,14 @@
 > B1.** Unit B1 is a review of this plan by gpt-6-astra at `-e high`, on the owner's instruction
 > of 2026-11-22, and the plan runner runs it. No code unit starts before B1's findings are folded
 > in as rev 2, and each code unit then starts only on the owner's explicit approval of that unit.
-> **Do not archive or delete this file in any unit**: the runner reads each unit's done marker
-> here to verify it. The session that merges the train archives it afterwards.
+> **Do not archive or delete this file in a unit the runner runs**: it reads each unit's done marker
+> here to verify it. Once every unit is done, parked or declined, it is archived under
+> `docs/PROTOCOLS.md` → **Session discipline** 5: by the next session after a runner-run final
+> unit, or in the commit that settles the last unit outside the runner. B1 alone does not
+> finish it, since B2 to B4 await the owner's decision on rev 2.
+> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run B1, then decide on
+> rev 2 (owner, 2026-11-22); the review's first question is whether the incident bar admits the
+> plan at all (§2, item 2). No check settles it.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.**
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
@@ -124,8 +130,8 @@ the new scan sees every shape in the post from its first run. B1 may change the 
   it. It does not take a finding on the reviewer's word. What the plan can absorb becomes rev 2;
   a decision that is the owner's goes to the Owner queue; every finding gets a row in a new §5.
 - **Pass owed:** this unit is the pass. One fresh-context reviewer; nobody reviews it again.
-- **Acceptance (binary):** rev 2 is committed; §5 has a row for every finding; the B1 Owner-queue
-  item has become "decide whether to adopt rev 2, and which units"; `scripts/ladder.sh
+- **Acceptance (binary):** rev 2 is committed; §5 has a row for every finding; the B1 entry in this
+  plan's Status has become "decide whether to adopt rev 2, and which units"; `scripts/ladder.sh
   --guards-only` passes.
 
 ### B2 — `redact.sh` recognises the post's missing shape (widening of output redaction)

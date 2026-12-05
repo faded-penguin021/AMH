@@ -50,7 +50,7 @@ unreadable_detail=''
 #   3 — unclassifiable. Reachable history cannot show which commit introduced the row and the
 #       configured default-branch baseline does not carry it either. Reported as an explicit
 #       WARN: "I could not look" is not "I looked and it was fine", and it is not a newly
-#       broken path either (DC-002's direction rule).
+#       broken path either (DC-002's direction rule; AMH P3: a check has three answers).
 #
 # Deliberately ledger-ROW-only. Ordinary documentation is editable and must follow a target
 # when it moves, and so must a ledger volume's PREAMBLE, which is editable legislation rather

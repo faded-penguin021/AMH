@@ -8,6 +8,12 @@
 > command-guard gap.** What gates a unit here is what it would newly refuse, not whether the
 > loss has happened yet.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.**
+> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run G1, one gpt-6-astra
+> `-e high` review of this plan and the cc-safety-net plan, then decide adoption of both together
+> and which units (owner, 2026-11-10, with N1's mandate, §2, item 2); the owner launches it or a
+> session that can. Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap
+> is still open. The queue's backtick-quote and stand-down-exit decisions are findings F1 and F2
+> (§8).
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -42,8 +48,8 @@ Two reviews of `scripts/command-guard.sh`, both asked for by the owner on 2026-1
 - the cc-safety-net plan: a listed secret sent off the machine (N3), credential stores at a
   fixed path (N4), the `git checkout` spellings of `git restore` (N5), the string after
   `bash -c` (N7a, N7b), `find` (N8), the verbs it defers (N9), and its not-taken list;
-- the Owner queue's open items: a quote inside backticks, and the payload parser on a
-  non-UTF-8 code page (**DD-069**);
+- two items the Owner queue held on 2026-11-10: a quote inside backticks, a finding of this
+  plan since 2026-12-04 (§8, F1), and the payload parser on a non-UTF-8 code page (**DD-069**);
 - the research-gaps plan's host-sandbox units (H4a, H4b);
 - the STATE **Decided non-items**. Two of them bound the designs here: a guard never opens a
   file to classify a command (**DB-027**), and no script detects a host or a session through
@@ -389,8 +395,9 @@ of its own; G1 is its review.
 - **The fold.** A session re-checks each finding against the tree before accepting it, applies
   what the mandate covers (§2, item 2), sends the rest to the Owner queue, and gives every
   finding a row. A finding is not accepted on the reviewer's word, as none of §6's were.
-- **Acceptance (binary).** rev 2 is committed; every finding has a row; the G1 Owner-queue
-  item has become "decide whether to adopt rev 2, and which units"; `--guards-only` passes.
+- **Acceptance (binary).** rev 2 is committed; every finding has a row; the G1 entry in this
+  plan's Status has become "decide whether to adopt rev 2, and which units"; `--guards-only`
+  passes.
 
 #### G2 — the pre-push rail decides the unfetched-tip case, and does not depend on an execute bit (defect)
 
@@ -584,7 +591,7 @@ the hook-file deny rail and the adapter pins. §3.8 measures where that does not
 | A glob in a secret-file operand | spill-guard plan §5, not planned | one data point for whoever reopens it: `cat .env.*` is DENY and `cat .env*` is ADV |
 | State files outliving a session (external review 4B) | `scripts/session-start.sh` rearms them at every start; `AGENTS.md` step 1 covers a host with no start hook | a session identifier is the **DA-022** non-item; G7's per-text key makes the question moot for those tiers |
 | A deletion in a `trap` string; a `$(…)` in an unquoted heredoc body | the header: shell strings, heredoc bodies | measured ALLOW; named classes |
-| A quote inside backticks | Owner queue | — |
+| A quote inside backticks | this plan's §8, F1 | was an Owner-queue item until 2026-12-04 |
 | Containment by the host's sandbox | research-gaps plan, H4a and H4b | — |
 
 ## 6. The external review, finding by finding
@@ -628,3 +635,24 @@ this plan's own.
   owed at unit start. No search for public incidents was made either; under §2's item 3 none
   is required.
 - Every remedy in §4 is a design, not a measurement of new code.
+
+## 8. Findings
+
+Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
+citations (`docs/PROTOCOLS.md` → **Session discipline** 5). Two findings: two proposed units,
+none parked.
+
+- **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
+  backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
+  opening a string that hides the rest; the guard's header names it, and it reaches heredoc
+  bodies too (**DD-059**). Check: `scripts/command-guard.sh --command "echo \`echo 'x\`; printenv"`
+  — exit 0 means open. **Disposition:** a proposed unit, which G1 scopes and which runs only on
+  the owner's approval at the plan's adoption (§2, item 1). **No fork:** no unit in flight waits
+  on it, and the choice it needs is the adoption decision the owner already holds.
+- **F2 — whether the command guard's stand-down exits answer Antigravity.** An unreadable
+  payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25).
+  Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no output means
+  open. **Disposition:** a proposed unit, beside G3's unreadable-payload fork (§2, item 6), which
+  G1 places in G3 or in a unit of its own, and which runs only on the owner's approval. **No
+  fork:** no unit in flight waits on it, and no session decides it: the user-visible choice it
+  holds goes to the owner through G3's fork (§2, item 6) and the plan's adoption.

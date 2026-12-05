@@ -14,6 +14,9 @@
 # implementation deliberately counts bytes under LC_ALL=C: that is locale-stable across
 # POSIX shells and matches the harness's existing byte-oriented size checks. ASCII text therefore counts as one byte per
 # character; non-ASCII UTF-8 counts by encoded bytes, not Unicode scalar values. See DB-012.
+# A new row's carriage returns are not counted and its trailing line of them alone is trimmed as
+# blank, as the ladder's row rung does, so a new CRLF row is charged the bytes its LF twin is
+# (DD-154). That is the byte cap only: a committed row is still compared byte for byte.
 
 set -uo pipefail
 
@@ -150,7 +153,9 @@ extract_rows() { # extract_rows <tree-dir> <rows-dir>
 			function flush(    file, n) {
 				if (id == "") return
 				n = count
-				while (n > 1 && lines[n] == "") n--
+				# A line of carriage returns alone is blank too, as the ladder trims it, or a
+				# CRLF row kept its trailing blank line and was charged bytes its LF twin is not.
+				while (n > 1 && lines[n] ~ /^\r*$/) n--
 				file = out "/" id
 				for (i = 1; i <= n; i++) print lines[i] >file
 				close(file)
@@ -182,8 +187,10 @@ validate_row_cap() { # validate_row_cap <row-file> <id>
 	[ "${LEDGER_ROW_CHAR_CAP:-0}" -gt 0 ] || return 0
 	# Locale-stable character policy: count bytes with LC_ALL=C. For this Markdown ledger's
 	# normal ASCII prose that is one byte per character; UTF-8 non-ASCII text is charged by
-	# encoded bytes so the same row has the same verdict on every host locale.
-	count=$(LC_ALL=C wc -c <"$row") || exit 1
+	# encoded bytes so the same row has the same verdict on every host locale. Carriage
+	# returns are not counted, as the ladder's row rung does not count them, so a CRLF row is
+	# charged what its LF twin is (DD-154).
+	count=$(LC_ALL=C tr -d '\r' <"$row" | LC_ALL=C wc -c) || exit 1
 	count=${count//[[:space:]]/}
 	if [ "$count" -gt "$LEDGER_ROW_CHAR_CAP" ]; then
 		fail "ledger append-only: $id is a new ledger row with $count byte-counted character(s), crossing rejection boundary LEDGER_ROW_CHAR_CAP=$LEDGER_ROW_CHAR_CAP — approaching this rejection boundary means the material probably contains narrative or multiple lessons; split it, keep only the durable conclusion, or route it to docs/history/ with a concise pointer; historical committed rows and sanctioned metadata-only additions are exempt"
@@ -339,18 +346,49 @@ allowed_metadata_only() { # allowed_metadata_only <base-row> <current-row>
 	return "$rc"
 }
 
-if ! git rev-parse --verify -q HEAD >/dev/null; then
-	printf 'ledger append-only: no HEAD commit yet; nothing to compare\n'
-	exit 0
-fi
-
-if ! git diff --name-only HEAD -- "$LEDGER_DIR" | awk -v base="$LEDGER_BASENAME" '
-	$0 == "docs/" base ".md" { found = 1 }
-	$0 ~ "^docs/" base "_[A-Z]+[.]md$" { found = 1 }
-	END { exit found ? 0 : 1 }
-'; then
-	printf 'no committed ledger rows changed against HEAD'
-	exit 0
+# Which rows are committed is judged against HEAD (DC-020), and with no commit yet none is: every
+# row is new and gets the new-row checks, as the ladder's row rung measures every row then.
+# Printing "nothing to compare" there let a repository's first ledger through unread, and its
+# rows became exempt history on the commit that added them (DD-148). A HEAD that
+# names no commit in a repository WITH history — a broken branch ref, an orphan branch — is
+# neither case, and so is no repository at all: this guard says it checked nothing.
+unborn=0
+baseline='against HEAD'
+if git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+	# Untracked volumes are listed beside the diff, because `git diff HEAD` sees tracked paths
+	# only: a NEW volume — the file every rollover creates — sat outside this guard until it was
+	# staged, so the first rows of a volume skipped the plan-path, row-cap and misfiled checks.
+	# Each listing's status is read on its own: piped into the filter, a failed `git diff` read
+	# as "no ledger change". `core.quotePath` off, and the configured prefix compared literally,
+	# as the ladder's rung does, so neither a non-ASCII byte nor a `+` in LEDGER_DIR hides a
+	# volume. The filter used to hard-code `docs/`, whatever LEDGER_DIR said.
+	if ! tracked=$(git -c core.quotePath=false diff --name-only HEAD -- "$LEDGER_DIR"); then
+		fail "ledger append-only: git could not list the changes against HEAD under $LEDGER_DIR — this guard checked NOTHING"
+	fi
+	if ! untracked=$(git -c core.quotePath=false ls-files --others --exclude-standard -- "$LEDGER_DIR"); then
+		fail "ledger append-only: git could not list the untracked files under $LEDGER_DIR — this guard checked NOTHING"
+	fi
+	printf '%s\n%s\n' "$tracked" "$untracked" | DIR=$LEDGER_DIR BASE=$LEDGER_BASENAME LC_ALL=C awk '
+		BEGIN { p = ENVIRON["DIR"] "/" ENVIRON["BASE"] }
+		$0 == p ".md" { found = 1 }
+		index($0, p "_") == 1 && substr($0, length(p) + 2) ~ /^[A-Z]+[.]md$/ { found = 1 }
+		END { exit found ? 0 : 3 }
+	'
+	case $? in
+	0) ;;
+	3)
+		printf 'no ledger volume differs from HEAD, tracked or untracked — no committed or new ledger row to check\n'
+		exit 0
+		;;
+	*) fail "ledger append-only: could not read the list of changed paths under $LEDGER_DIR — this guard checked NOTHING" ;;
+	esac
+elif ! git rev-parse --git-dir >/dev/null 2>&1; then
+	fail "ledger append-only: git names no repository here, so no committed ledger to compare — this guard checked NOTHING"
+elif commits=$(git rev-list -n 1 --all --reflog 2>/dev/null) && [ -z "$commits" ]; then
+	unborn=1
+	baseline='with no commit yet'
+else
+	fail "ledger append-only: HEAD names no commit git can read, and this repository is not new — this guard checked NOTHING"
 fi
 
 # Checked: with it empty the guard went red only because writing `/head-tree` failed, a
@@ -360,13 +398,22 @@ if ! TMPDIR=$(mktemp -d) || [ -z "$TMPDIR" ] || [ ! -d "$TMPDIR" ]; then
 	exit 1
 fi
 trap 'rm -rf "$TMPDIR"' EXIT
-materialize_head_chain "$TMPDIR/head-tree"
+if [ "$unborn" -eq 0 ]; then
+	materialize_head_chain "$TMPDIR/head-tree"
+else
+	mkdir -p "$TMPDIR/head-tree" || exit 1
+fi
 copy_worktree_chain "$TMPDIR/work-tree"
-extract_rows "$TMPDIR/head-tree" "$TMPDIR/head-rows"
+if [ "$unborn" -eq 0 ]; then
+	extract_rows "$TMPDIR/head-tree" "$TMPDIR/head-rows"
+else
+	mkdir -p "$TMPDIR/head-rows" || exit 1
+fi
 extract_rows "$TMPDIR/work-tree" "$TMPDIR/work-rows"
 
 checked=0
 for base_row in "$TMPDIR"/head-rows/D*-*; do
+	[ "$unborn" -eq 0 ] || break
 	[ -e "$base_row" ] || fail 'ledger append-only: checked nothing in HEAD ledger rows'
 	id=${base_row##*/}
 	current_row="$TMPDIR/work-rows/$id"
@@ -427,7 +474,8 @@ done
 # adopter switches off rather than reads. The append-only rules above stay hard failures:
 # this one is about WHERE a new row was filed, not whether history was rewritten.
 if [ -n "$misfiled" ]; then
-	warn_exit "ledger append-only: new row(s) filed where a reader following the ledger's own rules will not look —${misfiled}. New rows belong at the end of the live volume, and a D<prefix>-NNN id resolves in the volume its prefix names. Move the row, or say in the commit why this one belongs where it is. Adding [cited] or a supersession/correction pointer to an existing row anywhere in the chain is unaffected. Checked $checked committed and $new_checked new row(s) against HEAD."
+	warn_exit "ledger append-only: new row(s) filed where a reader following the ledger's own rules will not look —${misfiled}. New rows belong at the end of the live volume, and a D<prefix>-NNN id resolves in the volume its prefix names. Move the row, or say in the commit why this one belongs where it is. Adding [cited] or a supersession/correction pointer to an existing row anywhere in the chain is unaffected. Checked $checked committed and $new_checked new row(s) $baseline."
 fi
 
-printf 'checked %d committed ledger row(s) and %d new ledger row(s) against HEAD' "$checked" "$new_checked"
+[ "$new_checked" -gt 0 ] || [ "$checked" -gt 0 ] || fail "ledger append-only: the ledger volumes held no row at all — this guard checked NOTHING"
+printf 'checked %d committed ledger row(s) and %d new ledger row(s) %s\n' "$checked" "$new_checked" "$baseline"
