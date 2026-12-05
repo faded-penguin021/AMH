@@ -24,9 +24,9 @@ names one of them by its heading alone, that is the file it means.
 | `harness/templates/scripts/MANIFEST.sha256` | hashes of the shipped scripts, installed beside them | **generated** — rebuilt and diffed by a guard |
 | `harness/dist/AMH.md` | the single-file bundle | **generated** — rebuilt and diffed by a guard |
 | `harness/VERSION` | the harness version | single source; lockstep-checked |
-| `scripts/*.sh` (five) + `scripts/MANIFEST.sha256` | this repo's instance of the shipped files | byte-identical copies (D-002) |
+| `scripts/*.sh` (six) + `scripts/MANIFEST.sha256` | this repo's instance of the shipped files | byte-identical copies (D-002) |
 | `scripts/verify.sh`, `scripts/guards/*`, `scripts/tests/*` | this repo's local verification | the ladder's only two extension points; `tests/` hangs off `verify.sh` |
-| `scripts/amh-init.sh`, `scripts/build-dist.sh`, `scripts/build-manifest.sh` | repo-local tooling: instantiate an adopter, generate the bundle, generate the integrity manifest | not shipped — they run FROM here, never inside an adopting repo |
+| `scripts/amh-init.sh`, `scripts/build-dist.sh`, `scripts/build-manifest.sh`, `scripts/bootstrap.sh` | repo-local tooling: instantiate an adopter, generate the bundle, generate the integrity manifest, bootstrap this repo's toolchain in a remote session | not shipped — they run FROM here, never inside an adopting repo |
 | `conformance/` | behavioural scenarios for the prose rules no guard can reach | repo-local, never installed; evaluators compute their own evidence |
 | `docs/PROTOCOLS.md` | the procedures every session is bound by | legislation: changes only under its rule-review protocol; the constitution's pointers into it are guarded |
 | `docs/STATE.md` | working memory | capped, compressible, Owner queue protected |

@@ -22,7 +22,7 @@ selects which seed prose lands in the target tree, and nothing else:
 
 | Profile | Seeds it installs | When it is right |
 |---|---|---|
-| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh` | a new adoption, and most repos indefinitely |
+| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh`, `.gitattributes` | a new adoption, and most repos indefinitely |
 | `full` | + the archive tier (`docs/history/`) | something has been retired whole and needs a home |
 
 The layers are deliberately unlike each other. The **shipped scripts are parametric** —
@@ -57,7 +57,7 @@ clarified runbook or constitution in the same change, not more rules.
 **The ledger earns its cost** once two or more distinct sessions (or agents) touch the repo. It
 is the only channel through which session N's shipped bug teaches session N+9's review pass.
 
-**Human effort budget.** The owner's recurring touchpoints are exactly three: merge squash PRs,
-action the Owner queue, and drop manual-test findings into Incoming findings. Every other
-mechanism runs agent-side. If a proposed addition to the harness increases the owner's
+**Human effort budget.** The owner's recurring work is kept deliberately small: merging squash
+PRs, actioning the Owner queue, and dropping manual-test findings into Incoming findings are the
+standing examples. Everything else runs agent-side. If a proposed addition to the harness increases the owner's
 per-change workload, it is probably wrong (see P3).

@@ -9,9 +9,12 @@ you are not watching. Soon you spend more time reconstructing context and review
 work than building.
 
 **AMH helps an agent pick up where the last session stopped, prove its work, and stay inside
-the boundaries you set.** It is a lightweight set of Markdown files and Bash scripts that
-lives in your repository—no service, database, or vendor lock-in. The default installation is
-deliberately small, and you add the deeper process only when the project earns it.
+the boundaries you set.** It is a set of Markdown files and Bash scripts that lives in your
+repository—no service, database, or vendor lock-in. The scripts are not small: the command
+guard alone runs to thousands of lines. But they are shipped whole, byte-identical in every
+adopting repository, and never yours to edit. What is yours is the prose, `amh.conf` and the verification set. The
+default install gives you every document the constitution sends a session to from the first day. Its playbooks, ledger rows and guards grow only
+when the project earns them.
 
 In familiar terms:
 
@@ -38,8 +41,8 @@ wrong release.
 ## Quick Start
 
 You can preview or install AMH yourself, but the shortest path is to let the coding agent
-already inside your repository do the work. Paste it the prompt below. The agent will ask how
-much process you want before it changes your project.
+already inside your repository do the work. Paste it the prompt below. The agent will ask which
+install profile you want before it fills anything in.
 
 **Supported toolchains.** AMH's scripts run with Bash 3.2 or newer. Linux distributions with
 the usual GNU userland and macOS with its stock Bash and BSD userland are supported directly.
@@ -76,8 +79,10 @@ delete `AMH-ADOPT.md` once adoption is complete.
 Do not invent repository information. Derive it from the repository wherever possible.
 ```
 
-That is the whole adoption path. The agent's first instruction in `AMH-ADOPT.md` is to ask you
-how much of the harness you want, so nothing large lands without your say-so.
+That is the whole adoption path. The installer lays down the default install before the agent
+reads anything. The agent's first instruction in `AMH-ADOPT.md` is then to ask you which
+install profile you want, before it fills in a single slot, so the archive tier lands only
+on your say-so.
 
 Prefer to drive it yourself? Run the same clone, then the installer against a path — it takes a
 `--dry-run` that writes nothing:
@@ -125,7 +130,7 @@ would hand you a constitution that reads as finished and asserts nothing — but
 *in your repository* can read it and fill them honestly.
 
 So the init run installs `AMH-ADOPT.md`, a brief addressed to that agent rather than to you. It
-tells the agent to ask you how much of the harness you want, fill the slots from your
+tells the agent to ask you which install profile you want, fill the slots from your
 repository, put your real commands in `scripts/verify.sh`, drive the ladder green, and then
 delete the brief. It carries no checkboxes and nothing downstream reads a word of it:
 the ladder is the **mechanical acceptance gate**, run in your repo, green. That green result is
@@ -330,7 +335,8 @@ rather than replacing it:
 **It fits** a repository with a single human owner, maintained by agent sessions that run one
 at a time, with that human in the loop for merges and for the decisions an agent is not
 entitled to make. Any agent, any model vendor. It works on a solo side project as well as on
-a production codebase — the smaller the repo, the smaller the subset you should adopt.
+a production codebase. The install is the same either way; a small repo simply grows less
+into it.
 
 **It does not fit** — and will not be stretched to fit — multi-owner arbitration, concurrent
 agent sessions on the same repo, or external-contributor PR flows. Each of those needs
@@ -340,18 +346,19 @@ no diagnostics for.
 
 Two honest costs, before you adopt:
 
-- **The owner has recurring work.** Exactly three touchpoints: merge the squash PRs, action
-  the Owner queue, and drop manual-test findings where the next session will read them. If a
-  mechanism ever increases that per-change workload, the mechanism is wrong.
+- **The owner has recurring work.** You merge the squash PRs, answer the Owner queue, and
+  drop manual-test findings where the next session will read them. The aim is to keep that
+  per-change work small. A mechanism that grows it is suspect.
 - **The value is cumulative.** The ledger and the guards pay for themselves once two or more
   distinct sessions have touched the repo. On day one they are overhead.
 
-## Start smaller than this
+## Grow into it
 
-Adopting all of it on day one is the common mistake. The default install is the documents —
-a constitution, the protocols it binds every session to, a runbook, a state file and a ledger —
-plus a single verification command, and that is already the smallest tree in which every
-document the constitution names exists. What you grow into is the machinery around it.
+There is no smaller install to start from. The default is the documents — a constitution, the
+protocols it binds every session to, a runbook, a state file and a ledger — plus a single
+verification command, and that is the smallest tree in which every document the constitution
+names exists. The mistake to avoid is writing every playbook, ledger row and guard on day one. What you grow is what
+goes inside them, and the machinery around them.
 
 Write playbooks into the runbook as the recurring jobs show up, not before. Write a ledger row
 the first time you catch yourself re-explaining a past mistake to a fresh session. Add a guard
@@ -359,18 +366,19 @@ the first time a rule is actually violated — a botched guard that passes when 
 worse than no guard, so each one lands with a fixture test proving it can fail.
 
 Start with `scripts/verify.sh` holding nothing but your verification commands; the shipped
-`ladder.sh` stays as delivered, and its guards activate on artifact presence, so the pieces you
-have not adopted yet report as skipped — or warn that they checked nothing — rather than red.
+`ladder.sh` stays as delivered, and its guards activate on artifact presence, so the pieces your
+tree does not have yet report as skipped — or warn that they checked nothing — rather than red.
 Treat the first few sessions as a
 shakedown: when a rule proves ambiguous, the fix is clearer prose in the same change, not
 another rule.
 
 ## Reading the harness itself
 
-If you would rather read the whole thing before deciding, `harness/dist/AMH.md` is the entire
-harness as one document — design principles, the constitution, the scaffolds. It is generated
-from the same template files `amh-init.sh` copies, so the document and the artifacts cannot
-disagree. Read the principles first: most pieces earn their keep only in combination, and
+If you would rather read the whole thing before deciding, `harness/dist/AMH.md` is the
+harness's prose as one document — design principles, the constitution, the scaffolds. The seeds
+and adapter configs it reproduces are included from the same template files `amh-init.sh`
+copies, so those cannot disagree with it. The shipped scripts are described there, not
+reproduced; read them in `harness/templates/scripts/`. Read the principles first: most pieces earn their keep only in combination, and
 knowing why a mechanism exists is what lets you adapt it instead of cargo-culting it.
 
 ## Repo map
@@ -382,6 +390,7 @@ CLAUDE.md            pointer stub for Claude Code; adapters stay thin
 CONTRIBUTING.md      how to change the harness: release flow, semver policy, review bar
 LICENSE              MIT
 amh.conf             this repo's harness settings; the shipped scripts read it at runtime
+.gitattributes       line-ending rules: the seed's, extended over the sources this repo ships
 .gitignore
 .claude/settings.json   Claude Code adapter: permission rails and lifecycle hooks
 .codex/config.toml      Codex adapter: honest repository-local capability declaration
@@ -395,11 +404,13 @@ amh.conf             this repo's harness settings; the shipped scripts read it a
 .agents/agents/amh-rule-reviewer.md  Antigravity adapter: read-only rule-review subagent
 docs/
   STATE.md           working memory: current state, Owner queue, changelog
+  PROTOCOLS.md       the procedures every session is bound by
   RUNBOOK.md         playbooks
   LEDGER.md          permanent memory: append-only D-NNN rows
   LEDGER_A.md        continuation volumes, capped by line count; STATE names the live one
   LEDGER_B.md
   LEDGER_C.md
+  LEDGER_D.md
   UPGRADING.md       for an adopting repo moving to a newer harness version
   history/           frozen archive: completed plans and other documents retired whole
   plans/             active multi-session build plans (absent when none is active)
@@ -407,7 +418,7 @@ harness/             THE PRODUCT — what an adopter copies
   VERSION            the version this tree distributes
   CHANGELOG.md       per-release notes, each with an Upgrading section
   PLACEHOLDERS.md    every slot in the templates and what it means
-  src/               the harness prose, in five parts
+  src/               the harness prose, in five files: overview, Parts 1-3, adaptation notes
   dist/AMH.md        GENERATED single-file bundle — never hand-edited
   templates/
     AMH-ADOPT.md     the adoption brief, written into an adopter's tree for their agent
@@ -422,18 +433,25 @@ scripts/             THE INSTANCE — this repo living under what it ships
   ladder.sh redact.sh redact-tool-output.sh command-guard.sh session-start.sh test-ladder-guards.sh
                      byte-identical copies of the shipped scripts, held by a cmp guard
   MANIFEST.sha256    their hashes, as shipped — the copy an adopter's ladder checks
-  verify.sh          this repo's verification set — the ladder's extension point
+  verify.sh          this repo's verification set — one of the ladder's two extension points
+  bootstrap.sh       this repo's toolchain bootstrap; session-start.sh runs it in a remote session
   amh-init.sh        instantiate the harness into a target repo
   build-dist.sh      regenerate the bundle
   build-manifest.sh  regenerate the integrity manifest
   guards/            repo-local guards; the ladder runs every one it finds here
   tests/             fixtures for the repo-local guards, and the end-to-end init test
+  fixtures/          stored test inputs a guard cannot generate at runtime
 conformance/         behavioural scenarios for the prose rules no guard can reach
+  README.md          how the lab works, and what a green run does not say
   scenarios/         each builds its own disposable repo at runtime; nothing is stored
   evaluators/        one per scenario; computes its evidence in its own process
   runners/           one concrete runner — isolate, launch, evaluate, throw away
+  arms/              alternative tree shapes a scenario can be run against
   selftest.sh        deterministic, blocks CI, and says nothing about how an agent behaves
-.github/workflows/   CI, which runs the same ladder and nothing else
+.github/
+  pull_request_template.md  the headings every PR description uses
+  workflows/ci.yml          the same ladder, plus portability checks a single host cannot run
+  workflows/release.yml     verifies a pushed tag and publishes the bundle
 ```
 
 `conformance/` is the one directory here that is neither the product nor the instance running

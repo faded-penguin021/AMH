@@ -11,7 +11,8 @@ diagnosable as the harness evolves.
 This is an operating harness for **any** repository maintained by agentic AI sessions — any
 agent, any model vendor — with a human in the loop. It is deliberately agent-agnostic: the
 behaviour lives in a constitution file, a protocols file, a state file, a runbook, an
-append-only ledger and a handful of shell scripts, and each agent gets a thin adapter that wires them up.
+append-only ledger and a set of shipped shell scripts that verify the work and guard the session,
+and each agent gets a thin adapter that wires them up.
 
 It has three parts:
 
@@ -28,8 +29,9 @@ that genuinely does not apply — but read Part 1 first: most pieces earn their 
 combination.
 
 **Source of truth.** The canonical home of this harness is a repository that both distributes
-it and is maintained under it. This file is generated there from the same template files an
-adopting repo copies, so the document and the artifacts cannot disagree. If you have the
+it and is maintained under it. This file is generated there, and the scaffolds it reproduces are
+included from the same template files an adopting repo copies, so those cannot disagree with it;
+the shipped scripts are described here, not reproduced. If you have the
 repository, prefer `scripts/amh-init.sh` over copying out of this document by hand.
 
 ---
@@ -1200,7 +1202,7 @@ repository's constitution, and this file only points at it.
 
 ## Part 3 — Scaffolds
 
-Seven files and one config directory. The prose scaffolds are **seeds**: copied once, then owned
+The prose scaffolds are **seeds**: copied once, then owned
 by the adopting repo. The scripts are **artifacts**: copied verbatim, parameter-free, and
 upgradeable — they read `amh.conf` at runtime, take repo-specific guards from
 `scripts/guards/*.sh`, and take the verification set from `scripts/verify.sh`. That split is
@@ -2358,8 +2360,8 @@ The guards it ships with:
   push-protection layer, which fires at push; this guard is the earlier, commit-time net. One
   consequence: any fixture token in the tree must be runtime-generated, never a stored literal.
   **`redact.sh` is a hard dependency of this guard, not an optional one**: it IS the scan, so
-  its absence FAILS the ladder rather than skipping, and the smallest-useful-subset path may
-  not drop it while keeping this rung. Neither may its file mode decide anything — run it
+  its absence FAILS the ladder rather than skipping, and no adopter may drop it while
+  keeping this rung. Neither may its file mode decide anything — run it
   through `bash`, and prove it still works on a generated token before trusting its silence. A
   filter that is missing, empty, truncating or pass-through otherwise reports every file clean,
   which is the same hole as having no scan while looking greener than one.
@@ -2952,7 +2954,7 @@ owner's call. That work is nobody's idea of a good use of the owner's evening, a
 exactly what an agent sitting in the codebase is good at.
 
 So the installer writes one more file into the adopting tree — `AMH-ADOPT.md`, addressed to
-the agent rather than to the human. It asks the owner how much of the harness they want,
+the agent rather than to the human. It asks the owner which install profile they want,
 fills the slots from the repository itself, writes the real build and test commands into
 `scripts/verify.sh`, drives the ladder green, and ends by telling the agent to delete it.
 Adoption then costs the owner two commands and one sentence: *read the brief and follow it*.
@@ -3224,7 +3226,7 @@ selects which seed prose lands in the target tree, and nothing else:
 
 | Profile | Seeds it installs | When it is right |
 |---|---|---|
-| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh` | a new adoption, and most repos indefinitely |
+| `standard` — the default | constitution, agent pointer, protocols, runbook, working memory, ledger, `verify.sh`, `.gitattributes` | a new adoption, and most repos indefinitely |
 | `full` | + the archive tier (`docs/history/`) | something has been retired whole and needs a home |
 
 The layers are deliberately unlike each other. The **shipped scripts are parametric** —
@@ -3259,8 +3261,8 @@ clarified runbook or constitution in the same change, not more rules.
 **The ledger earns its cost** once two or more distinct sessions (or agents) touch the repo. It
 is the only channel through which session N's shipped bug teaches session N+9's review pass.
 
-**Human effort budget.** The owner's recurring touchpoints are exactly three: merge squash PRs,
-action the Owner queue, and drop manual-test findings into Incoming findings. Every other
-mechanism runs agent-side. If a proposed addition to the harness increases the owner's
+**Human effort budget.** The owner's recurring work is kept deliberately small: merging squash
+PRs, actioning the Owner queue, and dropping manual-test findings into Incoming findings are the
+standing examples. Everything else runs agent-side. If a proposed addition to the harness increases the owner's
 per-change workload, it is probably wrong (see P3).
 

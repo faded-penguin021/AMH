@@ -2,7 +2,7 @@
 
 ## Part 3 — Scaffolds
 
-Seven files and one config directory. The prose scaffolds are **seeds**: copied once, then owned
+The prose scaffolds are **seeds**: copied once, then owned
 by the adopting repo. The scripts are **artifacts**: copied verbatim, parameter-free, and
 upgradeable — they read `amh.conf` at runtime, take repo-specific guards from
 `scripts/guards/*.sh`, and take the verification set from `scripts/verify.sh`. That split is
@@ -216,8 +216,8 @@ The guards it ships with:
   push-protection layer, which fires at push; this guard is the earlier, commit-time net. One
   consequence: any fixture token in the tree must be runtime-generated, never a stored literal.
   **`redact.sh` is a hard dependency of this guard, not an optional one**: it IS the scan, so
-  its absence FAILS the ladder rather than skipping, and the smallest-useful-subset path may
-  not drop it while keeping this rung. Neither may its file mode decide anything — run it
+  its absence FAILS the ladder rather than skipping, and no adopter may drop it while
+  keeping this rung. Neither may its file mode decide anything — run it
   through `bash`, and prove it still works on a generated token before trusting its silence. A
   filter that is missing, empty, truncating or pass-through otherwise reports every file clean,
   which is the same hole as having no scan while looking greener than one.
@@ -507,7 +507,7 @@ owner's call. That work is nobody's idea of a good use of the owner's evening, a
 exactly what an agent sitting in the codebase is good at.
 
 So the installer writes one more file into the adopting tree — `AMH-ADOPT.md`, addressed to
-the agent rather than to the human. It asks the owner how much of the harness they want,
+the agent rather than to the human. It asks the owner which install profile they want,
 fills the slots from the repository itself, writes the real build and test commands into
 `scripts/verify.sh`, drives the ladder green, and ends by telling the agent to delete it.
 Adoption then costs the owner two commands and one sentence: *read the brief and follow it*.
