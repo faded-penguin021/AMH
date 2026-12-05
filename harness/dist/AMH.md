@@ -3261,8 +3261,8 @@ clarified runbook or constitution in the same change, not more rules.
 **The ledger earns its cost** once two or more distinct sessions (or agents) touch the repo. It
 is the only channel through which session N's shipped bug teaches session N+9's review pass.
 
-**Human effort budget.** The owner's recurring touchpoints are exactly three: merge squash PRs,
-action the Owner queue, and drop manual-test findings into Incoming findings. Every other
-mechanism runs agent-side. If a proposed addition to the harness increases the owner's
+**Human effort budget.** The owner's recurring work is kept deliberately small: merging squash
+PRs, actioning the Owner queue, and dropping manual-test findings into Incoming findings are the
+standing examples. Everything else runs agent-side. If a proposed addition to the harness increases the owner's
 per-change workload, it is probably wrong (see P3).
 

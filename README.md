@@ -346,9 +346,9 @@ no diagnostics for.
 
 Two honest costs, before you adopt:
 
-- **The owner has recurring work.** Exactly three touchpoints: merge the squash PRs, action
-  the Owner queue, and drop manual-test findings where the next session will read them. If a
-  mechanism ever increases that per-change workload, the mechanism is wrong.
+- **The owner has recurring work.** You merge the squash PRs, answer the Owner queue, and
+  drop manual-test findings where the next session will read them. The aim is to keep that
+  per-change work small. A mechanism that grows it is suspect.
 - **The value is cumulative.** The ledger and the guards pay for themselves once two or more
   distinct sessions have touched the repo. On day one they are overhead.
 
