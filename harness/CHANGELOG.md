@@ -11,6 +11,30 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
+## 18.0.1 — 2026-12-06
+
+- **The shipped fixture suite no longer hangs where a tool on PATH is a script that runs "the
+  next one on PATH".** `test-ladder-guards.sh` builds a PATH of shims for its no-hasher and
+  no-Python cases, each shim running the first copy of its tool that PATH held. Where that copy
+  was a wrapper of this kind, such as the `rm` stand-in in a Claude Code cloud session, the
+  wrapper did not find its own directory on the shim PATH. It ran the shim again, which ran the
+  wrapper, in an endless `exec` under one process id. One report saw `no hashing tool is not
+  fatal` stall for 18 minutes before the process was killed and the case reported ok. A shim
+  whose tool is a script now puts a small directory in front of PATH. That directory holds one
+  shim of the same name, for the next copy PATH held, and the chain goes on until a copy is not
+  a script. The copies are listed with bash's hash table set aside, since a hashed tool hides
+  every copy but one. The wrapper still runs, so whatever it checks is still checked. A chain
+  of nothing but scripts ends in a shim that exits 127 and names the tool. Nothing the shim adds
+  to PATH holds a tool the case left out, so the no-hasher and no-Python cases add no route to a
+  hasher or Python. A compiled wrapper that hands on the same way is not recognised and still
+  loops. Four new cases put a test wrapper of this kind first on PATH. The no-hasher case now
+  searches the whole shim tree for a hasher, not only its top level.
+
+### Upgrading
+
+Copy the 18.0.1 `test-ladder-guards.sh` and manifest through the normal upgrade procedure.
+Nothing else is required.
+
 ## 18.0.0 — 2026-12-03
 
 - **A finding has a default other than *ask*.** A unit's out-of-scope finding that is not a fork
