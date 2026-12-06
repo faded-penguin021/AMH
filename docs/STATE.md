@@ -54,6 +54,11 @@ Operational gotchas:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.1` — no output means
 open.
 
+**OPEN (2026-12-06) — measure whether the constitution costs a frontier model correctness?**
+(**DD-169**). Options: (a) a controlled replay of 5–8 historical units of the downstream Android
+repository, each from its parent commit under the full constitution and under a minimal one,
+scored on the unit's own acceptance and on cost; (b) leave it at the overhead DD-169 measured.
+Recommendation: (a), domain-module units first, because they build and test without a device.
 
 
 ## Decided non-items (don't re-litigate without new evidence)
@@ -85,6 +90,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-06 — **The Freehand preprint (arXiv 2612.02442) read against AMH, and a git-only look
+  at a downstream repository's history: overhead measured, correctness not; a controlled replay
+  queued for the owner** (**DD-169**).
 - 2026-12-06 — **The shipped suite's PATH shims no longer loop on a wrapper that runs "the next
   one on PATH": a shim for a script chains to the next copy through a one-file directory, and a
   chain of only scripts exits 127; drafted as PATCH 18.0.1, a per-case wall-clock bound and compiled wrappers parked.
