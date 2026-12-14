@@ -29,6 +29,16 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   hasher or Python. A compiled wrapper that hands on the same way is not recognised and still
   loops. Four new cases put a test wrapper of this kind first on PATH. The no-hasher case now
   searches the whole shim tree for a hasher, not only its top level.
+- **One case in the shipped fixture suite no longer fails at random.** `a new queue item under
+  both caps passes and names no cap` checks that a green run never prints the queue-item byte
+  cap, and it searched the whole run for the digits `800`. Every run ends with a verdict that
+  names HEAD by its short commit hash, and a fixture repository's hash is random, so the case
+  failed whenever that hash held those digits, about one run in eight hundred. An adopter saw
+  it turn a ladder run red once. The digits now count only where no hex digit touches them.
+  Git prints a hash in lowercase hex only, so a hash never matches, while `800 bytes` or `800B`
+  still would. A new case swaps the verdict's hash for one holding the digits and checks that
+  the same output still passes the needle, and that the needle still matches the cap written on
+  its own.
 
 ### Upgrading
 

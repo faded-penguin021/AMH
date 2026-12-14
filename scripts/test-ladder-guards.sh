@@ -1594,8 +1594,34 @@ expect_fail "a new queue item past the byte cap fails" "$d" "STATE_QUEUE_ITEM_BY
 # would be drafted toward (the ledger-row line's rule).
 d=$(mk queue_item_short)
 queue_item 4 | queue_insert "$d"
+queue_cap_needle='CAP|(^|[^0-9a-f])800([^0-9a-f]|$)|bytes'
 expect_pass_not_saying "a new queue item under both caps passes and names no cap" "$d" \
-	'CAP|800|bytes' "checked 1 new or changed Owner-queue item(s) against HEAD — 5 sentence(s)"
+	"$queue_cap_needle" "checked 1 new or changed Owner-queue item(s) against HEAD — 5 sentence(s)"
+# The needle reads the whole run, and every run's verdict names HEAD by its short hash. A fixture
+# repository's hash is random, so a needle that matched the cap's digits anywhere reddened about
+# one run in eight hundred, whenever the hash held them (AMH ledger row DD172). Git prints a hash
+# in lowercase hex only, so the digits count where no hex digit touches them: `800B` still
+# matches. The same green output with its hash, of any length git abbreviates to, swapped for one
+# holding the digits must still pass the needle, and the cap written on its own must still match
+# it, so the anchoring cannot pass by matching nothing.
+queue_cap_hash() {
+	local out swapped
+	out=$(run "$d")
+	swapped=$(sed -E 's/HEAD [0-9a-f]{4,}/HEAD a800f3c/' <<<"$out")
+	if ! grep -qF 'HEAD a800f3c' <<<"$swapped"; then
+		report no "the no-cap needle ignores a commit hash holding the cap's digits" \
+			"checked NOTHING: the output named no HEAD hash to swap" "$out"
+	elif grep -qE "$queue_cap_needle" <<<"$swapped"; then
+		report no "the no-cap needle ignores a commit hash holding the cap's digits" \
+			"'$queue_cap_needle' matched the verdict's hash" "$swapped"
+	elif ! grep -qE "$queue_cap_needle" <<<'an item over the 800-byte limit'; then
+		report no "the no-cap needle ignores a commit hash holding the cap's digits" \
+			"'$queue_cap_needle' no longer matches the cap itself"
+	else
+		report ok "the no-cap needle ignores a commit hash holding the cap's digits"
+	fi
+}
+queue_cap_hash
 
 # Committed items are history until they change: an old long item does not fail the day the
 # rung ships, nor the next session that edits another part of the file.

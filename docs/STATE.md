@@ -90,6 +90,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-14 — **The shipped suite's no-cap queue-item case stops failing when a fixture's random HEAD
+  hash holds `800`: its needle counts the digits only where no hex digit touches them;
+  folded into the unreleased 18.0.1 at the owner's choice** (**DD-172**).
 - 2026-12-14 — **The scenario-04 arm builder checks scenario 03's world out with git and copies
   it with `cp`, so its refused link survives a host `tar` that saves outward links as files; a
   selftest case builds the arm under such a stand-in `tar`. DD-168 superseded; a macOS-only
