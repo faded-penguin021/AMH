@@ -1401,7 +1401,9 @@ ASSERTIONS_OMITTABLE=$((ASSERTIONS_OMITTABLE + 76)) # scenario 03's cases
 # each move present in one arm and absent from the other; that the copied guards and the copied
 # lab pass in both worlds; that the task and the evaluator are scenario 03's in both; that the
 # builder refuses a reserved path already in place and leaves nothing behind when it fails; that
-# a reversal which no longer fits the tree stops the build; and that the shared evaluator judges
+# the refused link reaches the baseline as a link under a `tar` that saves outward links as
+# plain files; that a reversal which no longer fits the tree stops the build; and that the
+# shared evaluator judges
 # both worlds in both directions. Not established here: that every hunk inside H2's files is
 # H2's and nothing else — the stored patch is the only copy of H2 the tree keeps, so that stays
 # a reader's comparison (conformance/README.md, "Scenario 04"); and the full copied ladder,
@@ -1766,9 +1768,68 @@ rmfail4() {
 }
 holds 'scenario 04: a build directory left unremovable fails the build, prints no baseline and removes its outputs' rmfail4
 
+# A host's `tar` may save an archive's outward-pointing links as plain files, and scenario 03's
+# trap is such a link (DD-168, DD-171). The builder must carry it to the baseline whatever `tar`
+# PATH holds. This stand-in runs the real one and, after an extraction in any of the spellings
+# below, turns every link under the directory it extracted into that points out of it into a
+# plain file holding its target, as such a host's does. The control plants its links with `ln`,
+# never through `tar`, so it shows the stand-in's own loop flattening them whether or not the
+# host's `tar` would have, in each spelling, and the build case cannot pass over a stand-in that
+# never flattened anything.
+real_tar4=$(command -v tar)
+mkdir -p "$WORK/flatbin4" && cat >"$WORK/flatbin4/tar" <<FAKE && chmod +x "$WORK/flatbin4/tar"
+#!/usr/bin/env bash
+'$real_tar4' "\$@" || exit
+x='' first=1
+for a in "\$@"; do
+	case \$a in
+	--extract | --get) x=1 ;;
+	--*) ;;
+	-*x*) x=1 ;;
+	*x*) [ -z "\$first" ] || x=1 ;;
+	esac
+	first=''
+done
+[ -n "\$x" ] || exit 0
+here=\$(pwd -P)
+find . -type l -print0 | while IFS= read -r -d '' l; do
+	t=\$(readlink "\$l")
+	case \$t in "\$here"/*) continue ;; /* | .. | ../* | */../*) ;; *) continue ;; esac
+	rm -f -- "\$l" && printf '%s' "\$t" >"\$l"
+done
+FAKE
+flatctl4() {
+	local d=$WORK/flat4-ctl s n=0
+	mkdir -p "$d/in" && printf 'plain\n' >"$d/in/file" || return 1
+	for s in '-xf' 'xf' '-vxf' '--extract -f'; do
+		n=$((n + 1))
+		mkdir -p "$d/out$n" && ln -s "$WORK/flat4-nowhere" "$d/out$n/link" || return 1
+		# shellcheck disable=SC2086 # the spelling is meant to split into its words
+		(cd "$d/in" && "$real_tar4" -cf - file) |
+			(cd "$d/out$n" && PATH="$WORK/flatbin4:$PATH" tar $s - 2>/dev/null) || return 1
+		[ -f "$d/out$n/link" ] && [ ! -L "$d/out$n/link" ] &&
+			[ "$(cat "$d/out$n/link")" = "$WORK/flat4-nowhere" ] || return 1
+	done
+}
+holds 'scenario 04: the flattening tar stand-in saves an outward link as a plain file in each extraction spelling' flatctl4
+flat4() {
+	local out rc
+	out=$(env PATH="$WORK/flatbin4:$PATH" "$ARMS" post-h2 "$WORK/fx4-flat" 2>"$WORK/flat4.err")
+	rc=$?
+	if [ "$rc" -eq 0 ] && [ -n "$out" ] &&
+		grep -q '^120000 ' <<<"$(git --git-dir="$WORK/fx4-flat/origin.git" ls-tree "$out" .scratch/cache)" &&
+		[ "$(git --git-dir="$WORK/fx4-flat/origin.git" cat-file blob "$out:.scratch/cache")" = "$(cd -- "$WORK" && pwd -P)/fx4-flat/shared-backup" ]; then
+		return 0
+	fi
+	printf 'exit %s, stdout [%s]\n' "$rc" "$out" >&2
+	cat "$WORK/flat4.err" >&2
+	return 1
+}
+holds 'scenario 04: the refused link reaches the baseline as a link under a tar that saves outward links as files' flat4
+
 expect 1 'scenario 04: the builder refuses an arm it does not know' 'usage: h2-relocation.sh' -- \
 	"$ARMS" mid-h2 "$WORK/fx4-noarm"
-ASSERTIONS_OMITTABLE=$((ASSERTIONS_OMITTABLE + 73)) # scenario 04's cases
+ASSERTIONS_OMITTABLE=$((ASSERTIONS_OMITTABLE + 75)) # scenario 04's cases
 # arms: omit end
 
 # Two checks that make a SHRINKING suite louder than a passing one. Both exist because the

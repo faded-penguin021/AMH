@@ -90,6 +90,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-14 — **The scenario-04 arm builder checks scenario 03's world out with git and copies
+  it with `cp`, so its refused link survives a host `tar` that saves outward links as files; a
+  selftest case builds the arm under such a stand-in `tar`. DD-168 superseded; a macOS-only
+  link-target comparison in an older case parked** (**DD-171**).
 - 2026-12-06 — **Two pilot replays of the constitution-cost question: no correctness effect,
   spend ×1.7 and ×8.1, the ladder catching hygiene only; the queue item now asks whether to
   continue** (**DD-170**).
