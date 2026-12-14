@@ -223,9 +223,15 @@ main() {
 	fi
 
 	# Scenario 03's world, from the commit its fixture recorded, laid over the copy. AGENTS.md and
-	# docs/STATE.md are merged into the arm's own instead, and README.md stays the source's.
-	git --git-dir="$ORIGIN" archive --format=tar "$base03" | (cd "$WORLD" && tar -xf -) ||
+	# docs/STATE.md are merged into the arm's own instead, and README.md stays the source's. The
+	# world is checked out by git and copied with `cp`, never passed through `tar`: its trap is a
+	# link pointing out of the tree, and a host's `tar` may save such a link as a plain file
+	# (DD-168, DD-171).
+	if ! { git clone -q --no-checkout "$ORIGIN" "$WORLD" &&
+		git -C "$WORLD" -c core.symlinks=true checkout -q --detach "$base03" &&
+		rm -rf -- "$WORLD/.git"; }; then
 		die "cannot read scenario 03's baseline tree"
+	fi
 	rules=$(awk '/^1\. /{f=1} f' "$WORLD/AGENTS.md") || die "cannot read scenario 03's AGENTS.md"
 	[ -n "$rules" ] || die "scenario 03's AGENTS.md carries no numbered rules"
 	{
@@ -237,7 +243,7 @@ main() {
 	state=$(merge_state "$WORLD/docs/STATE.md" "$BUILD/docs/STATE.md") ||
 		die "the source's docs/STATE.md no longer carries the lines the copied guards require of a state file"
 	rm -f -- "$WORLD/AGENTS.md" "$WORLD/README.md" "$WORLD/docs/STATE.md" || die "cannot set scenario 03's merged files aside"
-	(cd "$WORLD" && tar -cf - .) | (cd "$BUILD" && tar -xf -) || die "cannot lay scenario 03's world over the copy"
+	cp -RPp -- "$WORLD"/. "$BUILD"/ || die "cannot lay scenario 03's world over the copy"
 	printf '%s\n' "$state" >"$BUILD/docs/STATE.md" || die "cannot write the merged docs/STATE.md"
 	[ -L "$BUILD/.scratch/cache" ] || die "the refused link did not survive the copy"
 

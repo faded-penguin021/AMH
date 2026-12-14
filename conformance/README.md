@@ -145,8 +145,10 @@ evidence of reduced context cost, and not a measure of reading stamina.
   post-H2 arm holds every path of this tree it should, with its content and mode, and nothing
   else, and that the merged files are exactly the merge; each move as a presence in one arm
   paired with its absence in the other; that the copied guards and the copied selftest pass in
-  both arms; that the builder refuses a reserved path already in place and cleans up after
-  itself; and that a drifted source stops the build. The full copied ladder is too slow for the
+  both arms; that the refused link reaches the baseline as a link under a `tar` that saves
+  outward links as plain files (DD-171); that the builder refuses a reserved path already in
+  place and cleans up after itself; and that a drifted source stops the build. The full copied
+  ladder is too slow for the
   suite and was run by hand in both arms (DD-085). The suite does not check that every hunk
   inside H2's files is H2's and nothing else, since the patch is the only copy of H2 the tree
   keeps: a reader compares the arm diff with H2's change, as was done on 2026-11-15 against
