@@ -149,9 +149,13 @@ if command -v cygpath >/dev/null 2>&1; then
 	BASH_BIN=$(cygpath -m "$bash_native" 2>/dev/null) || BASH_BIN=${BASH:-bash}
 fi
 
-# The whole program, as one heredoc, so the quoting story is "bash never interpolates into
-# this" rather than a per-line judgement call. Everything it needs arrives in argv.
-read -r -d '' WALKER <<'PY' || true
+# The whole program, as one single-quoted string, so the quoting story is "bash never
+# interpolates into this" rather than a per-line judgement call. Everything it needs arrives in argv.
+# Not a heredoc: bash before 5.1 writes one to a temporary file, as a newer bash may one of this
+# length, and with nowhere to write it the program came out empty and the hook stood down, leaving
+# the raw output in place (AMH ledger row DD174). So no apostrophe may stand in the program.
+# shellcheck disable=SC2016 # the backticks are in Python comments, and nothing here is to expand
+WALKER='
 import json, os, subprocess, sys, time
 
 redact = sys.argv[1]
@@ -218,13 +222,13 @@ if any("\0" in s for s in leaves):
 
 # ONE `redact.sh` invocation PER LEAF, and the reason is not tidiness.
 #
-# `redact.sh`'s private-key stage is a sed line RANGE: it opens on a line matching the BEGIN
+# The private-key stage of `redact.sh` is a sed line RANGE: it opens on a line matching the BEGIN
 # marker and closes on one matching END. Batching the leaves into a single stream — the first
 # shape this script had — let an unterminated BEGIN in one leaf hold that range open across
 # every LATER leaf, where `KEY_BLOCK_BODY` matches any all-base64 line: ordinary single words
 # and most slash-only paths. A review measured it: a Read response came back with `filePath`
 # replaced by `[REDACTED:private_key_body]`, and the marker rule below did NOT catch it,
-# because the corrupting change genuinely adds a marker. Per-leaf is what makes each leaf's
+# because the corrupting change genuinely adds a marker. Per-leaf is what gives each leaf its
 # range state its own, and a filter with ANY cross-line state makes batching wrong by
 # construction rather than by accident.
 #
@@ -272,14 +276,14 @@ def filter_leaf(leaf):
 # redaction, and taking a differing-but-unmarked leaf would let this hook quietly rewrite line
 # endings inside a tool result. A CONTAINS test was the first shape and had a hole a review
 # measured: a leaf that already carried the literal `[REDACTED:` — common in real output here,
-# since this filter's own results and this repository's prose both contain it — was accepted on
+# since results of this filter and the prose of this repository both contain it — was accepted on
 # any byte change at all. Counting closes that: strictly more markers than before, or no deal.
 MARKER = "[REDACTED:"
 deadline = time.monotonic() + 30.0
 out, changed = [], False
 for original in leaves:
     if time.monotonic() > deadline:
-        stand_down("filtering ran past this hook's deadline; output left unmodified")
+        stand_down("filtering ran past the deadline of this hook; output left unmodified")
     new = filter_leaf(original)
     if new is not None and new != original and new.count(MARKER) > original.count(MARKER):
         out.append(new)
@@ -290,10 +294,10 @@ for original in leaves:
 if not changed:
     stand_down()
 
-# Driven by the ORIGINAL node's type, never by a placeholder written into the string
+# Driven by the type of the ORIGINAL node, never by a placeholder written into the string
 # slots: a placeholder of None is indistinguishable from a JSON null already in the
 # response, so a document carrying one would consume a filtered leaf and shift every
-# later one — the model then reads one field's text under another field's name.
+# later one — the model then reads the text of one field under the name of another.
 it = iter(out)
 def merge(original, depth=0):
     if depth > 64:
@@ -316,7 +320,7 @@ if leftover != "!":
 
 notice = "AMH redacted one or more known credential shapes from this tool result before it reached the context. The unredacted value still exists where the tool produced it."
 if host == "gemini":
-    # The Gemini CLI's `reason` REPLACES the tool result sent to the model, so it carries the
+    # For the Gemini CLI, `reason` REPLACES the tool result sent to the model, so it carries the
     # field the model reads, `llmContent`, filtered: as text when it is text, as JSON otherwise.
     # A response with no `llmContent` is sent whole the same way — text if it is a string, JSON
     # if not — rather than guessed at.
@@ -333,12 +337,12 @@ if host == "gemini":
             stand_down()
     body = {"decision": "deny", "reason": notice + "\n\n" + filtered}
 elif host == "codex":
-    # Codex's payload carries a turn_id; Claude Code's does not. Codex PostToolUse supports
-    # blocking and model feedback but not arbitrary result replacement. Returning Claude's
+    # A Codex payload carries a turn_id; a Claude Code one does not. Codex PostToolUse supports
+    # blocking and model feedback but not arbitrary result replacement. Returning the Claude
     # updatedToolOutput there is rejected as unsupported and FAILS OPEN, exposing the original.
     # Blocking makes the completed tool look failed to the model, so this path is deliberately
     # used only after a known shape was actually redacted. A string result remains text; a
-    # structured result becomes JSON text because Codex's reason field is necessarily a string.
+    # structured result becomes JSON text because the Codex reason field is necessarily a string.
     if isinstance(updated, str):
         filtered = updated
     else:
@@ -356,14 +360,14 @@ else:
         }
     }
 # Serialised FIRST, then written once. Encoding inside the write would let a failure land
-# after a partial document is already on stdout, which contradicts this script's own promise
+# after a partial document is already on stdout, which contradicts the promise of this script
 # that an uncertain path prints nothing.
 try:
     rendered = json.dumps(body)
 except Exception:
     stand_down()
 sys.stdout.write(rendered)
-PY
+'
 
 # `-I`, because a `-c` program puts the current directory first on the module path and the hook
 # runs in whatever folder the session is in: a `json.py` there would replace the JSON module and

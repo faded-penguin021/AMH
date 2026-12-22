@@ -1550,6 +1550,78 @@ else
 	report no "refusal leakage: no reason interpolates a word of the command directly" "$rl_vars"
 fi
 
+# --- redact.sh and redact-tool-output.sh: no temporary file can be written -----
+# Bash before 5.1 writes every heredoc and here-string to a temporary file, and a newer one does
+# above a size. Where none can be written the variable read from it stays empty, and a filter with
+# no patterns passes everything through (AMH ledger row DD174). A zero file-size limit makes every
+# such write fail without touching a directory's mode, and the 5.0 compatibility level gives a
+# newer bash the older behaviour. The control is a here-string that must fail under it.
+nt_run() { # nt_run <bash argument...>: stdin -> its output, then a last line with its status
+	(
+		trap '' XFSZ
+		ulimit -f 0 || exit 9
+		BASH_COMPAT=5.0 "${BASH:-bash}" "$@" 2>/dev/null
+		printf '\nrc=%s\n' "$?"
+	) | cat
+}
+nt_tok="AKIA$(printf '%016d' 0)"
+# shellcheck disable=SC2016 # `$v` belongs to the shell this starts
+nt_control=$(nt_run -c 'v=; read -r v <<<"worked"; printf "%s" "[$v]"' </dev/null 2>/dev/null)
+if [ "$nt_control" != $'[]\nrc=0' ]; then
+	report skip "no temporary file: 3 redaction cases (a here-string cannot be made to fail on this host)"
+else
+	out=$(printf 'x %s y\n' "$nt_tok" | nt_run "$ROOT/scripts/redact.sh")
+	case $out in
+	*"$nt_tok"*) report no "no temporary file: redact.sh still redacts" "the token passed through" ;;
+	'x [REDACTED:aws_access_key_id] y'*'rc=0') report ok "no temporary file: redact.sh still redacts" ;;
+	*) report no "no temporary file: redact.sh still redacts" "$out" ;;
+	esac
+	out=$(nt_run "$ROOT/scripts/redact.sh" --classes </dev/null)
+	if [ "$out" = "$("${BASH:-bash}" "$ROOT/scripts/redact.sh" --classes)"$'\n\nrc=0' ] &&
+		[[ $out == *aws_access_key_id* ]]; then
+		report ok "no temporary file: --classes lists every class"
+	else
+		report no "no temporary file: --classes lists every class" "$out"
+	fi
+	nt_payload='{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{},"tool_response":"k '$nt_tok'"}'
+	# Asked of the interpreter and never of the hook: a broken hook must fail here, not skip.
+	nt_py=''
+	for nt_try in python3 python; do
+		"$nt_try" -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' </dev/null >/dev/null 2>&1 && nt_py=$nt_try && break
+	done
+	if [ -z "$nt_py" ]; then
+		report skip "no temporary file: the output hook still redacts (no Python 3 runs on this host)"
+	else
+		out=$(printf '%s' "$nt_payload" | nt_run "$ROOT/scripts/redact-tool-output.sh")
+		case $out in
+		*"$nt_tok"*) report no "no temporary file: the output hook still redacts" "the token is in the answer" ;;
+		*'"updatedToolOutput": "k [REDACTED:aws_access_key_id]"'*'rc=0') report ok "no temporary file: the output hook still redacts" ;;
+		*) report no "no temporary file: the output hook still redacts" "no answer, so the host keeps the raw output" ;;
+		esac
+	fi
+fi
+# Whatever else could empty the pattern list, or lose a row of it, the filter then refuses instead
+# of passing input on. The second copy fails on the row for the token it is sent, and on no other.
+nt_refuses() { # nt_refuses <name> <what stands before the builder's printf>
+	local out rc err
+	sed "/printf 's|%s|/s/printf/$2 printf/" "$ROOT/scripts/redact.sh" >"$WORK/nt-redact.sh"
+	if cmp -s "$ROOT/scripts/redact.sh" "$WORK/nt-redact.sh"; then
+		report no "$1" "could not build the fixture: checked NOTHING"
+		return
+	fi
+	out=$(printf 'x %s y\n' "$nt_tok" | "${BASH:-bash}" "$WORK/nt-redact.sh" 2>"$WORK/nt-err")
+	rc=$?
+	err=$(cat "$WORK/nt-err")
+	if [ "$rc" -eq 1 ] && [ -z "$out" ] && [[ $err == *'the pattern list came out empty or incomplete'* ]]; then
+		report ok "$1"
+	else
+		report no "$1" "exit $rc, ${#out} characters came through, and stderr was: $err"
+	fi
+}
+nt_refuses "an empty pattern list makes redact.sh refuse" ':'
+# shellcheck disable=SC2016 # `$class` belongs to the copy of redact.sh
+nt_refuses "a pattern list missing a row makes redact.sh refuse" '[ "$class" != aws_access_key_id ] \&\&'
+
 # --- baseline
 d=$(mk baseline)
 started=$SECONDS

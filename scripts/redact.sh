@@ -43,14 +43,19 @@ set -euo pipefail
 # `[REDACTED:<class>]` followed by its own tail, which is exactly the suffix the prose
 # rule forbids. A vendor lengthening a token must not silently downgrade this filter
 # from redaction to truncation.
-IFS= read -r -d '' PATTERNS <<-'PATS' || true
+#
+# A quoted string and not a heredoc, and no here-string reads it below: bash before 5.1 writes
+# both to a temporary file, so with no writable temporary directory the list came out EMPTY and
+# the filter passed every token through with exit 0 (AMH ledger row DD174). A `'` inside a row is
+# written `'\''`.
+PATTERNS='
 		aws_access_key_id	AKIA[0-9A-Z]{16,}
 		aws_temp_key	ASIA[0-9A-Z]{16,}
 		github_pat	github_pat_[A-Za-z0-9_]{20,}
 		github_token	gh[pousr]_[A-Za-z0-9]{20,}
 		gitlab_pat	glpat-[A-Za-z0-9_-]{20,}
 		slack_token	xox[abprs]-[A-Za-z0-9-]{10,}
-		slack_webhook	https://([^]/?#@[:space:]"'`,;<>{}()]*@)?hooks\.slack\.com/services/[A-Za-z0-9/_-]{20,}
+		slack_webhook	https://([^]/?#@[:space:]"'\''`,;<>{}()]*@)?hooks\.slack\.com/services/[A-Za-z0-9/_-]{20,}
 		anthropic_key	sk-ant-[A-Za-z0-9_-]{20,}
 		openai_project_key	sk-proj-[A-Za-z0-9_-]{20,}
 		openai_service_key	sk-svcacct-[A-Za-z0-9_-]{20,}
@@ -63,10 +68,10 @@ IFS= read -r -d '' PATTERNS <<-'PATS' || true
 		stripe_key	[sr]k_live_[A-Za-z0-9]{16,}
 		jwt	eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}
 		bearer_header	[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]:[[:space:]]*[Bb][Ee][Aa][Rr][Ee][Rr][[:space:]]+[A-Za-z0-9._~+/=-]*[A-Z0-9._~+/=-][A-Za-z0-9._~+/=-]*[A-Z0-9._~+/=-][A-Za-z0-9._~+/=-]{14,}
-		url_credentials	[A-Za-z][A-Za-z0-9+.-]*://[^]:/?#@[:space:]"'`,;<>{}()]+:[^]/?#@[:space:]"'`,;<>{}()]+@
+		url_credentials	[A-Za-z][A-Za-z0-9+.-]*://[^]:/?#@[:space:]"'\''`,;<>{}()]+:[^]/?#@[:space:]"'\''`,;<>{}()]+@
 		url_token_userinfo	[A-Za-z][A-Za-z0-9+.-]*://[A-Za-z0-9._~+%-]{20,}@
 		private_key_block	-----BEGIN [A-Z ]*PRIVATE KEY-----
-	PATS
+'
 
 # No regex here may contain `|` or `&`: the generated substitution is `s|regex|repl|g`,
 # so a `|` would terminate the command and a `&` in a replacement would re-insert the
@@ -241,16 +246,28 @@ redact_key_blocks() {
 
 build_sed_script() {
 	local class regex
-	while IFS=$'\t' read -r class regex; do
+	printf '%s\n' "$PATTERNS" | while IFS=$'\t' read -r class regex; do
 		[ -n "$class" ] || continue
-		printf 's|%s|[REDACTED:%s]|g\n' "$regex" "$class"
-	done <<<"$PATTERNS"
+		printf 's|%s|[REDACTED:%s]|g\n' "$regex" "$class" || exit 1
+	done
 }
 
 # Blocks first, then tokens: the range stage needs the header line intact to open on, and the
 # token stage rewrites that line to `[REDACTED:private_key_block]`. Reversed, the range never
 # opens and the body prints — which is the bug this stage exists to fix.
-filter() { redact_key_blocks | sed -E -f <(build_sed_script); }
+#
+# The script is built BEFORE the stream is read, and one that is empty or whose build failed part
+# way is refused: sed copies whatever it has no command for and exits 0, which reads as a clean,
+# filtered stream.
+filter() {
+	local script
+	script=$(build_sed_script) || script=''
+	if [ -z "$script" ]; then
+		printf 'redact.sh: the pattern list came out empty or incomplete, so nothing was filtered and no output is passed on\n' >&2
+		return 1
+	fi
+	redact_key_blocks | sed -E -e "$script"
+}
 
 # The filter's own baseline: the SAME two `sed` stages, with a script that holds no commands
 # at all. Output is therefore what an unredacted stream looks like after this platform's sed
@@ -273,10 +290,10 @@ baseline() { sed -E -f /dev/null | sed -E -f /dev/null; }
 
 list_classes() {
 	local class regex
-	while IFS=$'\t' read -r class regex; do
+	printf '%s\n' "$PATTERNS" | while IFS=$'\t' read -r class regex; do
 		[ -n "$class" ] || continue
 		printf '%s\n' "$class"
-	done <<<"$PATTERNS"
+	done
 	# Not in PATTERNS because it is not a per-line substitution — see the range stage above.
 	# Listed anyway: a class the filter can emit and `--classes` does not name is a class
 	# nobody knows to look for in the output.
@@ -436,7 +453,7 @@ st_block_redacted() {
 		'') ;;
 		*) [ "$inside" -eq 1 ] && bad=$((bad + 1)) ;;
 		esac
-	done <<<"$out"
+	done < <(printf '%s\n' "$out")
 	if [ "$bad" -ne 0 ]; then
 		# Never prints the line itself: a diagnostic that echoes it leaks the key material the
 		# stage exists to suppress.

@@ -32,12 +32,19 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 - **Control characters in a name are shown as escapes,** `\n`, `\t`, `\x1b`, and the characters
   that reorder text on screen as `\u{202e}` and the like. A forge call with an unknown HTTP method
   is refused as before, with the method given as `unrecognised`.
+- **The redaction filter and the output-redaction hook keep working where bash cannot write
+  a temporary file.** Bash before 5.1 writes every heredoc and here-string to one. With no
+  writable temporary directory `redact.sh` lost its pattern list and passed every token through
+  with exit 0, and `redact-tool-output.sh` lost its program and left the raw output in place.
+  Neither needs a temporary file now, and as a filter `redact.sh` exits 1 with nothing on stdout if its
+  pattern list comes out empty or incomplete. The credential shapes it recognises have not changed.
 
 ### Upgrading
 
-Copy the 18.0.2 `command-guard.sh`, `test-ladder-guards.sh` and manifest through the normal
-upgrade procedure, keeping `redact.sh` in the same `scripts/` directory. If a machine-mode copy
-of the guard is installed, refresh it as `docs/UPGRADING.md` describes. Nothing else is required.
+Copy the 18.0.2 `command-guard.sh`, `redact.sh`, `redact-tool-output.sh`, `test-ladder-guards.sh`
+and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
+directory. If a machine-mode copy of the guard is installed, refresh it
+as `docs/UPGRADING.md` describes. Nothing else is required.
 
 ## 18.0.1 — 2026-12-06
 
