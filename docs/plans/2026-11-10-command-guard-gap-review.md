@@ -640,7 +640,7 @@ this plan's own.
 
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later. Three findings:
-three proposed units, none parked.
+two proposed units, one fixed, none parked.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -660,8 +660,7 @@ three proposed units, none parked.
   PowerShell command with here-strings, which bash before 5.1 writes to a temporary file; with
   nowhere to write one the word list is empty and the command is let through, a force-push to the
   default branch included (found beside **DD-174**). Where no Python 3 runs, the guard reads the
-  payload with here-strings too, and Bash commands were then let through as well; with Python they
-  were still refused. Check: `(trap '' XFSZ; ulimit -f 0; read -r v <<<x && echo "check is void"; printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"git push --force origin main"}}' | bash scripts/command-guard.sh 2>&1; echo "exit $?") | cat`,
+  payload with here-strings too, and every Bash command was then let through as well; with Python
+  only those holding a heredoc were. Check: `(trap '' XFSZ; ulimit -f 0; read -r v <<<x && echo "check is void"; printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"git push --force origin main"}}' | bash scripts/command-guard.sh 2>&1; echo "exit $?") | cat`,
   run from a `BASH_COMPAT=5.0 bash` — exit 0 means open, unless it says the check is void.
-  **Disposition:** a proposed unit, which runs only on the owner's approval. **No fork:** no unit
-  in flight waits on it, and the repair DD-174 used is the default.
+  **Disposition:** fixed on 2026-12-22 (**DD-175**); the same check now gives exit 2.

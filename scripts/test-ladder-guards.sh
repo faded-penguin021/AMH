@@ -1622,6 +1622,85 @@ nt_refuses "an empty pattern list makes redact.sh refuse" ':'
 # shellcheck disable=SC2016 # `$class` belongs to the copy of redact.sh
 nt_refuses "a pattern list missing a row makes redact.sh refuse" '[ "$class" != aws_access_key_id ] \&\&'
 
+# The command guard under the same condition. It split PowerShell words and heredoc lines, and
+# without a Python 3 read the payload's shape, from here-strings; each came out empty and the
+# command was let through (AMH ledger row DD175). The allowed cases are what tell a verdict from a
+# guard that refuses everything. State goes to a directory of its own, so no advisory is spent.
+mkdir -p "$WORK/nt-state" "$WORK/nt-nopy"
+for nt_try in python3 python; do
+	printf '#!/bin/sh\nexit 1\n' >"$WORK/nt-nopy/$nt_try"
+	chmod +x "$WORK/nt-nopy/$nt_try"
+done
+nt_py3=0 # the guard runs `python3` and no other name
+python3 -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' </dev/null >/dev/null 2>&1 && nt_py3=1
+# The output counts, not only the status: an advisory that clears on a rerun exits 2 as well.
+nt_guard() { # nt_guard <name> <plain|nofile> <py|nopy> <want status> <payload> [<text>|!<text> in the output]
+	local out ok=1 path=$PATH
+	if [ "$3" = nopy ]; then
+		path="$WORK/nt-nopy:$PATH"
+	elif [ "$nt_py3" -eq 0 ]; then
+		report skip "$1 (no Python 3 runs on this host)"
+		return
+	fi
+	if [ "$2" = nofile ]; then
+		# shellcheck disable=SC2016 # `$0` and `$1` belong to the shell this starts
+		out=$(printf '%s' "$5" | PATH=$path TMPDIR="$WORK/nt-state" nt_run -c '"$0" "$1" 2>&1' "${BASH:-bash}" "$ROOT/scripts/command-guard.sh")
+	else
+		out=$(printf '%s' "$5" | PATH=$path TMPDIR="$WORK/nt-state" "${BASH:-bash}" "$ROOT/scripts/command-guard.sh" 2>&1; printf '\nrc=%s\n' "$?")
+	fi
+	[ "${out##*rc=}" = "$4" ] || ok=0
+	case ${6:-} in
+	'') ;;
+	'!'*) [[ $out != *"${6#!}"* ]] || ok=0 ;;
+	*) [[ $out == *"$6"* ]] || ok=0 ;;
+	esac
+	if [ "$ok" -eq 1 ]; then
+		report ok "$1"
+	else
+		report no "$1" "expected status $4${6:+ and, in the output, $6}" "$out"
+	fi
+}
+nt_json() { # nt_json <tool> <command, JSON-encoded>
+	printf '{"hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"command":"%s"}}' "$1" "$2"
+}
+if [ "$nt_control" != $'[]\nrc=0' ]; then
+	report skip "no temporary file: 16 command-guard cases (a here-string cannot be made to fail on this host)"
+else
+	for nt_try in py nopy; do
+		nt_guard "no temporary file ($nt_try): a PowerShell force-push is refused" nofile $nt_try 2 \
+			"$(nt_json PowerShell 'git push --force origin main')"
+		nt_guard "no temporary file ($nt_try): a PowerShell drive-root deletion is refused" nofile $nt_try 2 \
+			"$(nt_json PowerShell 'Remove-Item -Recurse -Force a,C:/')" 'the root of a Windows drive'
+		nt_guard "no temporary file ($nt_try): a PowerShell deletion of the pre-push hook is refused" nofile $nt_try 2 \
+			"$(nt_json PowerShell 'Remove-Item a,.git/hooks/pre-push')"
+		nt_guard "no temporary file ($nt_try): an ordinary PowerShell command passes" nofile $nt_try 0 \
+			"$(nt_json PowerShell 'Get-ChildItem src')"
+		nt_guard "no temporary file ($nt_try): a force-push after a heredoc is refused" nofile $nt_try 2 \
+			"$(nt_json Bash 'cat <<EOF\nhi\nEOF\ngit push --force origin main')"
+		nt_guard "no temporary file ($nt_try): a heredoc body naming a force-push passes" nofile $nt_try 0 \
+			"$(nt_json Bash 'cat <<EOF\ngit push --force origin main\nEOF')"
+	done
+	nt_guard "no temporary file (nopy): a Bash force-push is refused" nofile nopy 2 \
+		"$(nt_json Bash 'git push --force origin main')"
+	nt_guard "no temporary file (nopy): a Gemini CLI force-push is refused" nofile nopy 2 \
+		'{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"command":"git push --force origin main"}}'
+	# Antigravity takes its answer from stdout with status 0, and another event gets none.
+	nt_guard "no temporary file (nopy): an Antigravity force-push is denied" nofile nopy 0 \
+		'{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"git push --force origin main"}}}' '"decision":"deny"'
+	nt_guard "no temporary file (nopy): another Antigravity event is not judged" nofile nopy 0 \
+		'{"hookEventName":"PostToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"git push --force origin main"}}}' '!decision'
+fi
+# Two more things those readers dropped, with a temporary file or without: a list's later names
+# after a line end inside one of them, and a payload whose line breaks fall beside the colon.
+nt_guard "a PowerShell list is read past a line end in a name" plain py 2 \
+	"$(nt_json PowerShell 'Remove-Item \"a\n\",.git/hooks/pre-push')"
+nt_guard "a recursive PowerShell deletion is read past a line end in a name" plain py 2 \
+	"$(nt_json PowerShell 'Remove-Item -Recurse -Force \"a\n\",C:/')" 'the root of a Windows drive'
+nt_guard "a payload broken around its colons is judged without Python" plain nopy 2 \
+	$'{\n"tool_name"\n:\n"Bash",\n"tool_input"\n:\n{"command"\n:\n"git push --force origin main"}}'
+nt_guard "an Antigravity payload broken around its colons is judged without Python" plain nopy 0 \
+	$'{"hookEventName"\n:\n"PreToolUse","toolCall"\n:\n{"name"\n:\n"run_command","args":{"CommandLine":"git push --force origin main"}}}' '"decision":"deny"'
+
 # --- baseline
 d=$(mk baseline)
 started=$SECONDS

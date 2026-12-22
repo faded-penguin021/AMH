@@ -38,6 +38,14 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   with exit 0, and `redact-tool-output.sh` lost its program and left the raw output in place.
   Neither needs a temporary file now, and as a filter `redact.sh` exits 1 with nothing on stdout if its
   pattern list comes out empty or incomplete. The credential shapes it recognises have not changed.
+- **The command guard no longer lets commands through where bash cannot write a temporary file.**
+  On the same hosts it lost the words of every PowerShell command and the lines of every command
+  that holds a heredoc, and without a working Python 3 it could not read any payload. Each was then
+  allowed, a force-push to the default branch included. The guard now splits and matches this text
+  in the shell itself, on every host.
+- **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
+  end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
+  pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.
 
 ### Upgrading
 

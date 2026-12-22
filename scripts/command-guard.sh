@@ -1321,6 +1321,25 @@ strip_heredocs_into() { # strip_heredocs_into <text> -> sets HEREDOC_STRIPPED
 	return 0
 }
 
+# Splits text at every character of <separators> into GUARD_SPLIT. Empty pieces are kept, except
+# beside a line end that is a separator: the shell folds a run of those, and one next to another
+# separator, into one. No blank, tab or dot may be a separator. It takes the place of `read -a <<<"$text"`: bash
+# before 5.1 writes every here-string to a temporary file, and where none can be written `read` got
+# nothing and the command was let through (AMH ledger row DD175). Nothing here opens a file or a
+# pipe. The dot keeps an empty last piece, which the shell would drop; `set -f` keeps a `*` a `*`.
+GUARD_SPLIT=()
+split_text() { # split_text <separators> <text>
+	local IFS=$1 globs=1 last
+	case $- in *f*) globs=0 ;; esac
+	set -f
+	# shellcheck disable=SC2206 # the word splitting is the point
+	GUARD_SPLIT=($2.)
+	[ "$globs" -eq 0 ] || set +f
+	last=$((${#GUARD_SPLIT[@]} - 1))
+	GUARD_SPLIT[last]=${GUARD_SPLIT[last]%.}
+	return 0
+}
+
 # The walk itself: HEREDOC_OUT gets every line of $1 that is no body line. The stack `frames`
 # holds one character per open context: `'` and `"`, `s` for `$(`, `<(` or `>(`, `b` for a
 # backtick, `c` for a subshell's `(`, `p` for `${`, `a` for arithmetic, one per paren, and `k`
@@ -1329,7 +1348,7 @@ strip_heredocs_into() { # strip_heredocs_into <text> -> sets HEREDOC_STRIPPED
 HEREDOC_OUT=()
 heredoc_walk() { # heredoc_walk <text>
 	local s=$1 t=0 m last=-1 line n i c prev top frames='' cont from=0 level kind skip rest
-	local wbase wbuf wsafe pattern k order=() token
+	local wbase wbuf wsafe pattern k order=() token nl=$'\n'
 	HEREDOC_OUT=()
 	HEREDOC_LINES=()
 	HEREDOC_PEND_DELIM=()
@@ -1339,11 +1358,14 @@ heredoc_walk() { # heredoc_walk <text>
 	HEREDOC_PEND_INB=()
 	# Only a line holding `<<`, or a `<` a backslash-newline splits from the next `<`, can open a
 	# body; past the last of them, with no body waiting, the rest is copied, unwalked.
-	while IFS= read -r line; do
+	# Each line is given a leading dot for the split, so that an empty one is kept.
+	split_text "$nl" ".${s//$nl/$nl.}"
+	for line in "${GUARD_SPLIT[@]}"; do
+		line=${line#.}
 		HEREDOC_LINES+=("$line")
 		case $line in *'<<'* | *"<\\") last=$t ;; esac
 		t=$((t + 1))
-	done <<<"$s"
+	done
 	m=$t
 	t=0
 	prev=$'\n'
@@ -5325,7 +5347,8 @@ ps_remove_item() { # ps_remove_item <word>... (after the command name)
 		esac
 	fi
 	for t in ${targets[@]+"${targets[@]}"}; do
-		IFS=',' read -r -a parts <<<"$t" || :
+		split_text $',\n' "$t"
+		parts=("${GUARD_SPLIT[@]}")
 		for w in ${parts[@]+"${parts[@]}"}; do
 			[ -n "$w" ] || continue
 			ps_target_spelling "$w"
@@ -5339,17 +5362,12 @@ ps_remove_item() { # ps_remove_item <word>... (after the command name)
 	return 0
 }
 
-# Splits a PS_WORD_SEP-joined word list into PS_WORDS: one `read`, so a long statement costs
-# one pass rather than one copy of the remainder per word. `-d ''` reads to the end, so a word a
-# here-string filled with line ends survives whole; the newline the here-string feeding `read`
-# appends comes off the last word.
+# Splits a PS_WORD_SEP-joined word list into PS_WORDS: one split, so a long statement costs one
+# pass rather than one copy of the remainder per word. A word that a PowerShell here-string filled
+# with line ends survives whole.
 ps_words() { # ps_words <joined> -> sets PS_WORDS
-	local last
-	PS_WORDS=()
-	IFS=$PS_WORD_SEP read -r -d '' -a PS_WORDS <<<"$1" || :
-	last=$((${#PS_WORDS[@]} - 1))
-	[ "$last" -ge 0 ] && PS_WORDS[last]=${PS_WORDS[last]%$'\n'}
-	[ "${#PS_WORDS[@]}" -gt 0 ] || PS_WORDS=('')
+	split_text "$PS_WORD_SEP" "$1"
+	PS_WORDS=("${GUARD_SPLIT[@]}")
 	return 0
 }
 PS_WORDS=()
@@ -5722,7 +5740,8 @@ is_ps_hook_file_command() {
 				# `-Path:.git\hooks\pre-push` glues the value to its parameter, and `-Path a,b`
 				# is a list. Braces are no expansion here, so the path is read as it stands.
 				case $w in -*:*) w=${w#*:} ;; esac
-				IFS=, read -r -a parts <<<"$w" || :
+				split_text $',\n' "$w"
+				parts=("${GUARD_SPLIT[@]}")
 				for p in ${parts[@]+"${parts[@]}"}; do
 					names_prepush_hook_path "${p//\\//}" && return 0
 				done
@@ -6689,6 +6708,14 @@ check_command_reading() { # check_command_reading <command>, under the current C
 	return 0
 }
 
+# Whether the payload holds a string key, with the given string value when one is named, whatever
+# space or line end stands beside the colon. For the reader below, whose `payload` it reads.
+payload_names() { # payload_names <key> [value]
+	local pattern="\"$1\"[[:space:]]*:"
+	[ "$#" -lt 2 ] || pattern="${pattern}[[:space:]]*\"$2\""
+	[[ $payload =~ $pattern ]]
+}
+
 # --- hook payload -----------------------------------------------------------
 # Prints three things, one per line, and then the command: the HOST whose payload this is, the
 # SHELL tool it names, and the command text — and nothing at all for any other payload. Host
@@ -6780,35 +6807,22 @@ except Exception:
 		*) return 0 ;;
 		esac
 		#
-		# Here-strings, NOT `printf ... | grep -q` and `... | head -1`, and here the
-		# difference is the rail standing DOWN rather than a false alarm. `grep -q` exits
-		# at its first match; a writer with bytes still pending then takes EPIPE, and this
-		# file runs under `pipefail`, which promotes that to the pipeline's status — so a
-		# SUCCESSFUL match reads as a failure and `|| return 0` fails open on a Bash
-		# command nobody inspected. A here-string's writer is not a pipeline member, so
-		# nothing it does reaches `PIPESTATUS` and there is no status to promote. (On bash
-		# >= 5.1 a here-string is backed by a temporary file only above the pipe-buffer
-		# size, so "it is a file, not a pipe" is NOT the reason and would fail exactly
-		# where this defect lives. Older bash, 3.2 included, uses a temp file for every
-		# here-string whatever its size — which is why the reason has to be PIPESTATUS
-		# and not the backing: only PIPESTATUS is true of every version.) Size alone does
-		# not reproduce it: grep cannot match until it has
-		# a whole LINE, so a single-line payload is consumed entirely no matter how long
-		# it is. It takes a payload that is BOTH multi-line and past the pipe buffer —
-		# pretty-printed JSON — which the `case` above accepts and the fixture builds.
+		# Matched by the shell itself, with no `grep`. `printf ... | grep -q` stands the rail DOWN on
+		# a match: `grep -q` leaves at once, a writer with bytes still pending takes EPIPE, and
+		# `pipefail` makes that the pipeline's status, so a Bash command nobody inspected passed. A
+		# here-string has no such status, but bash before 5.1 writes it to a temporary file, and
+		# where none can be written every match failed and every command passed (AMH ledger row
+		# DD175). `[[:space:]]` here takes in a line end, which JSON allows beside a colon.
 		outer=tool_input key=command
-		if grep -qE '"tool_name"[[:space:]]*:[[:space:]]*"Bash"' <<<"$payload"; then
+		if payload_names tool_name Bash; then
 			host=claude tool=Bash
-		elif grep -qE '"tool_name"[[:space:]]*:[[:space:]]*"PowerShell"' <<<"$payload"; then
+		elif payload_names tool_name PowerShell; then
 			host=claude tool=PowerShell
-		elif grep -qE '"tool_name"[[:space:]]*:[[:space:]]*"run_shell_command"' <<<"$payload" &&
-			grep -qE '"hook_event_name"[[:space:]]*:[[:space:]]*"BeforeTool"' <<<"$payload"; then
+		elif payload_names tool_name run_shell_command && payload_names hook_event_name BeforeTool; then
 			host=gemini tool=shell
-		elif grep -qF '"toolCall"' <<<"$payload" &&
-			grep -qE '"name"[[:space:]]*:[[:space:]]*"run_command"' <<<"$payload"; then
+		elif [[ $payload == *'"toolCall"'* ]] && payload_names name run_command; then
 			# Another event's `hookEventName` is not this one, whatever else it carries.
-			if grep -qE '"hookEventName"[[:space:]]*:' <<<"$payload" &&
-				! grep -qE '"hookEventName"[[:space:]]*:[[:space:]]*"PreToolUse"' <<<"$payload"; then
+			if payload_names hookEventName && ! payload_names hookEventName PreToolUse; then
 				return 0
 			fi
 			host=antigravity tool=shell outer=toolCall key=CommandLine
@@ -7426,6 +7440,15 @@ st_parse_sanity() { # st_parse_sanity <expect: defect|normal> <text> <count>
 		[ "$want" = normal ] && return 0
 		printf 'SELF-TEST FAIL: parse sanity missed a defect: text=%s count=%s\n' "$text" "$count" >&2
 	fi
+	ST_FAILS=$((ST_FAILS + 1))
+}
+st_split() { # st_split <separators> <text> <the pieces, each in brackets>
+	st_mine || return 0
+	local got
+	split_text "$1" "$2"
+	got=$(printf '[%s]' "${GUARD_SPLIT[@]}")
+	[ "$got" = "$3" ] && return 0
+	printf 'SELF-TEST FAIL: split_text should have given %s: %q\n   it gave: %s\n' "$3" "$2" "$got" >&2
 	ST_FAILS=$((ST_FAILS + 1))
 }
 st_interpreter_advisory_once() { # st_interpreter_advisory_once <cmd> [<call name it must report>]
@@ -8550,6 +8573,15 @@ printenv'
 	# A body that closes on the last line, or before a trailing newline, is not open.
 	st_allowed $'cat <<EOF\nhi\nEOF\n'
 	st_allowed $'cat <<A <<B\nA\nB'
+	# The shell does the splitting: a `*` stays a `*` whatever files stand in the directory, an
+	# empty piece is kept wherever it stands, and a last dot is the text's own (AMH ledger row DD175).
+	st_split ',' ',*,,b.,' '[][*][][b.][]'
+	st_split ',' 'a.' '[a.]'
+	st_split ',' '' '[]'
+	st_split $',\n' $'a\n,*' '[a][*]'
+	st_allowed $'cat <<\'*\'\nhi\n*\nls'
+	st_allowed $'cat <<EOF.\nhi\nEOF.'
+	ST_CHECKER=check_powershell_command st_blocked 'git config core.hooksPath ""'
 	st_allowed $'x=$(cat <<EOF\nhi\nEOF\n)'
 	# Redirections the word-split scan never saw.
 	st_blocked 'tr "\0" "\n" 0</proc/self/environ'

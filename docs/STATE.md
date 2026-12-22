@@ -30,7 +30,7 @@ that unit, given for it or in advance when the plan was adopted:
   S3 approved on 2026-11-10, to run in that order, each with its own review and its version settled when its behaviour is
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; the gap plan lists 3 findings, all proposed units, and the cc-safety-net plan
+  nothing approved; the gap plan lists 3 findings, two proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -90,6 +90,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-22 — **The command guard judges PowerShell commands, commands with a heredoc and hosts
+  with no Python 3 where bash cannot write a temporary file: the gap plan's finding F3, fixed;
+  folded into the unreleased 18.0.2** (**DD-175**).
 - 2026-12-22 — **`redact.sh` and the output-redaction hook keep working where bash cannot write a
   temporary file, and `redact.sh` refuses when its pattern list is empty or incomplete; folded into the unreleased
   18.0.2. DD-165 superseded; the same defect in the command guard is the gap
