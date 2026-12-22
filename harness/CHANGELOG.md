@@ -11,6 +11,34 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
+## 18.0.2 — 2026-12-22
+
+- **A command guard refusal no longer repeats a credential it found in the command.** A refusal
+  names what it refused, and a path, a ref, a variable or a heredoc delimiter can hold a token,
+  which went out again in the refusal, where no output filter sees it. Each such name now goes
+  whole through `scripts/redact.sh` before it is shown, as it was written and again with its
+  quotes and backslashes removed, as bash reads it, and the finished message goes through once
+  more. A name under eight characters is too short to hold a token and is shown as it is. This
+  covers the shapes `redact.sh` recognises and no others.
+- **A name is never cut before it is filtered.** The heredoc refusal showed about the first
+  forty characters of its delimiter, which could leave most of a token standing with nothing to
+  recognise it by. It now shows the whole delimiter, filtered. A name over 400 characters, or one
+  the scanner itself had to cut, is replaced by a fixed phrase.
+- **If the filter is missing or fails, the refusal stands.** The verdict, the exit status and the
+  stream do not change. The guard's own text is printed and a name of eight characters or more
+  reads `<name withheld>`. The guard sends a made-up token with every text, so a filter that runs
+  and redacts nothing counts as failed. A machine-mode copy runs no
+  filter, so its refusals always read this way.
+- **Control characters in a name are shown as escapes,** `\n`, `\t`, `\x1b`, and the characters
+  that reorder text on screen as `\u{202e}` and the like. A forge call with an unknown HTTP method
+  is refused as before, with the method given as `unrecognised`.
+
+### Upgrading
+
+Copy the 18.0.2 `command-guard.sh`, `test-ladder-guards.sh` and manifest through the normal
+upgrade procedure, keeping `redact.sh` in the same `scripts/` directory. If a machine-mode copy
+of the guard is installed, refresh it as `docs/UPGRADING.md` describes. Nothing else is required.
+
 ## 18.0.1 — 2026-12-06
 
 - **The shipped fixture suite no longer hangs where a tool on PATH is a script that runs "the

@@ -1306,6 +1306,250 @@ out=$(cd "$d" && printf '' | scripts/command-guard.sh --pre-push 2>&1)
 rc=$?
 if [ "$rc" -eq 0 ]; then report ok "pre-push fails open on empty stdin"; else report no "pre-push fails open on empty stdin" "rc=$rc" "$out"; fi
 
+# --- command-guard.sh: a refusal does not repeat a credential ------------------
+# A refusal names what it refused, and a name can hold a token: a directory, a ref, a heredoc
+# delimiter. Every token below is synthetic and built at run time. A FRAGMENT is any run of six
+# characters of a token's generated part, so a cut token is caught as surely as a whole one.
+d=$(mk refusal_leak)
+mkdir -p "$d/tmp"
+rl_rand() { # rl_rand <tr class> <length>
+	local pool=''
+	while [ "${#pool}" -lt "$2" ]; do pool=$pool$(head -c 1024 /dev/urandom | LC_ALL=C tr -dc "$1"); done
+	printf '%s' "${pool:0:$2}"
+}
+rl_leaks() { # rl_leaks <output> <generated part>: true when a fragment of it is in the output
+	local out=$1 body=$2 i=0
+	while [ "$i" -le "$((${#body} - 6))" ]; do
+		case $out in *"${body:i:6}"*) return 0 ;; esac
+		i=$((i + 1))
+	done
+	return 1
+}
+rl_judge() { # rl_judge <name> <status> <want status> <output> <generated part> <phrase>
+	if [ "$2" -ne "$3" ]; then
+		report no "$1" "rc=$2, expected $3" "$4"
+	elif ! grep -qF -- "$6" <<<"$4"; then
+		report no "$1" "the refusal does not say: $6" "$4"
+	elif rl_leaks "$4" "$5"; then
+		report no "$1" "a fragment of the token is in the refusal"
+	else
+		report ok "$1"
+	fi
+}
+rl_guard() { (cd "$d" && TMPDIR="$d/tmp" scripts/command-guard.sh "$@" 2>&1); }
+rl_out() { (cd "$d" && TMPDIR="$d/tmp" scripts/command-guard.sh "$@" 2>/dev/null); } # stdout alone
+rl_body=$(rl_rand 'A-Z0-9' 16)
+rl_tok="AKIA$rl_body"
+
+# The harness control: the assertion can fail, on a whole token and on six characters of one.
+if rl_leaks "a refusal naming $rl_tok" "$rl_body" && rl_leaks "cut to ${rl_body:9:6}" "$rl_body" &&
+	! rl_leaks "a refusal naming nothing" "$rl_body"; then
+	report ok "refusal leakage: the assertion catches an unfiltered token and a fragment of one"
+else
+	report no "refusal leakage: the assertion catches an unfiltered token and a fragment of one"
+fi
+
+rl_command() { # rl_command <name> <phrase> <command>
+	local out rc
+	rl_guard --command "$3" >/dev/null # spends a one-time advisory where the command has one
+	out=$(rl_guard --command "$3")
+	rc=$?
+	rl_judge "refusal leakage: $1" "$rc" 2 "$out" "$rl_body" "$2"
+}
+rl_command "a credential store's path" 'prints the login tokens' "cat $rl_tok/.git-credentials"
+rl_command "a private key's path" 'prints private key material' "cat $rl_tok/id_rsa"
+rl_command "an env file's path" 'exposes credential values' "cat $rl_tok/.env"
+rl_command "a copied key's path" 'private key material' "cp $rl_tok/id_rsa /tmp/x"
+rl_command "a sourced env file's path" 'loads every credential' "source $rl_tok/.env"
+rl_command "a redirection's target" 'feeds private key material' "wc -c < $rl_tok/id_rsa"
+rl_command "a printed variable's name" "prints that credential's value" "declare -p ${rl_tok}_SECRET"
+rl_command "a credential helper's name" "git's credential helper holds" "git credential-$rl_tok get"
+rl_command "a hooks path" 'another hooks directory' "git -c core.hooksPath=/$rl_tok push origin session/x"
+rl_command "a forced refspec" 'force-pushes it' "git push origin +$rl_tok"
+rl_command "a forced default-branch refspec" 'denied twice over' "git push origin +$rl_tok:$DEFAULT_BRANCH_FIXTURE"
+rl_command "a tag refspec" 'publishes a tag' "git push origin refs/tags/$rl_tok"
+rl_command "a forge method" 'Forge/API mutation blocked' "curl -X $rl_tok https://api.github.com/repos/o/r/rulesets/1"
+rl_command "a token in another arm of the same push" 'Force-push is denied' "git push --force https://u:""$rl_tok@host/r session/x"
+# A word is judged with its inner quotes and backslashes still in it, which bash would remove. They
+# split a token no pattern then sees, so a name is filtered as bash reads it too.
+rl_command "a token split by a backslash" 'prints private key material' "cat AKIA\\$rl_body/id_rsa"
+rl_command "a refspec's token split by a backslash" 'force-pushes it' "git push origin +AKIA\\$rl_body"
+rl_command "a token split by quotes" 'feeds private key material' "wc -c < x/AKIA${rl_body:0:8}''${rl_body:8}/id_rsa"
+rl_command "a quoted password in a URL" 'feeds private key material' "wc -c < https://u:\"$rl_body\"@host/id_rsa"
+# A forge method is folded to upper case before it is judged, which would take a token out of
+# every pattern's reach, so the refusal must not carry it in either case.
+rl_lower=$(rl_rand 'A-Za-z0-9' 36)
+out=$(rl_guard --command "curl -X ghp_$rl_lower https://api.github.com/repos/o/r/rulesets/1")
+rc=$?
+rl_judge "refusal leakage: a forge method folded to upper case" "$rc" 2 "$out" \
+	"$(printf '%s' "$rl_lower" | tr '[:lower:]' '[:upper:]')" 'Forge/API mutation blocked'
+out=$(rl_guard --powershell "git push origin +$rl_tok")
+rc=$?
+rl_judge "refusal leakage: the PowerShell arm" "$rc" 2 "$out" "$rl_body" 'force-pushes it'
+
+# The heredoc refusal shows its delimiter, so the class marker must be there while the token is
+# not: the sanitizer control. Then the token is swept across every length at which a name could be
+# cut, before the delimiter is shown and at the edge of the scanners' look-ahead.
+out=$(rl_guard --command "cat <<$rl_tok"$'\nbody')
+rc=$?
+rl_judge "refusal leakage: a heredoc delimiter is shown as its class marker" "$rc" 2 "$out" "$rl_body" \
+	'[REDACTED:aws_access_key_id]'
+out=$(rl_guard --command $'cat <<NEVER_CLOSED\nbody')
+rc=$?
+rl_judge "refusal leakage: an ordinary heredoc delimiter is still shown" "$rc" 2 "$out" "$rl_body" 'NEVER_CLOSED'
+rl_pat=$(rl_rand 'A-Za-z0-9' 82)
+rl_jwt=$(rl_rand 'A-Za-z0-9' 200)
+rl_blank=$(printf '%600s' '')
+rl_pad=${rl_blank// /n}
+rl_quotes=${rl_blank// /\'}
+rl_bad=''
+for n in 0 24 30 36 40 60 380 390 400 470 490 500 505 511; do
+	for rl_family in aws pat jwt; do
+		case $rl_family in
+		aws) rl_word=$rl_tok rl_part=$rl_body ;;
+		pat) rl_word=github_pat_$rl_pat rl_part=$rl_pat ;;
+		jwt) rl_word=eyJ${rl_jwt:0:40}.${rl_jwt:40:100}.${rl_jwt:140} rl_part=$rl_jwt ;;
+		esac
+		# In the word itself, then behind blanks and behind pairs of quotes, where the word is cut
+		# although it is short, and behind the quotes in a comment, which another reader reads.
+		for rl_cmd in "cat <<${rl_pad:0:n}$rl_word"$'\nbody' "cat <<${rl_blank:0:n}$rl_word"$'\nbody' \
+			"cat <<${rl_quotes:0:n / 2 * 2}$rl_word"$'\nbody' "echo a # <<${rl_quotes:0:n / 2 * 2}$rl_word"$'\nbody'; do
+			out=$(rl_guard --command "$rl_cmd")
+			rc=$?
+			{ [ "$rc" -eq 2 ] && grep -qF 'find the end of a heredoc' <<<"$out"; } || rl_bad="$rl_bad $rl_family/$n:verdict"
+			rl_leaks "$out" "$rl_part" && rl_bad="$rl_bad $rl_family/$n:fragment"
+		done
+	done
+done
+if [ -z "$rl_bad" ]; then
+	report ok "refusal leakage: no cut leaves a fragment of a heredoc delimiter"
+else
+	report no "refusal leakage: no cut leaves a fragment of a heredoc delimiter" "$rl_bad"
+fi
+# A redirection's target is cut at the edge of the scanner's window, and a cut `.env.<token>` is
+# still an env file's name. The window is 2048 characters and is renewed once fewer than 512 are
+# left, so a `<` at 1535 has the shortest view: blanks after it push the token across that edge,
+# and the operands after it, in the same segment, make the command go on past it.
+rl_bad=''
+rl_cut=0
+for n in 470 480 485 488 490 492 495 498 500; do
+	rl_cmd="wc -c ${rl_pad}${rl_pad}${rl_pad:0:329}< ${rl_blank:0:n}.env.$rl_tok ${rl_pad}"
+	rl_guard --command "$rl_cmd" >/dev/null # spends the one-time advisory
+	out=$(rl_guard --command "$rl_cmd")
+	rc=$?
+	{ [ "$rc" -eq 2 ] && grep -qF 'feeds credential values' <<<"$out"; } || rl_bad="$rl_bad $n:verdict"
+	rl_leaks "$out" "$rl_body" && rl_bad="$rl_bad $n:fragment"
+	grep -qF 'a name too long to show' <<<"$out" && rl_cut=$((rl_cut + 1))
+done
+if [ -z "$rl_bad" ] && [ "$rl_cut" -gt 0 ]; then
+	report ok "refusal leakage: no cut leaves a fragment of a redirection's target"
+else
+	report no "refusal leakage: no cut leaves a fragment of a redirection's target" "$rl_bad (cut seen $rl_cut time(s))"
+fi
+
+# Control characters in a name are shown, never sent to the terminal, and only after the token
+# beside them was recognised.
+rl_esc=$'\033' rl_bidi=$'\342\200\256' rl_iso=$'\342\201\246'
+out=$(rl_guard --command "git push origin \"+a${rl_esc}[2J"$'\tb\n'"c${rl_bidi}d${rl_iso}e${rl_esc}$rl_tok\"")
+rc=$?
+rl_judge "refusal leakage: control and bidi characters in a name are escaped" "$rc" 2 "$out" "$rl_body" \
+	'a\x1b[2J\tb\nc\u{202e}d\u{2066}e\x1b[REDACTED:aws_access_key_id]'
+case $out in
+*"$rl_esc"* | *"$rl_bidi"* | *"$rl_iso"*) report no "refusal leakage: no raw control character reaches the output" ;;
+*) report ok "refusal leakage: no raw control character reaches the output" ;;
+esac
+
+# The order itself: a tab written out as an escape no longer reads as the blank this shape needs.
+out=$(rl_guard --command "git push origin \"+Authorization: Bearer"$'\t'"$rl_body\"")
+rc=$?
+rl_judge "refusal leakage: a name is filtered before it is escaped" "$rc" 2 "$out" "$rl_body" '[REDACTED:bearer_header]'
+
+# The same guarantee where the filter does not work, at each entry point, whose exit semantics
+# differ: git aborts a push on any non-zero status, and Antigravity reads JSON with a zero one.
+# The verdict, its status and its channel stay, and the text still says which rule refused.
+rl_filter() { # rl_filter <mode>: put a filter that fails that way beside the guard
+	cp "$ROOT/scripts/redact.sh" "$d/scripts/redact.sh"
+	case $1 in
+	working) ;;
+	missing) rm -f "$d/scripts/redact.sh" ;;
+	partial) printf '#!/usr/bin/env bash\ncat | tee /dev/stderr\nexit 3\n' >"$d/scripts/redact.sh" ;;
+	idle) printf '#!/usr/bin/env bash\ncat\n' >"$d/scripts/redact.sh" ;; # runs, exits 0, redacts nothing
+	joined) printf '#!/usr/bin/env bash\ncat | tr -d "\\n" | sed "s/AKIA0\\{16\\}/[REDACTED:aws_access_key_id]/"\n' >"$d/scripts/redact.sh" ;;
+	short) printf '#!/usr/bin/env bash\nhead -c 60\n' >"$d/scripts/redact.sh" ;;
+	flood) printf '#!/usr/bin/env bash\ncat\nhead -c 300000 /dev/zero | tr "\\0" x\nprintf "\\n[REDACTED:aws_access_key_id]."\n' >"$d/scripts/redact.sh" ;;
+	esac
+}
+rl_hook='{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push origin +'$rl_tok'"}}'
+rl_agy='{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"git push origin +'$rl_tok'"}}}'
+for rl_mode in working missing partial idle joined short flood; do
+	rl_filter "$rl_mode"
+	out=$(rl_guard --command "git push origin +$rl_tok")
+	rc=$?
+	rl_judge "refusal leakage: --command, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'force-pushes it'
+	out=$(printf '%s' "$rl_hook" | rl_guard)
+	rc=$?
+	rl_judge "refusal leakage: hook, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'force-pushes it'
+	out=$(printf '%s' "$rl_agy" | rl_guard)
+	rc=$?
+	rl_judge "refusal leakage: Antigravity hook, filter $rl_mode" "$rc" 0 "$out" "$rl_body" '"decision":"deny"'
+	out=$(printf '%s\n' "refs/tags/$rl_tok $c2 refs/tags/$rl_tok $PP_ZERO" | rl_guard --pre-push)
+	rc=$?
+	rl_judge "refusal leakage: pre-push, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'publishes or moves the tag'
+	out=$(printf '{}' | rl_guard --pre-task)
+	rc=$?
+	rl_judge "refusal leakage: spawn advisory, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'subagent spawn is about to happen'
+	printf '{}' | rl_guard --pre-task >/dev/null # the rerun, so the next mode is advised again
+	# Its channel: a reason is on stderr alone, and Antigravity's answer on stdout alone.
+	rl_streams=$(
+		rl_out --command "git push origin +$rl_tok"
+		printf '%s' "$rl_hook" | rl_out
+		printf '%s\n' "refs/tags/x $c2 refs/tags/x $PP_ZERO" | rl_out --pre-push
+		printf '{}' | rl_out --pre-task
+		printf '{}' | rl_out --pre-task
+		rl_out --command 'scripts/ladder.sh | tail -3'
+		printf '%s' "$rl_agy" | (cd "$d" && TMPDIR="$d/tmp" scripts/command-guard.sh 2>&1 >/dev/null)
+	)
+	if [ -z "$rl_streams" ]; then
+		report ok "refusal leakage: each entry point keeps its stream, filter $rl_mode"
+	else
+		report no "refusal leakage: each entry point keeps its stream, filter $rl_mode" "$rl_streams"
+	fi
+	out=$(rl_guard --command 'scripts/ladder.sh | tail -3')
+	rc=$?
+	rl_judge "refusal leakage: a warning, filter $rl_mode" "$rc" 0 "$out" "$rl_body" 'can hide the ladder exit status'
+done
+rl_filter working
+# A machine-mode copy runs no filter, whatever sits where a repository keeps its own. The control is
+# the same copy in project mode, which does run it.
+mkdir -p "$mh/.claude/scripts"
+printf '#!/usr/bin/env bash\n: >"%s"\ncat\n' "$mh/sibling-ran" >"$mh/.claude/scripts/redact.sh"
+out=$(cd "$mh/elsewhere" && bash "$mguard" --machine --command "cat $rl_tok/id_rsa" 2>&1)
+rc=$?
+rl_ran=no
+[ -e "$mh/sibling-ran" ] && rl_ran=yes
+(cd "$mh/elsewhere" && bash "$mguard" --command "cat $rl_tok/id_rsa" >/dev/null 2>&1)
+if [ "$rl_ran" = no ] && [ -e "$mh/sibling-ran" ]; then
+	rl_judge "refusal leakage: machine mode, which runs no filter" "$rc" 2 "$out" "$rl_body" 'prints private key material'
+else
+	report no "refusal leakage: machine mode, which runs no filter" "machine mode ran it: $rl_ran" "$out"
+fi
+rm -f "$mh/.claude/scripts/redact.sh" "$mh/sibling-ran"
+
+# Every value a reason interpolates is a slot the emitter cleans, or a name on this list, each of
+# which holds only text from the script itself, a count, or `amh.conf`. A new site that writes a
+# word of the command straight into its reason fails here.
+rl_vars=$(grep -E '^[[:space:]]*[A-Z_]*REASON="' "$ROOT/scripts/command-guard.sh" | sed -e 's/\\\$//g' -e "s/\\(ADVISORY_REASON\"\\)'.*/\\1/" |
+	grep -oE '\$\{?[A-Za-z_][A-Za-z_0-9]*' | sed 's/[${]//g' | LC_ALL=C sort -u)
+rl_seen=$(grep -cx REASON_SLOT <<<"$rl_vars") # none means the search read nothing
+rl_vars=$(grep -vxE 'REASON_SLOT|ADVISORY_REASON|DEFAULT_BRANCH|BRANCH_PREFIX|DESTRUCTIVE_CATASTROPHIC_CLASS|INTERPRETER_LEAD|INTERPRETER_CALL|FORGE_CLIENT|FORGE_METHOD|FORGE_CLASS|cmd|ops|verb|flag|ref_count|unreadable' <<<"$rl_vars")
+# The other ways to write one would hide it from that search.
+grep -nE '[A-Z_]*REASON(\+=|=.*'"'"'"\$)' "$ROOT/scripts/command-guard.sh" >/dev/null && rl_vars="$rl_vars (a reason is built in a spelling this case does not read)"
+if [ -z "$rl_vars" ] && [ "$rl_seen" -eq 1 ]; then
+	report ok "refusal leakage: no reason interpolates a word of the command directly"
+else
+	report no "refusal leakage: no reason interpolates a word of the command directly" "$rl_vars"
+fi
+
 # --- baseline
 d=$(mk baseline)
 started=$SECONDS

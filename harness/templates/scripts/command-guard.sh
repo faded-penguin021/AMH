@@ -419,7 +419,8 @@
 # what keeps one copy from leaking between projects: their state files are keyed by this
 # script's own location and the command's text, never by project, so a single shared copy would
 # let a rerun in one project clear the same command in every other. Machine mode writes no state
-# file at all. Its verdicts are a SUBSET of the project guard's at the same version, so where both
+# file at all, and runs no `redact.sh`, so its refusal shows a name from the command only when that
+# is too short to hold a token, and says so when it withheld one. Its verdicts are a SUBSET of the project guard's at the same version, so where both
 # run — an AMH repository on a machine with the user-level hook — it repeats a refusal the
 # project guard already gave and adds none. At different versions the two can disagree, which is
 # the price of a copy no ladder checks: nothing inside a repository can see a user-level hook.
@@ -486,6 +487,169 @@ BRANCH_PREFIX=session
 BLOCK_HEADING='BLOCKED by the AMH command guard.'
 # shellcheck disable=SC2016 # the backticks are prose, not a command substitution.
 [ "$MACHINE_MODE" -eq 1 ] && BLOCK_HEADING='BLOCKED by the AMH command guard in machine mode: a user-level hook that judges every session on this machine, whatever the project, and keeps only the permanent deletion denials, the credential rails, and its refusals to pass a command it could not read. Where the reason cites an AMH rule, a constitution or "the owner", read it as this machine'"'"'s owner; the project you are in may not use AMH, and the refusal stands either way. Do not retry it in another spelling.'
+
+# --- what a refusal may repeat ----------------------------------------------
+# A refusal names what it refused, and that name is a word of the command: a path, a ref, a
+# heredoc's delimiter. A token inside one went out again in the refusal, where no output filter
+# sees it, because a denied call has no output. So no rail writes a word of the command into its
+# reason. It hands the word to `reason_value` and writes `$REASON_SLOT`, a placeholder, and
+# `emit_reason`, the one way a refusal or a warning is printed, fills the slots in.
+#
+# THE GUARANTEE IS SCOPED: no shape `redact.sh` recognises, and no fragment of one, reaches
+# either stream. A credential of another shape is not recognised here, as it is not there.
+#
+# Whole values, before anything is lost. A pattern needs the whole token, so a value is filtered
+# as the scanner read it, then escaped, and is never shortened: cut to forty characters and then
+# filtered, a heredoc delimiter could leave sixteen characters of a twenty-character token standing. A value
+# over REASON_VALUE_MAX, or one a scanner's look-ahead cut, is left out for a fixed phrase.
+REASON_VALUE_MAX=400
+# A value shorter than this cannot hold any shape `redact.sh` lists, whose shortest possible
+# match is eight characters: a one-letter scheme, user and password in a URL. It is shown without asking the filter, which is what
+# lets a copy with no filter still name `.env` or `EOF`.
+REASON_VALUE_PLAIN=8
+# The most a filter may answer with. The longest reason is a few kilobytes.
+REASON_TEXT_MAX=65536
+REASON_VALUES=()
+REASON_CUT=()
+REASON_SLOT=''
+# Marks a slot. Two controls no reason holds, and not \001 or \177, which bash 3.2 uses itself.
+REASON_OPEN=$'\036'
+REASON_CLOSE=$'\037'
+reason_value() { # reason_value <word of the command> [1 when a scanner cut it] -> REASON_SLOT
+	REASON_SLOT=$REASON_OPEN${#REASON_VALUES[@]}$REASON_CLOSE
+	REASON_VALUES+=("$1")
+	REASON_CUT+=("${2:-0}")
+}
+
+# The repository's own `scripts/redact.sh`, over one text. Sets FILTERED, or fails and leaves it empty. All
+# or nothing: a status other than 0, an answer over the bound, or one whose last line is not the
+# canary REDACTED is a failure, and whatever was captured is dropped. The canary is a made-up token
+# on a line of its own after the text: a filter that stopped early never reached it, and one that
+# ran with no patterns, as a here-string with nowhere to be written would leave it, hands it back
+# as it was. It is spelled in two pieces so that this file holds no token shape. The filter's
+# stderr is discarded, never forwarded. Machine mode has no filter: it runs nothing that happens to sit
+# near the copy, for the reason it reads no `amh.conf`.
+FILTER_CANARY='AKIA''0000000000000000.'
+FILTERED=''
+filter_text() { # filter_text <text>
+	local out
+	FILTERED=''
+	[ "$MACHINE_MODE" -eq 0 ] || return 1
+	[ -f "$ROOT/scripts/redact.sh" ] && [ -r "$ROOT/scripts/redact.sh" ] || return 1
+	out=$(printf '%s\n%s' "$1" "$FILTER_CANARY" | "${BASH:-bash}" "$ROOT/scripts/redact.sh" 2>/dev/null |
+		head -c "$((REASON_TEXT_MAX + 1))" 2>/dev/null) || return 1
+	[ "${#out}" -le "$REASON_TEXT_MAX" ] || return 1
+	case $out in *$'\n[REDACTED:aws_access_key_id].') ;; *) return 1 ;; esac
+	FILTERED=${out%$'\n'*}
+}
+
+# Show the control characters of a name instead of sending them to a terminal: a newline and a tab
+# as `\n` and `\t`, the other C0 bytes and DEL as `\xHH`, and the bidirectional embeddings,
+# overrides and isolates, which reorder what a reader sees, as `\u{…}`. They are matched as their
+# UTF-8 bytes, since this script reads bytes. After the filter, never before it: an escape written
+# into a token would take it out of the pattern's reach.
+escape_controls() { # escape_controls <text> -> ESCAPED
+	local rest=$1 chunk c code
+	ESCAPED=''
+	while :; do
+		chunk=${rest%%[[:cntrl:]$'\342']*}
+		ESCAPED=$ESCAPED$chunk
+		[ "$chunk" = "$rest" ] && return 0
+		rest=${rest#"$chunk"}
+		case ${rest:0:3} in
+		$'\342\200\252') code='\u{202a}' ;;
+		$'\342\200\253') code='\u{202b}' ;;
+		$'\342\200\254') code='\u{202c}' ;;
+		$'\342\200\255') code='\u{202d}' ;;
+		$'\342\200\256') code='\u{202e}' ;;
+		$'\342\201\246') code='\u{2066}' ;;
+		$'\342\201\247') code='\u{2067}' ;;
+		$'\342\201\250') code='\u{2068}' ;;
+		$'\342\201\251') code='\u{2069}' ;;
+		*) code='' ;;
+		esac
+		if [ -n "$code" ]; then
+			ESCAPED=$ESCAPED$code
+			rest=${rest:3}
+			continue
+		fi
+		c=${rest:0:1}
+		rest=${rest:1}
+		case $c in
+		$'\342') code=$c ;;
+		$'\n') code='\n' ;;
+		$'\t') code='\t' ;;
+		*) printf -v code '\\x%02x' "'$c" ;;
+		esac
+		ESCAPED=$ESCAPED$code
+	done
+}
+ESCAPED=''
+
+# Fill a reason's slots. With $2 set to 1 the filter is not asked, and every value it would have
+# had to judge is withheld. Fails when the filter does.
+fill_slots() { # fill_slots <reason> <1 to withhold> -> FILLED
+	local rest=$1 withhold=$2 n value bare
+	FILLED=''
+	while :; do
+		case $rest in *"$REASON_OPEN"*) ;; *) break ;; esac
+		FILLED=$FILLED${rest%%"$REASON_OPEN"*}
+		rest=${rest#*"$REASON_OPEN"}
+		n=${rest%%"$REASON_CLOSE"*}
+		rest=${rest#*"$REASON_CLOSE"}
+		value=${REASON_VALUES[n]}
+		if [ "${REASON_CUT[n]}" -eq 1 ] || [ "${#value}" -gt "$REASON_VALUE_MAX" ]; then
+			FILLED=$FILLED'<a name too long to show>'
+			continue
+		fi
+		if [ "${#value}" -ge "$REASON_VALUE_PLAIN" ]; then
+			if [ "$withhold" -eq 1 ]; then
+				FILLED=$FILLED'<name withheld>'
+				continue
+			fi
+			# Then as bash reads it: the word is kept as written, and an inner quote or backslash,
+			# which bash removes, splits a token where no pattern sees it. If the bare word
+			# holds one, the bare word is what is shown.
+			bare=${value//[\\\"\']/}
+			filter_text "$value" || return 1
+			value=$FILTERED
+			if [ "$bare" != "${REASON_VALUES[n]}" ]; then
+				filter_text "$bare" || return 1
+				[ "$FILTERED" = "$bare" ] || value=$FILTERED
+			fi
+		fi
+		escape_controls "$value"
+		FILLED=$FILLED$ESCAPED
+	done
+	FILLED=$FILLED$rest
+}
+FILLED=''
+
+# Compose what a refusal or a warning prints. Sets EMITTED; the caller keeps its own verdict,
+# status and channel, which nothing here can change. The whole text goes through the filter once
+# more, in case a rail wrote a word into its reason after all. Where the filter fails at any
+# point, all of its output is dropped and the reason is composed again with the values withheld:
+# what is left is this script's own text for the rail that fired, so it still says what was
+# refused, why, and what to do instead.
+compose_reason() { # compose_reason <heading> <reason>
+	if fill_slots "$2" 0 && filter_text "$1"$'\n\n'"$FILLED"; then
+		EMITTED=$FILTERED
+		return 0
+	fi
+	fill_slots "$2" 1
+	EMITTED=$1$'\n\n'$FILLED
+	case $FILLED in
+	*'<name withheld>'*)
+		EMITTED=$EMITTED' (A name from your command is withheld above, because no output filter could check it for a credential.)'
+		;;
+	esac
+	return 0
+}
+EMITTED=''
+emit_reason() { # emit_reason <heading> <reason>, to stderr
+	compose_reason "$1" "$2"
+	printf '%s\n' "$EMITTED" >&2
+}
 
 # --- windowed character scanning --------------------------------------------
 # Every scanner below walks a string one character at a time. `${s:i:1}` re-walks the
@@ -918,6 +1082,9 @@ arith_closes_double() { # arith_closes_double <the text after `((`>
 # rather than guess where bash ends it.
 # Sets HEREDOC_WORD, HEREDOC_WORD_LENGTH (raw characters read) and HEREDOC_WORD_QUOTED (1 when
 # any part of the word was quoted or escaped).
+# HEREDOC_CUT is the whole of what is stored for a word that fills the slice. Such a word may be a
+# token's first half, which no filter would recognise, so none of it is kept to be shown.
+HEREDOC_CUT=$'\n'$REASON_OPEN
 HEREDOC_WORD=''
 HEREDOC_WORD_LENGTH=0
 HEREDOC_WORD_QUOTED=0
@@ -1004,8 +1171,8 @@ heredoc_word() { # heredoc_word <the text from the delimiter word on> [1 inside 
 	done
 	[ "$i" -gt "$n" ] && i=$n
 	[ -n "$q" ] && unreadable=1
-	[ "$i" -ge "$n" ] && [ "$n" -ge "$CHAR_LOOKAHEAD" ] && unreadable=1
 	[ "$unreadable" -eq 1 ] && word=$'\n'$word
+	[ "$i" -ge "$n" ] && [ "$n" -ge "$CHAR_LOOKAHEAD" ] && word=$HEREDOC_CUT
 	HEREDOC_WORD=$word
 	HEREDOC_WORD_LENGTH=$i
 	HEREDOC_WORD_QUOTED=$quoted
@@ -1058,11 +1225,7 @@ heredoc_operator() { # heredoc_operator <line index> <character index> <depth> <
 	heredoc_word "${a:p}" "$4"
 	HEREDOC_OP_LENGTH=$((p + HEREDOC_WORD_LENGTH))
 	# A word that runs to the end of a full slice may go on past it: unreadable, as above.
-	case $HEREDOC_WORD in $'\n'*) ;; *)
-		[ "$HEREDOC_OP_LENGTH" -ge "${#a}" ] && [ "${#a}" -ge "$CHAR_LOOKAHEAD" ] &&
-			HEREDOC_WORD=$'\n'$HEREDOC_WORD
-		;;
-	esac
+	[ "$HEREDOC_OP_LENGTH" -ge "${#a}" ] && [ "${#a}" -ge "$CHAR_LOOKAHEAD" ] && HEREDOC_WORD=$HEREDOC_CUT
 	case $HEREDOC_WORD in
 	# No word is no heredoc, and bash refuses the line. A digit-led operand is an arithmetic
 	# shift whose `((` the stack did not see close, not a delimiter, unless it is quoted.
@@ -2502,11 +2665,12 @@ redirect_word() { # sets REDIRECT_WORD
 	REDIRECT_WORD=${r:0:k}
 }
 
-redirect_targets() { # sets REDIRECT_TARGETS
+redirect_targets() { # sets REDIRECT_TARGETS, and REDIRECT_CUTS beside it: 1 where a target was cut
 	local s=$1
-	local i=0 n=${#s} c q='' rest target
+	local i=0 n=${#s} c q='' rest target cut
 	local wbase=0 wbuf='' wsafe=0
 	REDIRECT_TARGETS=()
+	REDIRECT_CUTS=()
 	case $s in *'<'*) ;; *) return 0 ;; esac
 	while [ "$i" -lt "$n" ]; do
 		if [ "$i" -ge "$wsafe" ]; then # windowed scan — see CHAR_WINDOW
@@ -2537,8 +2701,15 @@ redirect_targets() { # sets REDIRECT_TARGETS
 				case $rest in '>'*) rest=${rest#>} ;; esac
 				rest=${rest#"${rest%%[![:space:]]*}"}
 				redirect_word "$rest"
+				# A word cut at CHAR_LOOKAHEAD is over REASON_VALUE_MAX and is never shown. Blanks
+				# before the word use up the window too, so a short word can be cut as well.
+				cut=0
+				[ "${#REDIRECT_WORD}" -ge "${#rest}" ] && [ "$((wbase + CHAR_WINDOW))" -lt "$n" ] && cut=1
 				strip_quotes "$REDIRECT_WORD"
-				[ -n "$UNQUOTED" ] && REDIRECT_TARGETS+=("$UNQUOTED")
+				if [ -n "$UNQUOTED" ]; then
+					REDIRECT_TARGETS+=("$UNQUOTED")
+					REDIRECT_CUTS+=("$cut")
+				fi
 			fi
 			;;
 		esac
@@ -2556,15 +2727,18 @@ reads_env_operand() {
 		case $a in -*) continue ;; esac
 		strip_quotes "$a"
 		if names_env_file "$UNQUOTED"; then
-			BLOCK_REASON="Reading \`$UNQUOTED\` exposes credential values (AMH P17). Check key presence instead, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="Reading \`$REASON_SLOT\` exposes credential values (AMH P17). Check key presence instead, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_private_key_file "$UNQUOTED"; then
-			BLOCK_REASON="Reading \`$UNQUOTED\` prints private key material (AMH P17). \`redact.sh\` redacts a key block header and body, but only where output is actually piped through it — nothing here guarantees that. Check that the file exists (\`[ -f $UNQUOTED ] && echo present\`) or read the public half (\`$UNQUOTED.pub\`), or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="Reading \`$REASON_SLOT\` prints private key material (AMH P17). \`redact.sh\` redacts a key block header and body, but only where output is actually piped through it — nothing here guarantees that. Check that the file exists (\`[ -f $REASON_SLOT ] && echo present\`) or read the public half (\`$REASON_SLOT.pub\`), or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_credential_store "$UNQUOTED"; then
-			BLOCK_REASON="Reading \`$UNQUOTED\` prints the login tokens or passwords a tool stored there (AMH P17), and filtering the output with \`grep\` or \`head\` does not keep them out: in these formats a secret shares a line with what you were looking for. Check that the file exists (\`[ -f $UNQUOTED ] && echo present\`), or ask the tool whether it is logged in (\`gh auth status\`, \`npm whoami\`), or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="Reading \`$REASON_SLOT\` prints the login tokens or passwords a tool stored there (AMH P17), and filtering the output with \`grep\` or \`head\` does not keep them out: in these formats a secret shares a line with what you were looking for. Check that the file exists (\`[ -f $REASON_SLOT ] && echo present\`), or ask the tool whether it is logged in (\`gh auth status\`, \`npm whoami\`), or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 	done
@@ -2581,15 +2755,18 @@ copies_env_operand() {
 		case $a in -*) continue ;; esac
 		strip_quotes "$a"
 		if names_env_file "$UNQUOTED"; then
-			BLOCK_REASON="\`$cmd\` copies \`$UNQUOTED\` — credential values — to another path, where no rail here can see what reads them next (AMH P17). Leave the file where it is; if a tool needs the values, let it read the file itself, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="\`$cmd\` copies \`$REASON_SLOT\` — credential values — to another path, where no rail here can see what reads them next (AMH P17). Leave the file where it is; if a tool needs the values, let it read the file itself, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_private_key_file "$UNQUOTED"; then
-			BLOCK_REASON="\`$cmd\` copies \`$UNQUOTED\` — private key material — to another path, where no rail here can see what reads them next (AMH P17). Leave the key where it is; if a tool needs it, point the tool at this path, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="\`$cmd\` copies \`$REASON_SLOT\` — private key material — to another path, where no rail here can see what reads them next (AMH P17). Leave the key where it is; if a tool needs it, point the tool at this path, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_credential_store "$UNQUOTED"; then
-			BLOCK_REASON="\`$cmd\` copies \`$UNQUOTED\` — a tool's stored login tokens or passwords — to another path, where no rail here can see what reads them next (AMH P17). Leave the file where it is; the tool that wrote it reads it from there, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$UNQUOTED"
+			BLOCK_REASON="\`$cmd\` copies \`$REASON_SLOT\` — a tool's stored login tokens or passwords — to another path, where no rail here can see what reads them next (AMH P17). Leave the file where it is; the tool that wrote it reads it from there, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 	done
@@ -2772,7 +2949,9 @@ forge_api_mutation() {
 		[ "$get" -eq 1 ] || [ "$method" != GET ] || [ "$body" -eq 0 ] || method=POST
 	fi
 	case $method in GET | HEAD | OPTIONS) return 1 ;; esac
-	FORGE_METHOD=$method
+	# Named only when it is one the rail knows: it was folded to upper case above, which takes a
+	# token out of every pattern's reach, so an unknown one is not repeated.
+	case $method in POST | PUT | PATCH | DELETE) FORGE_METHOD=$method ;; *) FORGE_METHOD=unrecognised ;; esac
 	case $endpoint in *graphql*)
 		if [ "$client" = curl ]; then
 			# Isolate the JSON query member from variables before looking for the GraphQL
@@ -2943,19 +3122,23 @@ check_segment() {
 
 	# A redirection reaches the same file a reader command would, from ANY command:
 	# `tr "\0" "\n" < /proc/self/environ` names no reader at all.
-	local target
+	local target k
 	redirect_targets "$raw"
-	for target in ${REDIRECT_TARGETS[@]+"${REDIRECT_TARGETS[@]}"}; do
+	for ((k = 0; k < ${#REDIRECT_TARGETS[@]}; k++)); do
+		target=${REDIRECT_TARGETS[k]}
 		if names_env_file "$target"; then
-			BLOCK_REASON="Redirecting from \`$target\` feeds credential values into the command (AMH P17). Check key presence instead, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$target" "${REDIRECT_CUTS[k]}"
+			BLOCK_REASON="Redirecting from \`$REASON_SLOT\` feeds credential values into the command (AMH P17). Check key presence instead, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_private_key_file "$target"; then
-			BLOCK_REASON="Redirecting from \`$target\` feeds private key material into the command (AMH P17). Check that the file exists, or read the public half (\`$target.pub\`), or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$target" "${REDIRECT_CUTS[k]}"
+			BLOCK_REASON="Redirecting from \`$REASON_SLOT\` feeds private key material into the command (AMH P17). Check that the file exists, or read the public half (\`$REASON_SLOT.pub\`), or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 		if names_credential_store "$target"; then
-			BLOCK_REASON="Redirecting from \`$target\` feeds a tool's stored login tokens or passwords into the command (AMH P17). Check that the file exists, or ask the tool whether it is logged in, or ask the owner for a narrower evidence contract via the Owner queue."
+			reason_value "$target" "${REDIRECT_CUTS[k]}"
+			BLOCK_REASON="Redirecting from \`$REASON_SLOT\` feeds a tool's stored login tokens or passwords into the command (AMH P17). Check that the file exists, or ask the tool whether it is logged in, or ask the owner for a narrower evidence contract via the Owner queue."
 			return 1
 		fi
 	done
@@ -3043,7 +3226,8 @@ check_segment() {
 		for a in ${args[@]+"${args[@]}"}; do
 			case $a in -* | *=*) continue ;; esac
 			if is_secret_name "$a"; then
-				BLOCK_REASON="\`$cmd $a\` prints that credential's value (AMH P17). Never a value, prefix, suffix, length or hash — report presence only."
+				reason_value "$a"
+				BLOCK_REASON="\`$cmd $REASON_SLOT\` prints that credential's value (AMH P17). Never a value, prefix, suffix, length or hash — report presence only."
 				return 1
 			fi
 		done
@@ -3112,7 +3296,8 @@ check_segment() {
 				esac
 			done
 			if [ "$action" = "$verb" ]; then
-				BLOCK_REASON="\`git ${args[$j]} $verb\` prints the username and password git's credential helper holds for that host (AMH P17). To see whether git can authenticate, run the command that needs it (\`git ls-remote origin\`); to see which helper is configured, \`git config --get-all credential.helper\`. Never a value, prefix, suffix, length or hash."
+				reason_value "${args[$j]}"
+				BLOCK_REASON="\`git $REASON_SLOT $verb\` prints the username and password git's credential helper holds for that host (AMH P17). To see whether git can authenticate, run the command that needs it (\`git ls-remote origin\`); to see which helper is configured, \`git config --get-all credential.helper\`. Never a value, prefix, suffix, length or hash."
 				return 1
 			fi
 			return 0
@@ -3121,10 +3306,11 @@ check_segment() {
 		*) return 0 ;;
 		esac
 		if [ -n "$hooks_override" ]; then
-			BLOCK_REASON="\`git $hooks_override\` points this push at another hooks directory, which switches off the git-native pre-push rail for it (AMH P13). If that rail refused the push, the refusal is the answer: read what it objected to and fix the push. Retrying a refused operation with its check switched off is the respelling AMH forbids (AMH ledger row DD038). If the hook itself is broken, report that to the owner."
+			reason_value "$hooks_override"
+			BLOCK_REASON="\`git $REASON_SLOT\` points this push at another hooks directory, which switches off the git-native pre-push rail for it (AMH P13). If that rail refused the push, the refusal is the answer: read what it objected to and fix the push. Retrying a refused operation with its check switched off is the respelling AMH forbids (AMH ledger row DD038). If the hook itself is broken, report that to the owner."
 			return 1
 		fi
-		local ref_count=0 implicit_ref=0 positional=0 delete_push=0 skip_option_arg=0 cluster
+		local flag ref_count=0 implicit_ref=0 positional=0 delete_push=0 skip_option_arg=0 cluster
 		local operands_only=0
 		for a in "${args[@]:$((j + 1))}"; do
 			if [ "$skip_option_arg" -eq 1 ]; then skip_option_arg=0; continue; fi
@@ -3196,7 +3382,8 @@ check_segment() {
 				;;
 			# `--branches` is git's newer name for `--all`.
 			--mirror | --all | --branches)
-				BLOCK_REASON="\`git push $a\` pushes refs you did not name — including \`$DEFAULT_BRANCH\` (and, for \`--mirror\`, force-updating and deleting them). Both are denied (AMH P7, P13). Push one branch explicitly: \`git push -u origin $BRANCH_PREFIX/<codename>\`."
+				flag=$a # one of the three names above, never a word of the command's own
+				BLOCK_REASON="\`git push $flag\` pushes refs you did not name — including \`$DEFAULT_BRANCH\` (and, for \`--mirror\`, force-updating and deleting them). Both are denied (AMH P7, P13). Push one branch explicitly: \`git push -u origin $BRANCH_PREFIX/<codename>\`."
 				return 1
 				;;
 			# `--no-verify` is the documented off switch of the pre-push rail, and the
@@ -3221,10 +3408,12 @@ check_segment() {
 				# self-correction is the whole point of an instructive guard.
 				case ${a#+} in
 				"$DEFAULT_BRANCH" | "refs/heads/$DEFAULT_BRANCH" | "heads/$DEFAULT_BRANCH" | *:"$DEFAULT_BRANCH" | *:"refs/heads/$DEFAULT_BRANCH" | *:"heads/$DEFAULT_BRANCH")
-					BLOCK_REASON="\`$a\` is denied twice over: the leading \`+\` force-pushes (AMH P7, pushed checkpoints are immutable) and the target is \`$DEFAULT_BRANCH\` (AMH P13). Push your session branch instead: \`git push -u origin $BRANCH_PREFIX/<codename>\`. The owner merges via squash PR."
+					reason_value "$a"
+					BLOCK_REASON="\`$REASON_SLOT\` is denied twice over: the leading \`+\` force-pushes (AMH P7, pushed checkpoints are immutable) and the target is \`$DEFAULT_BRANCH\` (AMH P13). Push your session branch instead: \`git push -u origin $BRANCH_PREFIX/<codename>\`. The owner merges via squash PR."
 					;;
 				*)
-					BLOCK_REASON="A leading \`+\` on the refspec \`$a\` force-pushes it (AMH P7), and pushed checkpoints are immutable. Drop the \`+\`; if the branch diverged, merge the default branch in — never rewrite pushed history."
+					reason_value "$a"
+					BLOCK_REASON="A leading \`+\` on the refspec \`$REASON_SLOT\` force-pushes it (AMH P7), and pushed checkpoints are immutable. Drop the \`+\`; if the branch diverged, merge the default branch in — never rewrite pushed history."
 					;;
 				esac
 				return 1
@@ -3244,7 +3433,8 @@ check_segment() {
 			# name (`git push origin v1`) is a branch name as far as this scanner can tell,
 			# so only the explicit `refs/tags/` spelling is judged here.
 			refs/tags/* | *:refs/tags/*)
-				BLOCK_REASON="\`$a\` publishes a tag. Release and tag actions are owner steps (AMH P13) — record the tag you want in the Owner queue rather than pushing it."
+				reason_value "$a"
+				BLOCK_REASON="\`$REASON_SLOT\` publishes a tag. Release and tag actions are owner steps (AMH P13) — record the tag you want in the Owner queue rather than pushing it."
 				return 1
 				;;
 			*)
@@ -3343,7 +3533,8 @@ check_segment() {
 			case $a in -*) continue ;; esac
 			strip_quotes "$a"
 			if names_env_file "$UNQUOTED"; then
-				BLOCK_REASON="\`$cmd $UNQUOTED\` loads every credential in that file into the session environment (AMH P17), where any later command can print them. Let the tool that needs them read the file itself (e.g. \`--env-file\`), or ask the owner for a narrower evidence contract via the Owner queue."
+				reason_value "$UNQUOTED"
+				BLOCK_REASON="\`$cmd $REASON_SLOT\` loads every credential in that file into the session environment (AMH P17), where any later command can print them. Let the tool that needs them read the file itself (e.g. \`--env-file\`), or ask the owner for a narrower evidence contract via the Owner queue."
 				return 1
 			fi
 		done
@@ -5552,6 +5743,8 @@ check_powershell_command() {
 	BLOCK_REASON=''
 	WARN_REASON=''
 	ADVISORY_REASON=''
+	REASON_VALUES=()
+	REASON_CUT=()
 	DOTENV_ADVISORY_REASON=''
 	KEYMATERIAL_ADVISORY_REASON=''
 	if needs_one_time_advisory dotenv "$cmd"; then
@@ -6401,7 +6594,7 @@ check_command() {
 	check_command_reading "$cmd" || return 1
 	case $cmd in *'#'*) ;; *) return 0 ;; esac
 	comment_readings_differ "$cmd" || return 0
-	warn=$WARN_REASON
+	warn=$WARN_REASON # fixed text: the second reading empties the slots a name would need
 	COMMENT_READING=2
 	check_command_reading "$cmd"
 	rc=$?
@@ -6439,15 +6632,21 @@ check_command_reading() { # check_command_reading <command>, under the current C
 	BLOCK_REASON=''
 	WARN_REASON=''
 	ADVISORY_REASON=''
+	REASON_VALUES=()
+	REASON_CUT=()
 	DOTENV_ADVISORY_REASON=''
 	KEYMATERIAL_ADVISORY_REASON=''
 	# First, before any one-time advisory: every tier below reads the text strip_heredocs hands
 	# back, so a body that never closes has hidden the rest of the command from all of them, and
 	# an advisory cleared by a rerun would only lead to this refusal (AMH ledger row DD058).
 	if heredoc_left_open "$cmd"; then
-		local wanted=${HEREDOC_OPEN_DELIM:0:41}
-		wanted=${wanted/#$'\n'/(unreadable) }
-		BLOCK_REASON="The command guard could not find the end of a heredoc: the body opened for the delimiter \`$wanted\` runs to the end of the command, so no line after the one that opened it was checked, and nothing may be allowed on that basis. Bash would run it, with a warning; this guard will not. End the body with the delimiter alone on its own line — the whole line, with \`<<-\` stripping leading tabs only. If the delimiter shown is marked unreadable, or is not the one you wrote, this guard could not spell it: write it plainly, as \`<<'EOF'\` or \`<<EOF\`, with no escape inside \`\$'…'\` and no backtick or \`\$(\` inside the word. If you wrote no heredoc there, this guard read one in text bash does not — a \`<<\` inside a comment: move that text into a quoted heredoc's body or a file, or reword it. Re-running the same text will not help."
+		local unreadable=''
+		case $HEREDOC_OPEN_DELIM in
+		"$HEREDOC_CUT") unreadable='(unreadable) '; reason_value '' 1 ;;
+		$'\n'*) unreadable='(unreadable) '; reason_value "${HEREDOC_OPEN_DELIM#?}" ;;
+		*) reason_value "$HEREDOC_OPEN_DELIM" ;;
+		esac
+		BLOCK_REASON="The command guard could not find the end of a heredoc: the body opened for the delimiter \`$unreadable$REASON_SLOT\` runs to the end of the command, so no line after the one that opened it was checked, and nothing may be allowed on that basis. Bash would run it, with a warning; this guard will not. End the body with the delimiter alone on its own line — the whole line, with \`<<-\` stripping leading tabs only. If the delimiter shown is marked unreadable, or is not the one you wrote, this guard could not spell it: write it plainly, as \`<<'EOF'\` or \`<<EOF\`, with no escape inside \`\$'…'\` and no backtick or \`\$(\` inside the word. If you wrote no heredoc there, this guard read one in text bash does not — a \`<<\` inside a comment: move that text into a quoted heredoc's body or a file, or reword it. Re-running the same text will not help."
 		return 1
 	fi
 	if needs_one_time_advisory dotenv "$cmd"; then
@@ -6736,11 +6935,12 @@ hook_allow() { # hook_allow <host>
 }
 hook_deny() { # hook_deny <host>
 	if [ "$1" = antigravity ]; then
-		json_quote "$BLOCK_HEADING"$'\n\n'"$BLOCK_REASON"
+		compose_reason "$BLOCK_HEADING" "$BLOCK_REASON"
+		json_quote "$EMITTED"
 		printf '{"decision":"deny","reason":%s}\n' "$JSON_QUOTED"
 		exit 0
 	fi
-	printf '%s\n\n%s\n' "$BLOCK_HEADING" "$BLOCK_REASON" >&2
+	emit_reason "$BLOCK_HEADING" "$BLOCK_REASON"
 	exit 2
 }
 
@@ -6761,7 +6961,7 @@ run_hook() {
 	[ "$tool" = PowerShell ] && checker=check_powershell_command
 	[ -n "$cmd" ] || hook_allow "$host"
 	"$checker" "$cmd" || hook_deny "$host"
-	[ -n "$WARN_REASON" ] && printf 'WARNING from the AMH command guard.\n\n%s\n' "$WARN_REASON" >&2
+	[ -n "$WARN_REASON" ] && emit_reason 'WARNING from the AMH command guard.' "$WARN_REASON"
 	hook_allow "$host"
 }
 
@@ -6794,6 +6994,8 @@ prepush_is_ancestor() { # <maybe-ancestor> <descendant>
 
 prepush_verdict() { # <local-ref> <local-sha> <remote-ref> <remote-sha> -> 0 allow, 1 block
 	local remote_ref=$3 local_sha=$2 remote_sha=$4
+	REASON_VALUES=()
+	REASON_CUT=()
 	case $remote_ref in
 	"refs/heads/$DEFAULT_BRANCH" | "$DEFAULT_BRANCH")
 		# Checked before the delete case, so this reason must fit a delete of the default
@@ -6806,12 +7008,14 @@ prepush_verdict() { # <local-ref> <local-sha> <remote-ref> <remote-sha> -> 0 all
 		# `git push origin v1` as `refs/tags/v1` — the bare-name miss the flag rail has to
 		# accept does not exist here. Checked before the delete case: deleting a published
 		# tag is an owner step too.
-		BLOCK_REASON="This push publishes or moves the tag \`$remote_ref\`. Release and tag actions are owner steps (AMH P13) — record the tag you want in the Owner queue rather than pushing it."
+		reason_value "$remote_ref"
+		BLOCK_REASON="This push publishes or moves the tag \`$REASON_SLOT\`. Release and tag actions are owner steps (AMH P13) — record the tag you want in the Owner queue rather than pushing it."
 		return 1
 		;;
 	esac
 	if is_zero_sha "$local_sha"; then
-		BLOCK_REASON="This push DELETES the remote branch \`$remote_ref\`, which rewrites published history and is denied (AMH P7). Leave branch cleanup to the owner or the forge's post-merge pruning."
+		reason_value "$remote_ref"
+		BLOCK_REASON="This push DELETES the remote branch \`$REASON_SLOT\`, which rewrites published history and is denied (AMH P7). Leave branch cleanup to the owner or the forge's post-merge pruning."
 		return 1
 	fi
 	# A non-zero remote sha means the remote branch already exists; only then can a push be
@@ -6819,7 +7023,8 @@ prepush_verdict() { # <local-ref> <local-sha> <remote-ref> <remote-sha> -> 0 all
 	if ! is_zero_sha "$remote_sha"; then
 		prepush_is_ancestor "$remote_sha" "$local_sha"
 		if [ $? -eq 1 ]; then
-			BLOCK_REASON="This push to \`$remote_ref\` is not a fast-forward — it would overwrite commits the remote already has (a force / non-fast-forward push), and pushed checkpoints are immutable (AMH P7). If the branch diverged, merge the default branch in — never rewrite pushed history. A history rewrite is owner-executed and only for a leaked-credential incident."
+			reason_value "$remote_ref"
+			BLOCK_REASON="This push to \`$REASON_SLOT\` is not a fast-forward — it would overwrite commits the remote already has (a force / non-fast-forward push), and pushed checkpoints are immutable (AMH P7). If the branch diverged, merge the default branch in — never rewrite pushed history. A history rewrite is owner-executed and only for a leaked-credential incident."
 			return 1
 		fi
 	fi
@@ -6836,7 +7041,7 @@ run_prepush() {
 			continue
 		fi
 		if ! prepush_verdict "$local_ref" "$local_sha" "$remote_ref" "$remote_sha"; then
-			printf 'BLOCKED by the AMH pre-push rail.\n\n%s\n' "$BLOCK_REASON" >&2
+			emit_reason 'BLOCKED by the AMH pre-push rail.' "$BLOCK_REASON"
 			exit 2
 		fi
 	done
@@ -7965,6 +8170,28 @@ st_json_quote() { # st_json_quote <text> <the JSON string literal it must come o
 	json_quote "$1"
 	if [ "$JSON_QUOTED" != "$2" ]; then
 		printf 'SELF-TEST FAIL: json_quote produced %s\n' "$JSON_QUOTED" >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
+}
+
+st_escape() { # st_escape <text> <what a refusal must show for it>
+	st_mine || return 0
+	escape_controls "$1"
+	if [ "$ESCAPED" != "$2" ]; then
+		printf 'SELF-TEST FAIL: escape_controls produced %q, expected %q\n' "$ESCAPED" "$2" >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
+}
+# What a slot shows when no filter may be asked, as in a machine-mode copy. The filtered half needs
+# the script beside this one, so the shipped suite checks it.
+st_withheld() { # st_withheld <value> <cut: 0 or 1> <what the slot must show>
+	st_mine || return 0
+	REASON_VALUES=()
+	REASON_CUT=()
+	reason_value "$1" "$2"
+	fill_slots "a $REASON_SLOT b $REASON_SLOT" 1
+	if [ "$FILLED" != "a $3 b $3" ]; then
+		printf 'SELF-TEST FAIL: a withheld value came out as %q\n' "$FILLED" >&2
 		ST_FAILS=$((ST_FAILS + 1))
 	fi
 }
@@ -10376,6 +10603,16 @@ git push --force origin main
 	# and DEL escaped, and UTF-8 and the shell's own metacharacters passed through untouched.
 	st_json_quote $'q"b\\n\nt\tr\rx\001y\037z\177 — ü `$(x)` & \\u0041' \
 		'"q\"b\\n\nt\tr\rx\u0001y\u001fz\u007f — ü `$(x)` & \\u0041"'
+	st_escape $'a\nb\tc\rd\001e\037f\177g' 'a\nb\tc\x0dd\x01e\x1ff\x7fg'
+	st_escape $'\342\200\252\342\200\253\342\200\254\342\200\255\342\200\256' '\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}'
+	st_escape $'\342\201\246\342\201\247\342\201\250\342\201\251' '\u{2066}\u{2067}\u{2068}\u{2069}'
+	# Neighbours that share their first bytes, and UTF-8 at large, pass through.
+	st_escape $'\342\200\251 \342\200\257 \342\201\245 ü \342' $'\342\200\251 \342\200\257 \342\201\245 ü \342'
+	st_withheld .env 0 .env
+	st_withheld 1234567 0 1234567
+	st_withheld 12345678 0 '<name withheld>'
+	st_withheld .env 1 '<a name too long to show>'
+	st_withheld "$(printf '%401s' x)" 0 '<a name too long to show>'
 	st_verdict
 }
 
@@ -10429,7 +10666,7 @@ run_pretask() {
 	HOOK_INVOCATION=1
 	[ -t 0 ] || cat >/dev/null 2>&1 || :
 	if needs_one_time_advisory subagent ''; then
-		printf 'BLOCKED by the AMH command guard.\n\n%s\n' "$ADVISORY_REASON" >&2
+		emit_reason 'BLOCKED by the AMH command guard.' "$ADVISORY_REASON"
 		exit 2
 	fi
 	exit 0
@@ -10478,18 +10715,18 @@ case "${1:-}" in
 "") run_hook ;;
 --command)
 	if check_command "${2:-}"; then
-		[ -n "$WARN_REASON" ] && printf 'WARNING from the AMH command guard.\n\n%s\n' "$WARN_REASON" >&2
+		[ -n "$WARN_REASON" ] && emit_reason 'WARNING from the AMH command guard.' "$WARN_REASON"
 		exit 0
 	fi
-	printf '%s\n\n%s\n' "$BLOCK_HEADING" "$BLOCK_REASON" >&2
+	emit_reason "$BLOCK_HEADING" "$BLOCK_REASON"
 	exit 2
 	;;
 --powershell)
 	if check_powershell_command "${2:-}"; then
-		[ -n "$WARN_REASON" ] && printf 'WARNING from the AMH command guard.\n\n%s\n' "$WARN_REASON" >&2
+		[ -n "$WARN_REASON" ] && emit_reason 'WARNING from the AMH command guard.' "$WARN_REASON"
 		exit 0
 	fi
-	printf '%s\n\n%s\n' "$BLOCK_HEADING" "$BLOCK_REASON" >&2
+	emit_reason "$BLOCK_HEADING" "$BLOCK_REASON"
 	exit 2
 	;;
 --pre-push) run_prepush ;;

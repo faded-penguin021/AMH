@@ -3,7 +3,8 @@
 > **Status: rev 2, committed 2026-11-04 (S0). Adopted by the owner the same day: S1, S2, S6a and
 > S3 ride the release after 16.0.0 (moved there by the owner later that day), and S4, S5, S6b and
 > S6c stay deferred (§2).** **The owner approved S1, S2, S6a and S3 together on 2026-11-10, to
-> run in the order of §4.1.** Each is still reviewed separately (§2, item 4).
+> run in the order of §4.1.** Each is still reviewed separately (§2, item 4). **S1 is done
+> (2026-12-22); S2 is next.** Findings are in §8.
 > Rev 2 folds in an external review of rev 1 (verdict REVISE_BEFORE_IMPLEMENTATION, nine
 > findings). Each finding was re-checked against this tree, or against the host's documentation,
 > before it was accepted (§6). Re-checking F8 found a wider gap than the review named, and that
@@ -213,7 +214,7 @@ with its own approval and review. Neither S4 nor S5 is a prerequisite for any of
 Commit this file with an Owner-queue item: "decide whether to adopt the spill-guard plan and each
 decision in its §2". It approves no unit, and the per-unit approval rule stands.
 
-#### S1 — refusal text does not repeat a supported credential shape (defect)
+#### S1 — refusal text does not repeat a supported credential shape (defect): done 2026-12-22
 
 **The guarantee, scoped.** No shape `redact.sh` recognises, and no fragment of one, survives into
 either output stream of a refusal or warning. No claim is made about credentials outside those
@@ -483,3 +484,11 @@ name denial needs precision evidence first. Rev 1 supplied none.
 - Whether `Read(...)` deny rails apply to an `@` mention, on any spelling or version.
 - Every external measurement in §3.5, and spill-guard's 94% coverage-block figure.
 - Truncation upstream of the 61 interpolating reason assignments (§3.1).
+
+## 8. Findings
+
+- **F1 (S1, 2026-12-22), a proposed unit.** `command-guard.sh --advisory-report`, which the
+  session bootstrap prints, lists a deletion's targets as written, and its state file stores them
+  so. A token in a path is therefore repeated there, outside S1's refusals and warnings. It is
+  none of the four fork kinds: the change is reversible, the output is a diagnostic with a
+  redaction rule to appeal to, the version is a PATCH like S1's, and no process changes.

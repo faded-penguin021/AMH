@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 18.0.1** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 18.0.2** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -26,8 +26,8 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, no findings listed: S1, S2, S6a and S3 approved on 2026-11-10, to
-  run in that order, each with its own review and its version settled when its behaviour is
+- `2026-11-04-spill-guard-borrowings.md`, adopted, one finding listed, a proposed unit: S1 done; S2, S6a and
+  S3 approved on 2026-11-10, to run in that order, each with its own review and its version settled when its behaviour is
   final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
@@ -50,8 +50,8 @@ Operational gotchas:
 > as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
 > why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
-**OPEN — tag `amh-v18.0.1` once the train carrying it merges** (Cut a harness release:
-tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.1` — no output means
+**OPEN — tag `amh-v18.0.2` once the train carrying it merges** (Cut a harness release:
+tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.2` — no output means
 open.
 
 **OPEN (2026-12-06) — continue measuring the constitution's cost, or close the question?**
@@ -90,6 +90,11 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-22 — **Spill-guard plan S1: a command guard refusal no longer repeats a token: every
+  name from the command goes whole through `redact.sh` before it is shown, and is withheld when
+  the filter fails; drafted as PATCH 18.0.2. The runbook's Antigravity paragraph names the
+  stand-down exits as the gap plan's finding F2. The `amh-v18.0.1` queue item closed, the tag
+  seen on `origin` at `a67aeae` that day** (**DD-173**).
 - 2026-12-14 — **The shipped suite's no-cap queue-item case stops failing when a fixture's random HEAD
   hash holds `800`: its needle counts the digits only where no hex digit touches them;
   folded into the unreleased 18.0.1 at the owner's choice** (**DD-172**).
