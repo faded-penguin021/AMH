@@ -26,9 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, nine findings, none parked: F1 to F6 fixed as
-  units S1b, S1c, S2b, S1d, S6d and S1e, F7 to F9 approved as units S6e, S6f and S1f. S1, S1b, S2, S1c, S2b,
-  S6a, S1d, S6d and S1e done; S6e, S6f, S1f and S3 approved, to run in that order under the plan runner, each with its own review, its
+- `2026-11-04-spill-guard-borrowings.md`, adopted, ten findings, none parked: F1 to F7 fixed as
+  units S1b, S1c, S2b, S1d, S6d, S1e and S6e, F8 to F10 approved as units S6f, S1f and S6g. S1, S1b, S2, S1c, S2b,
+  S6a, S1d, S6d, S1e and S6e done; S6f, S1f, S6g and S3 approved, to run in that order under the plan runner, each with its own review, its
   forks decided by Gemini 4 Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
   **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
@@ -92,6 +92,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S6e: `>|x`, `>&log`, `{fd}>log` and an `&>log` inside a command no
+  longer hide the command from every rail of the command guard; an unquoted substitution in front of the
+  subcommand (`git -C $(pwd) push --force`), which still does, is the plan's finding F10, unit S6g; folded into the unreleased 18.0.2** (**DD-186**).
 - 2026-12-24 — **Spill-guard plan S1e: an escaped blank or quote in an input redirection's target no
   longer hides a secret file from the command guard; a quote inside the target's name, and an escaped
   blank in the home directory of an `.npmrc`, which still do, are the plan's finding F9, unit S1f; folded into the unreleased 18.0.2** (**DD-185**).

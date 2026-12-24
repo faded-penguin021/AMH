@@ -103,6 +103,16 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   next character with it there, inside double quotes too, so `cat < "a\" b/id_rsa" x` is refused.
   Double quotes nested inside `"${…}"` are still misread. A target with no backslash in it is judged
   as before.
+- **Four spellings of a redirection no longer hide a command.** `>|x rm -rf /`, `>&log rm -rf /`,
+  `{fd}>log rm -rf /` and `git &>log push --force` passed every rail, because the guard split the
+  command at the `|` or the `&`, or took `{fd}` for its name. They are now read as bash reads them,
+  as are `<&"$fd"`, `>&-` with a word glued behind it, and one redirection glued to the next
+  (`>a> b rm -rf /`). `powershell >log -c "…"` is read past the redirection too, and `rm>` with the
+  pre-push hook as its target is advised as `rm >` was. Text behind
+  `echo &>log` is no longer refused, since bash only prints it, and `git push … {fd}>log` is no
+  longer read as naming a second ref. A shell without `&>`, such as `dash`, runs that text as a
+  command. A substitution without double quotes, as in `git -C $(pwd) push --force`, still
+  hides the words after it.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

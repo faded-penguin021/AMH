@@ -1249,7 +1249,7 @@ ansi_quote_opens() { # ansi_quote_opens <index of the `$`> <the character after 
 split_segments() { # sets SEGMENTS
 	join_continuations "$1"
 	local s=$JOINED_COMMAND
-	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=0 parameter_depth=0 brace_depth=0 group
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=0 parameter_depth=0 brace_depth=0 group op=-2
 	SEGMENTS=()
 	local wbase=0 wbuf='' wsafe=0
 	local out=()
@@ -1289,20 +1289,32 @@ split_segments() { # sets SEGMENTS
 			;;
 		\\) i=$((i + 1)) ;;
 		'&')
-			# In an fd-duplication redirection (`2>&1`, `<&0`, `>&-`), `&` is
-			# syntax inside the redirection rather than a command separator. Splitting
-			# here blinds the next segment by leaving the duplicated fd as its first
-			# word (`1 push ...`). strip_redirections judges the whole construct later.
-			if [ "$i" -gt 0 ]; then
-				case ${s:i-1:1}${s:i+1:1} in
-				'>'[0-9-] | '<'[0-9-]) i=$((i + 1)); continue ;;
-				esac
+			# Right behind a redirection operator (`2>&1`, `>&log`, `<&"$fd"`) or right before
+			# `>` (`&>log`), `&` is syntax inside the redirection rather than a command
+			# separator. Splitting here cut the command in two and left the target as the next
+			# segment's first word, which hid the command behind it from every rail
+			# (AMH ledger row DD186). strip_redirections drops the whole construct later.
+			if [ "$op" -eq $((i - 1)) ] || [ "${wbuf:i-wbase+1:1}" = '>' ]; then
+				i=$((i + 1))
+				continue
 			fi
 			out+=("${s:start:i-start}")
 			start=$((i + 1))
 			brace_depth=0
 			;;
-		';' | '|' | $'\n' | '(' | ')' | '`')
+		# `op` is where the last unquoted, unescaped `<` or `>` stands: `echo \>| cmd` is a pipe.
+		'<' | '>') op=$i ;;
+		'|')
+			# `>|file` is one operator, for the same reason as `>&file` above.
+			if [ "$op" -eq $((i - 1)) ] && [ "${s:op:1}" = '>' ]; then
+				i=$((i + 1))
+				continue
+			fi
+			out+=("${s:start:i-start}")
+			start=$((i + 1))
+			brace_depth=0
+			;;
+		';' | $'\n' | '(' | ')' | '`')
 			out+=("${s:start:i-start}")
 			start=$((i + 1))
 			brace_depth=0
@@ -3029,12 +3041,13 @@ SPLIT_WORDS=()
 #   * Quoted text is DATA. `git push origin session/x '2>' x` passes bash a literal `2>`
 #     argument, so removing it here would hide a word the command really receives — the
 #     AMH ledger row D007 class, arriving one layer down.
-#   * An fd number glued to the operator is syntax (`2>err`), but any other word prefix is
-#     a word bash still passes on: `abc2>err` hands the command `abc2`. Only an all-digit
-#     prefix is eaten.
-#   * A bare operator claims the NEXT word (`> /dev/null`, and the `2>` that
-#     `split_segments` leaves behind when it consumes the `&` of `2>&1`); an operator with
-#     a target glued on claims nothing further.
+#   * An fd number glued to the operator is syntax (`2>err`), and so is a variable's name or
+#     array element in braces (`{fd}>log`, `{a[0]}>log`; bash 3.2 reads those as a word). Any other
+#     word prefix is a word bash still passes on: `abc2>err` hands the command `abc2`. In front of
+#     `&>` even a number is one.
+#   * A bare operator claims the NEXT word (`> /dev/null`); an operator with a target glued on
+#     claims nothing further. The target ends at a blank or at the next `<` or `>`, which starts a
+#     redirection whose own target may be the next word (`>a> b cmd`).
 #
 # Slices, never accumulates: the copy is one append per redirection removed, not one per
 # character (see `split_segments` on the quadratic shape this avoids).
@@ -3043,7 +3056,7 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 	STRIPPED=$s
 	STRIPPED_CUTS=()
 	case $s in *'<'* | *'>'*) ;; *) return 0 ;; esac
-	local i=0 n=${#s} c q='' ansi=0 pair=-1 kept='' keep=0 wstart=0 cut
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 kept='' keep=0 wstart=0 cut w dash
 	while [ "$i" -lt "$n" ]; do
 		c=${s:i:1}
 		if [ -n "$q" ]; then
@@ -3079,25 +3092,40 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 			;;
 		'<' | '>') ;;
 		*)
-			i=$((i + 1))
-			continue
+			if [ "$c" = '&' ] && [ "${s:i+1:1}" = '>' ]; then :; else
+				i=$((i + 1))
+				continue
+			fi
 			;;
 		esac
 		[ "$left" -ne 0 ] || break
 		left=$((left - 1))
-		# A redirection starts here. Cut from the fd number when the whole word so far is
-		# one, and from the operator otherwise.
+		# A redirection starts here. Cut from the fd number or the `{name}` when the whole word so
+		# far is one, and from the operator otherwise.
 		cut=$i
-		case ${s:wstart:i-wstart} in
-		'' | *[!0-9]*) ;;
-		*) cut=$wstart ;;
-		esac
+		if [ "$c" = '&' ]; then
+			i=$((i + 1))
+		else
+			case ${s:wstart:i-wstart} in
+			'{'[A-Za-z_]*'}')
+				w=${s:wstart+1:i-wstart-2}
+				# One subscript, at the end: `{a[0],b[1]}` is a brace expansion.
+				case $w in *'['*']'*']') ;; *'['?*']') w=${w%%'['*} ;; esac
+				case $w in *[!A-Za-z0-9_]*) ;; *) cut=$wstart ;; esac
+				;;
+			'' | *[!0-9]*) ;;
+			*) cut=$wstart ;;
+			esac
+		fi
 		while :; do case ${s:i:1} in '<' | '>') i=$((i + 1)) ;; *) break ;; esac done
-		# `>&2` carries its own target; only a bare operator reaches across the space.
-		case ${s:i:1} in '&') i=$((i + 1)) ;; esac
+		# The rest of `>&` or `>|`; the target may still stand across a blank.
+		dash=0
+		case ${s:i:1} in '&') dash=1 i=$((i + 1)) ;; '|') i=$((i + 1)) ;; esac
 		case ${s:i:1} in ' ' | $'\t') while :; do case ${s:i:1} in ' ' | $'\t') i=$((i + 1)) ;; *) break ;; esac done ;; esac
+		# `>&-` ends at its `-`, whatever is glued behind it: `>&-git push` runs `git push`.
+		if [ "$dash" -eq 1 ] && [ "${s:i:1}" = - ]; then i=$((i + 1)); else dash=0; fi
 		# The target word, quotes respected — a redirection to `my file` is one word.
-		while [ "$i" -lt "$n" ]; do
+		while [ "$dash" -eq 0 ] && [ "$i" -lt "$n" ]; do
 			c=${s:i:1}
 			if [ -n "$q" ]; then
 				# The backslash rule — see `split_segments`.
@@ -3116,12 +3144,13 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 				;;
 			'$') ansi_quote_opens "$i" "${s:i+1:1}" && q="'" && ansi=1 && i=$((i + 1)) ;;
 			\\) i=$((i + 1)) ;;
-			' ' | $'\t') break ;;
+			' ' | $'\t' | '<' | '>') break ;;
 			esac
 			i=$((i + 1))
 		done
 		kept+=${s:keep:cut-keep}
 		STRIPPED_CUTS+=("${#kept}")
+		[ "$dash" -eq 0 ] || kept+=' '
 		keep=$i
 		wstart=$i
 	done
@@ -4305,16 +4334,17 @@ leading_command() {
 	LEADING_WORDS=("${words[@]}")
 	[ "$STRIPPED" != "$raw" ] || return 0
 	# Put back the redirections behind the command: strip the first K only, K being how many of the
-	# cuts stand no further on than the command word. The text in front of a cut, with one letter
-	# added, ends in the word the cut touches or stands before; its number never falls from one cut
-	# to the next, so K is halved into. One pass for each redirection was quadratic.
+	# cuts stand before the command word begins, which is where the text in front of the cut holds
+	# no more words than precede the command. One glued to the command stays (`rm> hook` empties the
+	# hook); it is part of the command's word there, and the callers start behind that. The number of
+	# words never falls from one cut to the next, so K is halved into. One pass for each redirection was quadratic.
 	text=$STRIPPED
 	cuts=(${STRIPPED_CUTS[@]+"${STRIPPED_CUTS[@]}"})
 	hi=${#cuts[@]}
 	while [ "$k" -lt "$hi" ]; do
 		mid=$(((k + hi) / 2))
-		split_words "${text:0:cuts[mid]}x"
-		if [ "${#SPLIT_WORDS[@]}" -le $((i + 1)) ]; then k=$((mid + 1)); else hi=$mid; fi
+		split_words "${text:0:cuts[mid]}"
+		if [ "${#SPLIT_WORDS[@]}" -le "$i" ]; then k=$((mid + 1)); else hi=$mid; fi
 	done
 	strip_redirections "$raw" "$k"
 	split_words "$STRIPPED"
@@ -6222,8 +6252,10 @@ BASH_WORDS=()
 
 powershell_wrapper_deletion() { # powershell_wrapper_deletion <raw segment>
 	local w opt text='' command_name=command found=1
-	# Re-read the segment with bash's quoting and start after the `powershell` word.
-	bash_words "$1"
+	# Re-read the segment with bash's quoting and start after the `powershell` word. Bash's own
+	# redirections are no part of the program, nor the word that ends the options.
+	strip_redirections "$1"
+	bash_words "$STRIPPED"
 	set -- ${BASH_WORDS[@]+"${BASH_WORDS[@]}"}
 	while [ "$#" -gt 0 ]; do
 		w=${1##*/}
@@ -6533,7 +6565,7 @@ is_destructive_segment() {
 	# does: a redirection before the command word (`< list.txt rm -rf ~`), or between `xargs`
 	# and its command, used to hide the deletion from this rail, its permanent denials
 	# included (AMH ledger row DD067). The wrapper arms below still read `raw`, because each
-	# parses its own inner text.
+	# parses its own inner text; the PowerShell one drops the redirections itself.
 	strip_redirections "$raw"
 	split_words "$STRIPPED"
 	words=(${SPLIT_WORDS[@]+"${SPLIT_WORDS[@]}"})
@@ -7360,10 +7392,6 @@ warn_ladder_tail() {
 		[ -n "${seg// /}" ] || continue
 		leading_command "$seg" || { prev_ladder=0; continue; }
 		lead=$LEADING_COMMAND
-		# split_segments treats the `&` in `2>&1` as an operator, yielding a bare
-		# file-descriptor segment between the ladder and the real pipe target. Ignore
-		# that artifact so the common `2>&1 | tail` spelling still warns.
-		[ "$prev_ladder" -eq 1 ] && case $lead in [0-9]*) continue ;; esac
 		if [ "$prev_ladder" -eq 1 ] && [ "$lead" = tail ]; then
 			WARN_REASON="Running the AMH ladder through \`tail\` can hide the ladder exit status. Run \`scripts/ladder.sh\` directly when verifying; use a separate read-only command only after the direct run."
 			return 0
@@ -9226,6 +9254,63 @@ self_test() {
 	# ...nor is one lost count of where a quoted `>` stands among the words.
 	st_hookfile_advisory silent ">a sudo -p > rm '>' < .git/hooks/pre-push rm foo"
 	st_allowed ">a sudo -p > node '>' < '--eval=rmSync(d)' node app.js"
+	# Four more spellings of a redirection cut the command in two or were taken for its name, and
+	# hid it from every rail (AMH ledger row DD186): in front of the command or between a prefix
+	# and its command, with the target attached, separate, quoted and glued to the next redirection.
+	for st_prefix in '>|x' '>| x' '2>|x' '>&log' '>& log' '>&"my log"' '{fd}>log' '{fd}> log' '{fd}<in' '{fd}>&2' \
+		'{fd}>|x' '{a[0]}>log' 'FOO=1 >|x' '>|x 2>&1' '>|a> b' '>a&> b' '>&a&> b' '<&"$fd"' '&>log' \
+		'sudo -u &>log root' 'sudo >|x -u root' 'sudo -u root {fd}>log' 'if >&log'; do
+		st_destructive_never_clears "$st_prefix rm -rf /" 'the filesystem root'
+		st_blocked "$st_prefix git push --force origin feature"
+		st_blocked "$st_prefix cat ~/.netrc"
+		st_interpreter_advisory_once "$st_prefix python3 -c \"import shutil; shutil.rmtree(d)\"" 'rmtree'
+		st_hookfile_advisory fires "$st_prefix rm -f .git/hooks/pre-push"
+	done
+	# ...and between a command and its subcommand or its operands.
+	for st_prefix in '>|x' '>| x' '>&x' '>& x' '&>x' '&> x' '&>>x' '{fd}>x' '{fd}> x' '{fd}>&-'; do
+		st_blocked "git $st_prefix push --force origin feature"
+		st_blocked "cat $st_prefix ~/.netrc"
+		st_blocked "tr a b $st_prefix < ~/.netrc"
+		st_destructive_never_clears "xargs $st_prefix rm -rf /" 'the filesystem root'
+		st_destructive_never_clears "rm $st_prefix -rf /" 'the filesystem root'
+		st_destructive_never_clears "powershell $st_prefix -c \"Remove-Item -Recurse -Force C:\\\\\"" 'the root of a Windows drive'
+		st_destructive_never_clears "cmd $st_prefix /c \"rd /s /q C:\\\\\"" 'the root of a Windows drive'
+		st_hookfile_advisory fires "rm $st_prefix .git/hooks/pre-push"
+		st_warn_allowed "scripts/ladder.sh $st_prefix | tail -20"
+		st_allowed "git push -u origin $BRANCH_PREFIX/x $st_prefix"
+	done
+	st_destructive_never_clears 'pwsh >log -c "Remove-Item -Recurse -Force C:\\"' 'the root of a Windows drive'
+	st_hookfile_advisory fires 'rm x >| .git/hooks/pre-push'
+	# What still separates commands: a pipe behind a target, an escaped or quoted `>`, `&`, `|&`, `||`.
+	for st_prefix in 'echo a >x|' 'echo a >|x|' 'echo \>|' "echo '>'|" 'echo \>&' 'echo ">"&' 'sleep 1 &' 'sleep 1 & >x' \
+		'true |&' 'true||' 'true &&' 'true 2>&1 |' 'true &&>x' 'true >&2;' '{ true; } >|x;'; do
+		st_destructive_never_clears "$st_prefix rm -rf /" 'the filesystem root'
+	done
+	# Quoted, the four are data; behind another command, what follows them is its operand; and a
+	# brace word that is no variable's name, or stands apart from the operator, stays a word.
+	st_allowed "echo '>|x rm -rf /' \">&log rm -rf /\" '{fd}>log rm -rf /' \"&>log rm -rf /\""
+	st_allowed "git commit -m 'never >|x git push --force origin main'"
+	for st_prefix in 'echo >|x' 'echo >&log' 'echo &>log' 'echo {fd}>log' '"{fd}">log' '{a,b}>log' 'echo {fd} >file'; do
+		st_allowed "$st_prefix rm -rf /"
+	done
+	st_blocked "git push -u origin $BRANCH_PREFIX/x {a,b}>log"
+	st_blocked "git push -u origin $BRANCH_PREFIX/x 2&>log" # in front of `&>` the number is a word
+	# Two subscripts are a brace expansion and no variable's name.
+	st_blocked "git push -u origin $BRANCH_PREFIX/x {a[0],b[1]}>log"
+	st_allowed '{a[0],b[1]}>log rm -rf /'
+	# A redirection glued to the command, and one glued to that, still name the hook they empty.
+	for st_prefix in 'rm>a>' 'rm<in>' 'rm>' '>a> b rm>|' 'rm>/dev/null' 'sudo>a -u root rm'; do
+		st_hookfile_advisory fires "$st_prefix .git/hooks/pre-push"
+	done
+	st_destructive_never_clears '{ >|x rm -rf /; }' 'the filesystem root'
+	# `>&-` ends at its `-`: what is glued behind it is the next word.
+	st_blocked 'git>&-push --force origin feature'
+	for st_prefix in '>&-' '2>&-' '>& -' '<&-'; do
+		st_blocked "${st_prefix}git push --force origin feature"
+		st_blocked "git ${st_prefix}push --force origin feature"
+		st_hookfile_advisory fires "${st_prefix}rm .git/hooks/pre-push"
+		st_allowed "git push -u origin $BRANCH_PREFIX/x $st_prefix"
+	done
 	st_hookfile_advisory fires ">a sudo -p > rm '>' < in rm x > .git/hooks/pre-push"
 	# Glued to the command word it hid the command too.
 	st_hookfile_advisory fires 'rm>/dev/null .git/hooks/pre-push'
@@ -11069,8 +11154,8 @@ cat .env'
 	st_allowed 'git push -u origin amh-v1.2.3'
 	# A redirection is syntax, not a second ref. Every one of these names ONE session
 	# branch, and the shipped rail denied all of them for naming another (AMH ledger row
-	# DC001) — the glued-on target, the detached one, and the `2>` that `split_segments`
-	# leaves behind when it consumes the `&` of `2>&1`.
+	# DC001) — the glued-on target, the detached one, and the `2>&1` that `split_segments`
+	# keeps whole.
 	st_allowed "git push -u origin $BRANCH_PREFIX/x 2>&1"
 	st_allowed "git push -u origin $BRANCH_PREFIX/x >/dev/null"
 	st_allowed "git push -u origin $BRANCH_PREFIX/x > /dev/null 2>&1"

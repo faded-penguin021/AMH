@@ -14,10 +14,11 @@
 > **S1d is done (2026-12-24).**
 > **S6d is done (2026-12-24).**
 > **S1e is done (2026-12-24).**
-> **S6e is next, then S6f, S1f and S3; all four are approved, and no go-ahead is pending.**
+> **S6e is done (2026-12-24).**
+> **S6f is next, then S1f, S6g and S3; all four are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e, S6f and S1f are §8's findings F2, F3, F4,
-> F5, F6, F7, F8 and F9.
+> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e, S6f, S1f and S6g are §8's findings F2, F3, F4,
+> F5, F6, F7, F8, F9 and F10.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -274,7 +275,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S1f → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S1f → S6g → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -577,7 +578,7 @@ text quoted as data, and an escaped blank in a target that names no secret file.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### S6e — `>|`, `>&file`, `{fd}>` and a later `&>file` do not hide the command (defect)
+#### S6e — `>|`, `>&file`, `{fd}>` and a later `&>file` do not hide the command (defect): done 2026-12-24
 
 This is §8's finding F7, approved under §2, item 9. `split_segments` splits at the `|` of `>|` and at
 the `&` of `>&` where no digit or `-` follows, so the target's name begins the next segment and is
@@ -647,6 +648,29 @@ target and for an operand, and list what else reads either name: the refusal's t
 **Fixtures.** Seen failing first: F9's commands, with `'` and `"`, for a key, an env file and a
 credential store. Controls: the same text quoted as data, `id_rsa.pub` spelled with a quote in it,
 and a project's `.npmrc` behind an escaped blank.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### S6g — an unquoted substitution does not hide the words after it (defect)
+
+This is §8's finding F10, approved under §2, item 9. `split_segments` ends a segment at `$(`, `` ` ``,
+`<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
+in `git -C $(pwd) push --force origin main` the push is judged as a command named `push`.
+
+**Measure first.** Re-take F10's probes, on each rail and through the hook, and list what relies on the
+split: the inner command, which must still be judged, a subshell's `(`, and a `)` in a `case` arm.
+
+**Scope.** The words of the command around an unquoted substitution, on every rail that reads
+segments, with the inner command judged as now.
+
+**What must not change.**
+- The inner command's verdict, and that of `( cmd )`, a function's body and a `case` arm.
+- A substitution in double quotes, whose inside no walker reads (the script's header names it).
+- The verdict, the advisory key and the text for a command with no substitution.
+- A deletion with a substitution among its targets is still advised.
+
+**Fixtures.** Seen failing first: F10's commands, with each of the four spellings. Controls: the same
+text quoted as data, `echo $(true) push --force`, and a legal push whose `-C` value is a substitution.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
@@ -845,7 +869,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   `cat < "a\" b/id_rsa" x` are allowed, before S1d and after it. A path with a blank in it is ordinary.
   It is none of the four fork kinds: the change is reversible, the backslash rule the other walkers
   follow is the precedent, the version would be a PATCH like S1d's, and no process changes.
-- **F7 (S6d, 2026-12-24), approved as unit S6e (§2, item 9).** Four spellings of a redirection in
+- **F7 (S6d, 2026-12-24), approved as unit S6e (§2, item 9) and fixed there the same day.** Four spellings of a redirection in
   front of a command or inside it take it past every rail. Measured with `--command`: `git push --force origin main`
   and `rm -rf /`, a permanent denial, are refused, and `>|x git push --force origin main`, `>|x rm -rf /`,
   `>&log rm -rf /`, `>& log rm -rf /`, `{fd}>log rm -rf /`, `git >|x push --force origin main`,
@@ -868,3 +892,10 @@ name denial needs precision evidence first. Rev 1 supplied none.
   own name (`cat id\_rsa`) also passes and is evasion, not a mistake, as the script's header says of
   `r\m`. It is none of the four fork kinds: the change is reversible, `split_words` is the precedent,
   the version would be a PATCH like S1e's, and no process changes.
+- **F10 (S6e, 2026-12-24), approved as unit S6g (§2, item 9).** An unquoted substitution hides the words
+  after it. Measured with `--command`: `git -C "$(pwd)" push --force origin main` is refused, and
+  `git -C $(pwd) push --force origin main`, the same with backticks, `cat $(true) ~/.netrc` and
+  `git > >(tee log) push --force origin main` exit 0, before S6e and after it. The first is an ordinary
+  command, and the script's header names only the substitution inside double quotes. It is none of the
+  four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH
+  like S6e's, and no process changes.
