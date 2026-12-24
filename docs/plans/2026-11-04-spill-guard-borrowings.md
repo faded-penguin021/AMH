@@ -3,8 +3,14 @@
 > **Status: rev 2, committed 2026-11-04 (S0). Adopted by the owner the same day: S1, S2, S6a and
 > S3 ride the release after 16.0.0 (moved there by the owner later that day), and S4, S5, S6b and
 > S6c stay deferred (§2).** **The owner approved S1, S2, S6a and S3 together on 2026-11-10, to
-> run in the order of §4.1.** Each is still reviewed separately (§2, item 4). **S1 is done
-> (2026-12-22); S2 is next.** Findings are in §8.
+> run in the order of §4.1, and approved S1b, §8's finding F1, on 2026-12-24, to run first.**
+> Each is still reviewed separately (§2, item 4). Findings are in §8.
+> **S1 is done (2026-12-22).**
+> **S1b is next, then S2, S6a and S3; all four are approved and none waits for a go-ahead.**
+> The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
+> 6 to 8. **Do not archive or delete this file in any unit**: the runner reads each unit's done
+> marker here. S4, S5, S6b and S6c are deferred and are not run; once S3 is done, no unit is
+> left to run.
 > Rev 2 folds in an external review of rev 1 (verdict REVISE_BEFORE_IMPLEMENTATION, nine
 > findings). Each finding was re-checked against this tree, or against the host's documentation,
 > before it was accepted (§6). Re-checking F8 found a wider gap than the review named, and that
@@ -13,8 +19,9 @@
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
-When the work is done, archive this file to `docs/history/` or delete it (`docs/RUNBOOK.md` →
-**Session discipline** 5).
+When the work is done, this file goes to `docs/history/` or is deleted, as `docs/PROTOCOLS.md` →
+**Session discipline** 5 says for a plan a runner drives: never in the last unit's own commit
+(§2, item 8).
 
 Unit names carry an `S` prefix so they cannot be confused with the owner-queue-closure plan's
 Units 0–4 or the research-gaps plan's `H` units.
@@ -38,8 +45,8 @@ non-items. Nothing in this plan opens a file to classify it.
 
 ## 2. Owner decisions
 
-Answered by the owner on 2026-11-04: decisions 1–4. Decision 5 stays open until each unit's
-behaviour is final.
+Answered by the owner on 2026-11-04: decisions 1–4. Each unit settles decision 5 once its
+behaviour is final. Items 6 and 7 were answered on 2026-12-24, and item 8 says how a run works.
 
 1. **Whether to adopt it, and which units.** **Answered: the four selected units, S1, S2, S6a
    and S3.** S4, S5, S6b and S6c stay deferred, each with its prerequisites (§4.2). Adopting the
@@ -64,7 +71,42 @@ behaviour is final.
    scope: each changes a shipped script or guard semantics. **Answered: approved, one pass per
    unit.** This lifts the standing no-subagents instruction for exactly that pass.
 5. **Version semantics** stay provisional until each unit's final behavioural change is known
-   (**Session discipline** 7(c)).
+   (**Session discipline** 7(c)). The unit then follows `CONTRIBUTING.md`, folds its entry into
+   the changelog's top version while that has no tag on `origin`, and raises that version when
+   its own change calls for more. An ambiguous call is a fork (item 6).
+6. **Forks go to Gemini 4 Carbon, not to the owner** (owner, 2026-12-24), as **DD-137** arranged
+   for an earlier plan. This covers the four fork kinds of `docs/PROTOCOLS.md` → **Session
+   discipline** 7, for S1b, S2, S6a and S3 only.
+   - The unit puts all its forks to Carbon in one `neon-advisor` call, each with its options and
+     the session's recommendation, applies the choice, and records it with Carbon's reason in the
+     unit's ledger row. At most one call per unit; above about 80% of the Gemini 5-hour window,
+     ask Neon at `-e high` instead.
+   - Routine engineering judgement inside a unit's scope is not a fork and needs no call.
+   - Not Carbon's: what a binding procedure or a standing decision reserves to the owner. That is
+     a leaked credential (**Incident: leaked credential**), a second review pass or a unit whose
+     pass could not run (**Rule-review protocol**), a blocker that survives two retries
+     (**Session discipline** 6), and a guard that opens a file to classify it (**DB-027**). The
+     unit follows that procedure and the run stops there.
+   - The hard boundaries in `AGENTS.md` are not forks and still bind. A finding outside a unit's
+     scope goes to §8 under **Session discipline** 5, never to Carbon for approval.
+7. **S3's OpenAI row, if no primary source documents the `T3BlbkFJ` marker: include it**, with
+   the script calling it observed rather than documented (owner, 2026-12-24).
+8. **How a unit runs under the plan runner.**
+   - **Reviewer:** item 4's one pass is Gemini 4 Neon at `-e high` through `.orch/neon.sh`, with
+     the rule-review mandate, run by the unit's own session, and it blocks. It is also the
+     review the runner asks for before a commit: one pass, not two, and the corrected diff is not
+     reviewed again. With no Neon quota the unit does not commit unreviewed work; it stops as the
+     runner's brief says.
+   - **Commit, never push.** The runner runs the full ladder itself and pushes only on green.
+     The unit still runs the ladder before its commit and `--guards-only` after it.
+   - **Done marker:** in the unit's commit, append `: done <date>` to the unit's heading, and add
+     a line `> **<unit> is done (<date>).**` to the Status block, moving "next" along. Neither
+     line may use the words the runner reads as waiting: parked, blocked, unreviewed, Owner
+     queue, needs the owner, waits for or on the owner. A unit that did not finish says so
+     with one of them, and why.
+   - **S3's commit also closes the plan**, as **Session discipline** 5 says: triage §8, write one
+     ledger row per deferred unit with its reopening condition from §4.2, and mark the plan
+     finished on its `docs/STATE.md` line. The next session on the branch moves this file.
 
 ## 3. What was measured
 
@@ -204,8 +246,8 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S2 → S6a → S3**, all in the release after 16.0.0. Each is a separate unit
-with its own approval and review. Neither S4 nor S5 is a prerequisite for any of them.
+Execution order: **S0 → S1 → S1b → S2 → S6a → S3**, all in the next untagged release. Each is a
+separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
 
@@ -274,6 +316,41 @@ include the longest open-ended families (`github_pat_`, the JWT shape).
 
 **Acceptance.** Every §3.1 row shows no fragment, all three controls are green, and the existing
 self-test matrix is otherwise unchanged.
+
+#### S1b — the advisory report does not repeat a supported credential shape (defect)
+
+This is §8's finding F1, approved by the owner on 2026-12-24. S1's guarantee stops at refusals
+and warnings. `command-guard.sh --advisory-report` lists a deletion's targets as written, other
+scripts repeat its output, and the state file behind it, with its `.resumed` sibling, stores the
+same text.
+
+**Scope.** The destructive advisory's signature in both files, and the report's output. No other
+advisory category: the interpreter and hook-file tiers already store a digest.
+
+**The guarantee.** No shape `redact.sh` recognises, and no fragment of one as S1's tests define
+it, reaches either state file or the report. Reuse S1's filter and its rules: filter a value whole
+before any lossy step, and withhold it when the filter fails. Add no second pattern list.
+
+**What must not change.**
+- Rearming is per target set. Two targets that differ only in their token redact to the same
+  text, so that text alone must never be the key: one deletion would clear the other. Where the
+  filter changed or withheld anything, the key also carries a digest of the original, never the
+  original. With no digest tool the advisory fires again on every attempt, as the interpreter
+  tier does.
+- A rerun of the same deletion still clears, and `.resumed` still matches it.
+- A line an older guard wrote is filtered when it is reported.
+- A deletion with no token in it is recorded and reported exactly as before.
+- The verdict never depends on the filter, and machine mode still records nothing.
+
+**Fixtures.** Seen failing first against the current script, where they describe the defect:
+- a token in a path is absent from both state files, from the report, and from the ladder's
+  repeat of it;
+- two deletions that differ only in the token each get their own advisory, and a rerun of each
+  clears;
+- a filter that is missing or exits non-zero leaks nothing and changes no verdict;
+- a planted old-format line is filtered in the report.
+
+**Acceptance.** Those fixtures pass, and the existing advisory fixtures pass unchanged.
 
 #### S2 — private-key bodies under a line prefix (defect; highest confidentiality value)
 
@@ -346,7 +423,7 @@ forms precisely.
 - **Vendor verification first (F5).** Check each family against primary vendor documentation
   before calling it a current credential format. AWS publishes its identifier prefixes and Slack
   its token types. If no primary source documents the OpenAI marker, record it as observed
-  rather than documented, and leave including it to the owner.
+  rather than documented, and include it (§2, item 7).
 - **Ordering (F5).** The marker-anchored OpenAI row goes ahead of the generic `sk-` row and of
   any row that could consume a prefix of the new token and leave its suffix in the clear.
   Overlap fixtures build a new-family token with a substring that would trigger an existing row
@@ -360,6 +437,14 @@ forms precisely.
     acronym in prose. `ACCA` is named as residue in the header, the way `ASIA` already is.
 
 ### 4.2 Deferred, each with prerequisites
+
+None of these is run. Each reopens, as a new plan, on the owner's word or on a condition a
+session can observe (worded by the session of 2026-12-24, not by the owner):
+- **S4:** a session records a tool result that went out unredacted because the output hook stood
+  down.
+- **S5:** a credential is found in a submitted prompt.
+- **S6b:** a guarded command is seen run under a wrapper the guard does not peel.
+- **S6c:** a kubeconfig that holds a token is seen read by name.
 
 #### S4 — record when the output hook does not look (deferred)
 
@@ -487,7 +572,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
 
 ## 8. Findings
 
-- **F1 (S1, 2026-12-22), a proposed unit.** `command-guard.sh --advisory-report`, which the
+- **F1 (S1, 2026-12-22), approved as unit S1b (owner, 2026-12-24).** `command-guard.sh --advisory-report`, which the
   session bootstrap prints, lists a deletion's targets as written, and its state file stores them
   so. A token in a path is therefore repeated there, outside S1's refusals and warnings. It is
   none of the four fork kinds: the change is reversible, the output is a diagnostic with a

@@ -26,9 +26,10 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, one finding listed, a proposed unit: S1 done; S2, S6a and
-  S3 approved on 2026-11-10, to run in that order, each with its own review and its version settled when its behaviour is
-  final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
+- `2026-11-04-spill-guard-borrowings.md`, adopted, one finding listed, approved as unit S1b: S1 done; S1b, S2,
+  S6a and S3 approved, to run in that order under the plan runner, each with its own review, its
+  forks decided by Gemini 4 Carbon (its §2, items 4 to 8; **DD-176**); S4, S5, S6b and S6c
+  deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 3 findings, two proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
@@ -90,6 +91,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **The spill-guard plan made ready for the plan runner: S1b approved to run first,
+  forks to Gemini 4 Carbon, each unit's review, done marker and close spelled out** (**DD-176**).
 - 2026-12-22 — **The command guard judges PowerShell commands, commands with a heredoc and hosts
   with no Python 3 where bash cannot write a temporary file: the gap plan's finding F3, fixed;
   folded into the unreleased 18.0.2** (**DD-175**).
