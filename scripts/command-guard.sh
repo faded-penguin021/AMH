@@ -625,6 +625,101 @@ fill_slots() { # fill_slots <reason> <1 to withhold> -> FILLED
 }
 FILLED=''
 
+# The same filter over names that will be STORED, or printed by a report: many at once, in one run
+# of the filter where none holds a shape. Sets SHOWN_NAMES, one for each name given, and
+# NAMES_CHANGED to 1 when any differs from what was given; fails when the filter does. The first
+# <raw> of them are words as the scanner read them, the rest lines whose words `printf %q` wrote.
+#
+# Each is judged as written and then as `filter_reading` reads it. Where something is found the
+# second judgement is of what the first one left, not of the name again: with one answer chosen
+# from two, a token that only the other had found would stay.
+filter_names() { # filter_names <raw> <name>...
+	local raw=$1 name i=0
+	shift
+	local both=() readings=() first=()
+	NAMES_CHANGED=0
+	SHOWN_NAMES=("$@")
+	for name in "$@"; do
+		filter_reading "$((i >= raw))" "$name"
+		both+=("$name" "$READING")
+		i=$((i + 1))
+	done
+	filter_each "${both[@]}" || return 1
+	[ "$EACH_CHANGED" -eq 1 ] || return 0
+	NAMES_CHANGED=1
+	for ((i = 0; i < ${#SHOWN_NAMES[@]}; i++)); do
+		name=${EACH_FILTERED[2 * i]}
+		# A key block is found by its header, which the first judgement took out of the line, so a
+		# line that holds a line end is not judged twice: where anything was found it is withheld.
+		if [ "$i" -ge "$raw" ] && [ "$name${EACH_FILTERED[2 * i + 1]}" != "${both[2 * i]}${both[2 * i + 1]}" ]; then
+			case ${both[2 * i + 1]} in *$'\n'*) name='<name withheld>' ;; esac
+		fi
+		first+=("$name")
+		filter_reading "$((i >= raw))" "$name"
+		readings+=("$READING")
+	done
+	SHOWN_NAMES=()
+	filter_each "${readings[@]}" || return 1
+	for ((i = 0; i < ${#first[@]}; i++)); do
+		name=${first[i]}
+		[ "${EACH_FILTERED[i]}" = "${readings[i]}" ] || name=${EACH_FILTERED[i]}
+		SHOWN_NAMES+=("$name")
+	done
+}
+SHOWN_NAMES=()
+NAMES_CHANGED=0
+
+# A name as bash reads it, without its quotes and backslashes. In a line `%q` wrote, a doubled
+# backslash is one that was in the name, a `\n` is a line end, which a key block is read by, and a
+# `\t` or its kind is a blank, which one shape holds. Accepted miss: a word typed as `$'a\tb'`
+# reaches here with its escape not decoded, since `split_words` decodes none, so a header written
+# with its blanks that way is not recognised, here or in a refusal.
+filter_reading() { # filter_reading <1 for a line `%q` wrote> <name> -> READING
+	READING=$2
+	if [ "$1" -eq 1 ]; then
+		READING=${READING//\\\\/}
+		READING=${READING//\\n/$'\n'}
+		READING=${READING//\\[trvf]/ }
+	fi
+	READING=${READING//[\\\"\']/}
+}
+READING=''
+
+# Many texts through one run of the filter: EACH_FILTERED, in order, and EACH_CHANGED. The filter
+# answers a line for a line, so each answer is found by counting. A count that does not come out
+# is an answer that cannot be placed, and so a failure.
+EACH_FILTERED=()
+EACH_CHANGED=0
+filter_each() { # filter_each <text>...
+	local text line got breaks i=0 k total=0
+	local lines=()
+	EACH_FILTERED=("$@")
+	EACH_CHANGED=0
+	printf -v text '%s\n' "$@"
+	# The bound is on a filter that floods, so it follows what the filter was given.
+	local REASON_TEXT_MAX=$((REASON_TEXT_MAX + 4 * ${#text}))
+	filter_text "$text" || return 1
+	[ "$FILTERED" != "$text" ] || return 0
+	EACH_CHANGED=1
+	EACH_FILTERED=()
+	while IFS= read -r line; do lines+=("$line"); done < <(printf '%s' "$FILTERED")
+	for text in "$@"; do
+		breaks=${text//[!$'\n']/}
+		total=$((total + ${#breaks} + 1))
+	done
+	[ "${#lines[@]}" -eq "$total" ] || return 1
+	for text in "$@"; do
+		breaks=${text//[!$'\n']/}
+		got=${lines[i]}
+		i=$((i + 1))
+		for ((k = 0; k < ${#breaks}; k++)); do
+			got=$got$'\n'${lines[i]}
+			i=$((i + 1))
+		done
+		EACH_FILTERED+=("$got")
+	done
+}
+
 # Compose what a refusal or a warning prints. Sets EMITTED; the caller keeps its own verdict,
 # status and channel, which nothing here can change. The whole text goes through the filter once
 # more, in case a rail wrote a word into its reason after all. Where the filter fails at any
@@ -1323,7 +1418,8 @@ strip_heredocs_into() { # strip_heredocs_into <text> -> sets HEREDOC_STRIPPED
 
 # Splits text at every character of <separators> into GUARD_SPLIT. Empty pieces are kept, except
 # beside a line end that is a separator: the shell folds a run of those, and one next to another
-# separator, into one. No blank, tab or dot may be a separator. It takes the place of `read -a <<<"$text"`: bash
+# separator, into one. No tab or dot may be a separator, and a blank only where a run of them may
+# count as one. It takes the place of `read -a <<<"$text"`: bash
 # before 5.1 writes every here-string to a temporary file, and where none can be written `read` got
 # nothing and the command was let through (AMH ledger row DD175). Nothing here opens a file or a
 # pipe. The dot keeps an empty last piece, which the shell would drop; `set -f` keeps a `*` a `*`.
@@ -2065,25 +2161,31 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		# a repeat of the same deletion passes (which is what "rerun to proceed" means and
 		# what the fixtures pin), and a deletion aimed somewhere new gets its own turn.
 		sig=$(destructive_signature)
-		if [ -e "$state" ] && LC_ALL=C grep -qxF -- "$sig" "$state" 2>/dev/null; then
+		ADVISORY_UNKEYABLE=0
+		if destructive_recorded "$state" "$sig"; then
 			# The rerun is the only thing here anyone can OBSERVE. Record it, so that
 			# "advised, then went ahead" and "advised, then quietly dropped" stop
 			# looking identical in the tree — the second is what the rail's own text
 			# calls not-compliance, and until now it left no trace at all. Nothing
 			# consumes this file: `--advisory-report` prints it and the ladder shows
 			# the line. No gate reads it, and none may (P3, AMH ledger row DC004).
-			if [ "$HOOK_INVOCATION" -eq 1 ] &&
-				{ [ ! -e "$state.resumed" ] || ! LC_ALL=C grep -qxF -- "$sig" "$state.resumed" 2>/dev/null; }; then
-				printf '%s\n' "$sig" 2>/dev/null >>"$state.resumed" || :
+			if [ "$HOOK_INVOCATION" -eq 1 ] && ! destructive_recorded "$state.resumed" "$sig"; then
+				destructive_state_line "$sig"
+				[ -z "$STATE_LINE" ] || printf '%s\n' "$STATE_LINE" 2>/dev/null >>"$state.resumed" || :
 			fi
 			return 1
 		fi
-		# If `grep` is unavailable the test above fails and the advisory re-fires — the
-		# right direction — at the cost of a duplicate line per attempt. Bounded by the
-		# session, and the bootstrap deletes the file; not worth a second mechanism.
 		# An `xargs` deletion with no digest to key it on is never recorded, so it never matches
-		# and re-fires on every attempt (see `record_destructive_targets`).
-		[ "${DESTRUCTIVE_UNKEYABLE:-0}" -eq 1 ] || printf '%s\n' "$sig" 2>/dev/null >>"$state" || ADVISORY_UNRECORDED=1
+		# and re-fires on every attempt (see `record_destructive_targets`). So is one whose
+		# targets may not be stored as written, where there is no digest to store beside them.
+		if [ "${DESTRUCTIVE_UNKEYABLE:-0}" -ne 1 ]; then
+			destructive_state_line "$sig"
+			if [ -n "$STATE_LINE" ]; then
+				printf '%s\n' "$STATE_LINE" 2>/dev/null >>"$state" || ADVISORY_UNRECORDED=1
+			else
+				ADVISORY_UNKEYABLE=1
+			fi
+		fi
 	elif [ "$name" = interpreter ] || [ "$name" = hookfile ]; then
 		# The hook-file tier rearms the same way, per command text: removing the hook at minute
 		# two must not buy silence for moving it aside at minute forty.
@@ -2318,8 +2420,8 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		fi
 		;;
 	esac
-	# Last, because it overrides the "rerun to proceed" each of these two tiers has just said.
-	if { [ "$name" = interpreter ] || [ "$name" = hookfile ]; } && [ "${ADVISORY_UNKEYABLE:-0}" -eq 1 ]; then
+	# Last, because it overrides the "rerun to proceed" each of these three tiers has just said.
+	if { [ "$name" = interpreter ] || [ "$name" = hookfile ] || [ "$name" = destructive ]; } && [ "${ADVISORY_UNKEYABLE:-0}" -eq 1 ]; then
 		# shellcheck disable=SC2016 # the backticked tool names must print literally.
 		ADVISORY_REASON="$ADVISORY_REASON"' No digest tool (`sha256sum`, `shasum` or `cksum`) was found to key this command on, so this advisory fires on every attempt and a rerun will not clear it: install one, or ask the owner.'
 	fi
@@ -4449,12 +4551,12 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 	# are `%q`-quoted before they are joined, so a space or a newline inside one target can
 	# no longer read as the boundary between two: `rm -rf "a b"` and `rm -rf a b` are
 	# different deletions and must not clear each other.
+	local norm=()
 	if [ "$#" -eq 0 ]; then
 		entry=$kind
 	else
 		# Normalised for the SIGNATURE only. The detection above reads the operand as
 		# written, because `${d:?}` and `$d` differ in exactly the property it reports.
-		local norm=()
 		for w in "$@"; do
 			normalize_operand "$w"
 			norm+=("$NORMALIZED")
@@ -4487,8 +4589,15 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 			DESTRUCTIVE_UNKEYABLE=1
 			entry="xargs:no-digest $kind"
 		fi
+		norm=()
 	fi
 	DESTRUCTIVE_TARGETS+=("$entry")
+	# The same entry in its parts, for `destructive_state_line`, which must see each name before
+	# `%q` has written into it. An entry with no names is its own first word.
+	[ "${#norm[@]}" -eq 0 ] || entry=$kind
+	DESTRUCTIVE_LEADS+=("$entry")
+	DESTRUCTIVE_COUNTS+=("${#norm[@]}")
+	DESTRUCTIVE_NAMES+=(${norm[@]+"${norm[@]}"})
 }
 
 # True when the guard cannot see what a tree-mutating git verb is about to address. The verbs
@@ -4550,8 +4659,10 @@ operands_unknown_target() { # operands_unknown_target <whole-tree-when-empty> <o
 # What survives is enough to tell the decisions apart that differ: `--local` from `--linked`,
 # `dropdb staging_db` from `dropdb prod_db`. What does NOT survive is two different `--db-url`
 # values, which share one signature and therefore one advisory. Stated rather than fixed — the
-# alternative is hashing a credential-bearing string, and a rail that handles secrets to
-# sharpen its own bookkeeping has made itself the incident.
+# alternative is hashing a string known to be a credential, and a rail that handles secrets to
+# sharpen its own bookkeeping has made itself the incident. A digest is stored for a target only
+# where the filter found a shape in it or failed (`destructive_state_line`), since without one a
+# deletion would clear another.
 DATA_PLANE_FLAGS=()
 data_plane_flags() { # data_plane_flags <record-bare-operands:0|1> <word>...
 	local record_bare=$1 w skip_next=0 bare_seen=0
@@ -6513,6 +6624,9 @@ is_destructive_segment() {
 
 reset_destructive_state() {
 	DESTRUCTIVE_TARGETS=()
+	DESTRUCTIVE_LEADS=()
+	DESTRUCTIVE_COUNTS=()
+	DESTRUCTIVE_NAMES=()
 	DESTRUCTIVE_UNEXPANDED=0
 	DESTRUCTIVE_ROOTISH=0
 	DESTRUCTIVE_DELETES=0
@@ -6575,6 +6689,104 @@ destructive_signature() {
 		[ "$inserted" -eq 1 ] || sorted+=("$entry")
 	done
 	printf '%s|' "${sorted[@]}"
+}
+
+# What may be STORED for a signature, and so printed by `--advisory-report` and by whatever repeats
+# it. A target is a word of the command and can hold a token, and the state file is world-readable
+# at a predictable path, so the rule for a refusal's names holds here too: each goes through the
+# filter whole, before `%q` or the sort can take a shape apart, and is withheld when the filter
+# fails (AMH ledger row DD177). Where nothing changed the line is the signature itself.
+#
+# Where anything did, the line is the filtered targets, a tab and a digest of the signature. The
+# filtered text cannot be the key: two targets that differ only in their token read the same, and one
+# deletion would clear the other. The digest is the whole key, so with a digest tool what the
+# filter made of a target never decides a verdict. A signature holds no tab (`%q` writes one as `\t`), so no operand
+# can spell a line of this kind. With no digest tool STATE_LINE is empty: nothing is safe to store,
+# and the advisory fires on every attempt, for an ordinary target too while the filter is broken.
+destructive_state_line() { # destructive_state_line <signature> -> STATE_LINE
+	local sig=$1 name line='' digest long=0 failed=0 n=${#DESTRUCTIVE_NAMES[@]}
+	STATE_LINE=$sig
+	# A name too short to hold a shape needs no filter, as in a refusal.
+	for name in ${DESTRUCTIVE_NAMES[@]+"${DESTRUCTIVE_NAMES[@]}"}; do
+		if [ "${#name}" -ge "$REASON_VALUE_PLAIN" ]; then
+			long=1
+			break
+		fi
+	done
+	[ "$long" -eq 1 ] || return 0
+	# Beside the names, the line in the order it was written and the signature, which is sorted:
+	# three operands can hold a shape together that no one of them holds.
+	compose_targets "${DESTRUCTIVE_NAMES[@]}"
+	if filter_names "$n" "${DESTRUCTIVE_NAMES[@]}" "$COMPOSED_TARGETS" "$sig"; then
+		[ "$NAMES_CHANGED" -eq 1 ] || return 0
+		compose_targets "${SHOWN_NAMES[@]:0:n}"
+		if filter_names 0 "$COMPOSED_TARGETS"; then
+			escape_controls "${SHOWN_NAMES[0]}"
+			line=$ESCAPED
+		else
+			failed=1
+		fi
+	else
+		failed=1
+	fi
+	if [ "$failed" -eq 1 ]; then
+		local kept=()
+		for name in "${DESTRUCTIVE_NAMES[@]}"; do
+			[ "${#name}" -lt "$REASON_VALUE_PLAIN" ] || name='<name withheld>'
+			kept+=("$name")
+		done
+		compose_targets "${kept[@]}"
+		line=$COMPOSED_TARGETS
+	fi
+	STATE_LINE=''
+	digest=$(interpreter_signature "$sig") && [ -n "$digest" ] || return 0
+	STATE_LINE=$line$'\t'$digest
+}
+STATE_LINE=''
+
+# The recorded targets as one line in the order they were written, with <name>... in place of the
+# names. One that is still the name itself is quoted as the signature quotes it.
+compose_targets() { # compose_targets <name>... -> COMPOSED_TARGETS
+	local e i=0 end shown
+	local names=("$@") parts=()
+	for ((e = 0; e < ${#DESTRUCTIVE_LEADS[@]}; e++)); do
+		parts+=("${DESTRUCTIVE_LEADS[e]}")
+		end=$((i + DESTRUCTIVE_COUNTS[e]))
+		[ "$i" -eq "$end" ] || parts+=(' ')
+		for (( ; i < end; i++)); do
+			if [ "${names[i]}" = "${DESTRUCTIVE_NAMES[i]}" ]; then
+				printf -v shown '%q' "${names[i]}"
+				shown=${shown//$'\n'/ } # bash before 4.4 leaves a line end in, and the signature folds it so
+			else
+				escape_controls "${names[i]}"
+				shown=$ESCAPED
+			fi
+			parts+=("$shown ")
+		done
+		parts+=('|')
+	done
+	printf -v COMPOSED_TARGETS '%s' "${parts[@]}"
+}
+COMPOSED_TARGETS=''
+
+# Whether a state file holds this signature, in either form: as it is, or as the digest behind a
+# tab. Both are tried whatever the filter would say now, so a filter that broke or came back between
+# two attempts changes nothing where there is a digest tool, and a line an older guard wrote still clears its own rerun. A file
+# that cannot be read holds nothing, and the advisory fires again: the right direction. Read in the
+# shell, so the signature is no program's argument.
+destructive_recorded() { # destructive_recorded <state file> <signature>
+	local line digest=''
+	[ -f "$1" ] && [ -r "$1" ] || return 1
+	while IFS= read -r line || [ -n "$line" ]; do
+		[ "$line" = "$2" ] && return 0
+		case $line in *$'\t'*) ;; *) continue ;; esac
+		if [ -z "$digest" ]; then
+			digest=$(interpreter_signature "$2") || digest=''
+			[ -n "$digest" ] || digest=$'\t' # which nothing after a last tab can equal
+		fi
+		[ "${line##*$'\t'}" = "$digest" ] && return 0
+	done 2>/dev/null <"$1"
+	return 1
 }
 
 warn_ladder_tail() {
@@ -10662,27 +10874,83 @@ git push --force origin main
 # is the union of advised signatures minus the union of resumed ones: a deletion advised where
 # both were written and resumed where only one was is not abandoned. Each line is tagged with
 # the file it came from, `A` advised or `R` resumed, and the set difference is awk's.
+#
+# A line that ends in a digest is known by it, and printed without it (`destructive_state_line`).
+# One deletion can stand in the files in both forms, so where any line has a digest, the lines
+# without one are digested to be compared.
 advisory_report() {
-	local state line
+	local state tag file line key digests=0 i
 	local -a ADVISORY_STATES=()
+	local tags=() recorded=()
 	advisory_state_files destructive 2>/dev/null || return 0
 	for state in "${ADVISORY_STATES[@]}"; do
-		# Opened silently: a failed open would print the state file's path, which carries this
-		# repository's location (AMH ledger row DD097).
-		if [ -f "$state" ] && [ -r "$state" ]; then
-			while IFS= read -r line || [ -n "$line" ]; do printf 'A %s\n' "$line"; done 2>/dev/null <"$state"
-		fi
-		if [ -f "$state.resumed" ] && [ -r "$state.resumed" ]; then
-			while IFS= read -r line || [ -n "$line" ]; do printf 'R %s\n' "$line"; done 2>/dev/null <"$state.resumed"
-		fi
+		for tag in A R; do
+			file=$state
+			[ "$tag" = A ] || file=$state.resumed
+			# Opened silently: a failed open would print the state file's path, which carries this
+			# repository's location (AMH ledger row DD097).
+			if [ ! -f "$file" ] || [ ! -r "$file" ]; then continue; fi
+			while IFS= read -r line || [ -n "$line" ]; do
+				[ -n "$line" ] || continue
+				case $line in *$'\t'*) digests=1 ;; esac
+				tags+=("$tag")
+				recorded+=("$line")
+			done 2>/dev/null <"$file"
+		done
+	done
+	for ((i = 0; i < ${#recorded[@]}; i++)); do
+		line=${recorded[i]}
+		key=$line
+		case $line in
+		*$'\t'*)
+			key=${line##*$'\t'}
+			line=${line%$'\t'*}
+			;;
+		*)
+			if [ "$digests" -eq 1 ]; then
+				key=$(interpreter_signature "$line") && [ -n "$key" ] || key=$line
+			fi
+			;;
+		esac
+		printf '%s %s\t%s\n' "${tags[i]}" "$key" "$line"
 	done |
 		LC_ALL=C awk '
-			{ sig = substr($0, 3) }
-			sig == "" { next }
+			{ cut = index($0, "\t"); sig = substr($0, 3, cut - 3) }
 			/^R / { resumed[sig] = 1; next }
-			!(sig in seen) { seen[sig] = 1; order[++n] = sig }
-			END { for (i = 1; i <= n; i++) if (!(order[i] in resumed)) print order[i] }'
+			!(sig in seen) { seen[sig] = 1; order[++n] = sig; text[n] = substr($0, cut + 1) }
+			END { for (i = 1; i <= n; i++) if (!(order[i] in resumed)) print text[i] }' |
+		report_lines
 	return 0
+}
+
+# Prints the lines on stdin through the filter once more: a line an older guard wrote holds its
+# targets as they were. Where the filter fails, every word long enough to hold a shape is withheld.
+report_lines() {
+	local line word i
+	local lines=()
+	while IFS= read -r line || [ -n "$line" ]; do lines+=("$line"); done
+	[ "${#lines[@]}" -gt 0 ] || return 0
+	if filter_names 0 "${lines[@]}"; then
+		for ((i = 0; i < ${#lines[@]}; i++)); do
+			line=${SHOWN_NAMES[i]}
+			if [ "$line" != "${lines[i]}" ]; then
+				escape_controls "$line"
+				line=$ESCAPED
+			fi
+			printf '%s\n' "$line"
+		done
+		return 0
+	fi
+	for line in "${lines[@]}"; do
+		# One this guard withheld already reads the same, not as two words withheld.
+		split_text ' ' "${line//<name withheld>/<withheld-name>}"
+		line=''
+		for word in "${GUARD_SPLIT[@]}"; do
+			[ "${#word}" -lt "$REASON_VALUE_PLAIN" ] || word='<name withheld>'
+			line="$line$word "
+		done
+		printf '%s\n' "${line% }"
+	done
 }
 
 # The subagent-spawn speed bump. A THIRD entry point, and the one with the least vendor

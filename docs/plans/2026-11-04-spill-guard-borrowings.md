@@ -6,7 +6,8 @@
 > run in the order of §4.1, and approved S1b, §8's finding F1, on 2026-12-24, to run first.**
 > Each is still reviewed separately (§2, item 4). Findings are in §8.
 > **S1 is done (2026-12-22).**
-> **S1b is next, then S2, S6a and S3; all four are approved and none waits for a go-ahead.**
+> **S1b is done (2026-12-24).**
+> **S2 is next, then S6a and S3; all three are approved and none waits for a go-ahead.**
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 8. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once S3 is done, no unit is
@@ -317,7 +318,7 @@ include the longest open-ended families (`github_pat_`, the JWT shape).
 **Acceptance.** Every §3.1 row shows no fragment, all three controls are green, and the existing
 self-test matrix is otherwise unchanged.
 
-#### S1b — the advisory report does not repeat a supported credential shape (defect)
+#### S1b — the advisory report does not repeat a supported credential shape (defect): done 2026-12-24
 
 This is §8's finding F1, approved by the owner on 2026-12-24. S1's guarantee stops at refusals
 and warnings. `command-guard.sh --advisory-report` lists a deletion's targets as written, other
@@ -572,8 +573,13 @@ name denial needs precision evidence first. Rev 1 supplied none.
 
 ## 8. Findings
 
-- **F1 (S1, 2026-12-22), approved as unit S1b (owner, 2026-12-24).** `command-guard.sh --advisory-report`, which the
+- **F1 (S1, 2026-12-22), approved as unit S1b (owner, 2026-12-24) and fixed there the same day.** `command-guard.sh --advisory-report`, which the
   session bootstrap prints, lists a deletion's targets as written, and its state file stores them
   so. A token in a path is therefore repeated there, outside S1's refusals and warnings. It is
   none of the four fork kinds: the change is reversible, the output is a diagnostic with a
   redaction rule to appeal to, the version is a PATCH like S1's, and no process changes.
+- **F2 (S1b, 2026-12-24), listed.** `split_words` in `command-guard.sh` drops the quotes of a
+  `$'…'` word and decodes none of its escapes. A bearer header typed as one such word, with `\t` for
+  its blanks, is therefore not recognised, and a private key typed so, with `\n` for its line ends,
+  loses its header only. The advisory record and report (S1b) repeat both, and a refusal (S1), which
+  filters the same words, is expected to. The other token shapes hold no blank or line end.

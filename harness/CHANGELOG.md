@@ -29,6 +29,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   reads `<name withheld>`. The guard sends a made-up token with every text, so a filter that runs
   and redacts nothing counts as failed. A machine-mode copy runs no
   filter, so its refusals always read this way.
+- **The record of an advised deletion no longer repeats a credential either.** The guard stores a
+  deletion's targets so that a rerun clears its advisory, and `--advisory-report` and the ladder
+  print the ones that never came back. A target now goes through the same filter before it is
+  stored, and reads `<name withheld>` where the filter fails; a line an older guard stored is
+  filtered when it is printed. Where anything was redacted or withheld, the stored line also ends
+  in a digest of the targets, which is never printed: two deletions that differ only in a token
+  still get an advisory each, and a rerun still clears. With no digest tool nothing is stored for
+  such a deletion, and its advisory fires on every attempt. Any other deletion is recorded and
+  reported as before.
 - **Control characters in a name are shown as escapes,** `\n`, `\t`, `\x1b`, and the characters
   that reorder text on screen as `\u{202e}` and the like. A forge call with an unknown HTTP method
   is refused as before, with the method given as `unrecognised`.
@@ -49,8 +58,8 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 
 ### Upgrading
 
-Copy the 18.0.2 `command-guard.sh`, `redact.sh`, `redact-tool-output.sh`, `test-ladder-guards.sh`
-and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
+Copy the 18.0.2 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
+`test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
 directory. If a machine-mode copy of the guard is installed, refresh it
 as `docs/UPGRADING.md` describes. Nothing else is required.
 

@@ -1476,6 +1476,7 @@ rl_filter() { # rl_filter <mode>: put a filter that fails that way beside the gu
 	idle) printf '#!/usr/bin/env bash\ncat\n' >"$d/scripts/redact.sh" ;; # runs, exits 0, redacts nothing
 	joined) printf '#!/usr/bin/env bash\ncat | tr -d "\\n" | sed "s/AKIA0\\{16\\}/[REDACTED:aws_access_key_id]/"\n' >"$d/scripts/redact.sh" ;;
 	short) printf '#!/usr/bin/env bash\nhead -c 60\n' >"$d/scripts/redact.sh" ;;
+	dropped) printf '#!/usr/bin/env bash\nsed -e 1d -e "s/AKIA0\\{16\\}/[REDACTED:aws_access_key_id]/"\n' >"$d/scripts/redact.sh" ;; # loses a line
 	flood) printf '#!/usr/bin/env bash\ncat\nhead -c 300000 /dev/zero | tr "\\0" x\nprintf "\\n[REDACTED:aws_access_key_id]."\n' >"$d/scripts/redact.sh" ;;
 	esac
 }
@@ -1548,6 +1549,247 @@ if [ -z "$rl_vars" ] && [ "$rl_seen" -eq 1 ]; then
 	report ok "refusal leakage: no reason interpolates a word of the command directly"
 else
 	report no "refusal leakage: no reason interpolates a word of the command directly" "$rl_vars"
+fi
+
+# --- command-guard.sh: the advisory state and its report do not repeat a credential -----
+# The destructive advisory records a deletion's targets so that a rerun clears it, the report lists
+# the ones that never came back, and the ladder repeats the report. A token in a target was
+# therefore stored and printed twice more (AMH ledger row DD177). `rl_leaks` above judges fragments.
+d=$(mk advisory_leak)
+al_state="$d/dstate"
+al_hook() { # al_hook <command> [PowerShell]: judge it as the hook does; the status is the verdict
+	local c=${1//\\/\\\\}
+	c=${c//\"/\\\"}
+	c=${c//$'\t'/\\t}
+	c=${c//$'\n'/\\n}
+	printf '{"hook_event_name":"PreToolUse","tool_name":"%s","tool_input":{"command":"%s"}}' "${2:-Bash}" "$c" |
+		(cd "$d" && DESTRUCTIVE_ADVISORY_STATE="$al_state" scripts/command-guard.sh 2>&1)
+}
+al_report() { (cd "$d" && DESTRUCTIVE_ADVISORY_STATE="$al_state" scripts/command-guard.sh --advisory-report 2>&1); }
+al_reset() { rm -f -- "$al_state" "$al_state.resumed"; }
+al_stored() { cat -- "$al_state" "$al_state.resumed" 2>/dev/null; }
+# al_case <name> <command> <generated part> <what the report must still say> [PowerShell]
+# Advised, reported, rerun, reported again: nothing stored or printed at any point holds a fragment,
+# the rerun clears, and a deletion that came back is no longer listed.
+al_case() {
+	local name="advisory leakage: $1" cmd=$2 body=$3 want=$4 tool=${5:-Bash} rc rc2 first stored after out
+	al_reset
+	out=$(al_hook "$cmd" "$tool")
+	rc=$?
+	first=$(al_report)
+	al_hook "$cmd" "$tool" >/dev/null
+	rc2=$?
+	after=$(al_report)
+	stored=$(al_stored)
+	if [ "$rc" -ne 2 ] || [ "$rc2" -ne 0 ]; then
+		report no "$name" "first attempt rc=$rc (want 2), rerun rc=$rc2 (want 0)" "$out"
+	elif [ ! -s "$al_state" ] || [ ! -s "$al_state.resumed" ]; then
+		report no "$name" "a state file is missing or empty, so nothing was checked"
+	elif ! grep -qF -- "$want" <<<"$first"; then
+		report no "$name" "the report does not say: $want"
+	elif [ "$(grep -c '' "$al_state")" -ne 1 ] || [ "$(grep -c '' <<<"$first")" -ne 1 ]; then
+		report no "$name" "one deletion is not one line in the state file and in the report"
+	elif [ -n "$after" ]; then
+		report no "$name" "a deletion that came back is still reported"
+	elif rl_leaks "$stored" "$body"; then
+		report no "$name" "a fragment of the token is in a state file"
+	elif rl_leaks "$out$first" "$body"; then
+		report no "$name" "a fragment of the token is in the refusal or the report"
+	else
+		report ok "$name"
+	fi
+}
+al_pw=$(rl_rand 'A-Za-z0-9' 24)
+al_mark='[REDACTED:aws_access_key_id]'
+al_case "a token in a path" "rm -rf tmp/$rl_tok/x" "$rl_body" "tmp/$al_mark/x"
+al_case "a token beside an ordinary target" "rm -rf tmp/build $rl_tok" "$rl_body" "tmp/build"
+al_case "a password in a URL" "rm -rf 'https://u:""$al_pw@host/x'" "$al_pw" '[REDACTED:url_credentials]host/x'
+# The user here is a backslash, so this shape is there as written and gone as bash reads it.
+al_case "a password behind a backslash" "rm -rf 'https://\\:""$al_pw@host/x'" "$al_pw" '[REDACTED:url_credentials]host/x'
+# Quoting for the record writes a blank as `\ ` and a tab as `\t`, which hides this shape.
+al_case "a header in one word" "rm -rf 'Authorization: Bearer 7$rl_body'" "$rl_body" '[REDACTED:bearer_header]'
+al_case "a header with a tab" "rm -rf \"Authorization:"$'\t'"Bearer"$'\t'"7$rl_body\"" "$rl_body" '[REDACTED:bearer_header]'
+# As three operands no one of them holds the shape. The record sorts them, and a digit sorts first,
+# which takes the shape apart; the line as written holds it.
+al_case "a header as three operands" "rm -rf Authorization: Bearer 7$rl_body" "$rl_body" '[REDACTED:bearer_header]'
+al_case "a header as three operands, already sorted" "rm -rf Authorization: Bearer Z$rl_body" "$rl_body" '[REDACTED:bearer_header]'
+al_case "a token split by a backslash" "rm -rf 'AKIA\\$rl_body'" "$rl_body" "$al_mark"
+al_case "a token split by quotes" "rm -rf \"AKIA'${rl_body:0:8}'${rl_body:8}\"" "$rl_body" "$al_mark"
+# PowerShell's reader keeps the inner quotes that bash's drops, so this one reaches the filter split.
+al_case "a token split by quotes, in PowerShell" "Remove-Item -Recurse -Force \"AKIA'${rl_body:0:8}'${rl_body:8}\"" "$rl_body" "$al_mark" PowerShell
+al_case "a name with a line end in it" "rm -rf 'a"$'\n'"$rl_tok"$'\n'"b'" "$rl_body" "$al_mark"
+al_case "a second deletion in the command" "rm -rf tmp/a && rm -rf $rl_tok" "$rl_body" "$al_mark"
+al_case "git clean" "git clean -fdx $rl_tok" "$rl_body" "$al_mark"
+al_case "a database name" "dropdb $rl_tok" "$rl_body" "$al_mark"
+al_case "cmd.exe" "cmd /c rmdir /s /q $rl_tok" "$rl_body" "$al_mark"
+al_case "PowerShell" "Remove-Item -Recurse -Force tmp/$rl_tok" "$rl_body" "$al_mark" PowerShell
+al_case "a tab in a name" "rm -rf 'x"$'\t'"$rl_tok'" "$rl_body" "$al_mark"
+# Past the length a refusal shows, and among many targets: still no fragment, and in bounded time.
+al_case "a very long name" "rm -rf ${rl_pad}$rl_tok" "$rl_body" 'rm '
+al_many=''
+for n in 1 2 3 4 5 6 7 8 9 10; do al_many="$al_many ${n}/aaaaaaaa ${n}/bbbbbbbb ${n}/cccccccc ${n}/dddddddd ${n}/eeeeeeee"; done
+al_many="$al_many$al_many$al_many$al_many$al_many$al_many$al_many$al_many" # 400 targets
+al_started=$SECONDS
+al_case "a token among 400 targets" "rm -rf$al_many $rl_tok" "$rl_body" "$al_mark"
+al_took=$((SECONDS - al_started))
+if [ "$al_took" -lt 30 ]; then
+	report ok "advisory leakage: 400 targets do not cost a filter each"
+else
+	report no "advisory leakage: 400 targets do not cost a filter each" "four runs took ${al_took}s"
+fi
+
+# The ladder's repeat of the report.
+al_reset
+al_hook "rm -rf tmp/$rl_tok/x" >/dev/null
+out=$(cd "$d" && DESTRUCTIVE_ADVISORY_STATE="$al_state" env -u CI scripts/ladder.sh --guards-only 2>&1)
+if ! grep -qF 'never re-attempted under this exact text' <<<"$out" || ! grep -qF "rm tmp/$al_mark/x" <<<"$out"; then
+	report no "advisory leakage: the ladder's repeat of the report" "the note does not name the deletion"
+elif rl_leaks "$out" "$rl_body"; then
+	report no "advisory leakage: the ladder's repeat of the report" "a fragment of the token is in the ladder's output"
+else
+	report ok "advisory leakage: the ladder's repeat of the report"
+fi
+
+# Two targets that differ only in their token read the same once filtered. Each still gets its own
+# advisory, each clears on its own rerun, and the report drops exactly the one that came back.
+al_reset
+al_other="AKIA$(rl_rand 'A-Z0-9' 16)"
+al_got=''
+for al_cmd in "$rl_tok" "$al_other" "$rl_tok"; do
+	al_hook "rm -rf tmp/$al_cmd" >/dev/null
+	al_got="$al_got$?"
+done
+al_lines=$(al_report | grep -cF "$al_mark")
+al_hook "rm -rf tmp/$al_other" >/dev/null
+al_got="$al_got$?"
+if [ "$al_got" = 2200 ] && [ "$al_lines" -eq 1 ] && [ -z "$(al_report)" ] &&
+	! rl_leaks "$(al_stored)" "$rl_body" && ! rl_leaks "$(al_stored)" "${al_other#AKIA}"; then
+	report ok "advisory leakage: two deletions that differ only in the token are two advisories"
+else
+	report no "advisory leakage: two deletions that differ only in the token are two advisories" "verdicts $al_got (want 2200), listed after the first came back: $al_lines (want 1)"
+fi
+
+# A filter that is missing or broken leaks nothing and changes no verdict, neither when the
+# advisory is recorded nor when the filter breaks, or comes back, between the two attempts.
+for rl_mode in missing partial idle joined short flood dropped; do
+	for al_when in both first rerun; do
+		al_name="advisory leakage: filter $rl_mode at the $al_when attempt"
+		[ "$al_when" = both ] && al_name="advisory leakage: filter $rl_mode at both attempts"
+		al_bad=''
+		for al_cmd in "rm -rf tmp/$rl_tok/x" 'rm -rf tmp/ordinary-target'; do
+			al_reset
+			if [ "$al_when" = rerun ]; then rl_filter working; else rl_filter "$rl_mode"; fi
+			al_hook "$al_cmd" >/dev/null
+			[ "$?" -eq 2 ] || al_bad="$al_bad; the first attempt was not advised"
+			al_first=$(al_report)
+			if [ "$al_when" = first ]; then rl_filter working; else rl_filter "$rl_mode"; fi
+			al_first=$al_first$(al_report)
+			al_hook "$al_cmd" >/dev/null || al_bad="$al_bad; the rerun did not clear"
+			[ -n "$al_first" ] || al_bad="$al_bad; the abandoned advisory was not reported"
+			[ -z "$(al_report)" ] || al_bad="$al_bad; a deletion that came back is still reported"
+			rl_leaks "$(al_stored)$al_first" "$rl_body" && al_bad="$al_bad; a fragment leaked"
+		done
+		if [ -z "$al_bad" ]; then report ok "$al_name"; else report no "$al_name" "${al_bad#; }"; fi
+	done
+done
+rl_filter working
+
+# With no digest tool there is no key that is safe to store, so nothing is stored and the advisory
+# fires on every attempt and says why. An ordinary deletion needs no key and still clears.
+al_shim="$WORK/advisory_no_digest"
+shim_bin "$al_shim" bash sh env git grep sed awk sort uniq mktemp wc tr head tail cut dirname basename cat rm date
+if PATH="$al_shim" type -P sha256sum shasum cksum >/dev/null 2>&1; then
+	report no "advisory leakage: with no digest tool" "the PATH still holds a digest tool, so nothing was checked"
+else
+	al_reset
+	al_got=''
+	for al_cmd in "tmp/$rl_tok" "tmp/$rl_tok" tmp/ordinary-target tmp/ordinary-target; do
+		out=$(PATH="$al_shim" al_hook "rm -rf $al_cmd")
+		al_got="$al_got$?"
+		[ "$al_cmd" = tmp/ordinary-target ] || al_text=$out
+	done
+	if [ "$al_got" = 2220 ] && grep -qF 'No digest tool' <<<"$al_text" && [ "$(cat "$al_state")" = 'rm tmp/ordinary-target |' ]; then
+		report ok "advisory leakage: with no digest tool a target with a token is advised every time, and never stored"
+	else
+		report no "advisory leakage: with no digest tool a target with a token is advised every time, and never stored" "verdicts $al_got (want 2220)"
+	fi
+fi
+
+# What an older guard wrote, as it wrote it: filtered when it is reported, still cleared by the
+# rerun it was recorded for, and no longer listed once that rerun came.
+al_reset
+printf '%s\n' "rm tmp/$rl_tok/x |" 'rm tmp/plain |' "rm Authorization:\\ Bearer\\ 7$rl_body |" \
+	"rm \$'Authorization:\\tBearer\\t7$rl_body' |" "rm AKIA\\\\$rl_body |" "rm $rl_tok Authorization:\\ Bearer\\ 7$rl_body |" >"$al_state"
+out=$(al_report)
+if rl_leaks "$out" "$rl_body"; then
+	report no "advisory leakage: a line an older guard wrote is filtered in the report" "a fragment of the token is in the report"
+elif [ "$(grep -c '^rm ' <<<"$out")" -ne 6 ] || ! grep -qF "rm tmp/$al_mark/x |" <<<"$out" || ! grep -qxF 'rm tmp/plain |' <<<"$out"; then
+	report no "advisory leakage: a line an older guard wrote is filtered in the report" "$out"
+else
+	report ok "advisory leakage: a line an older guard wrote is filtered in the report"
+fi
+# Two tokens in one line, each hidden from the reading that finds the other.
+al_body=$(rl_rand 'A-Za-z0-9' 36)
+printf '%s\n' "rm ghp_\\\\n$al_body \$'Authorization:\\tBearer\\t7$rl_body' |" >"$al_state.two"
+out=$(al_state="$al_state.two" al_report)
+if [ -z "$out" ] || rl_leaks "$out" "$rl_body" || rl_leaks "$out" "$al_body"; then
+	report no "advisory leakage: two tokens that hide each other in one line" "nothing reported, or a fragment is in the report"
+else
+	report ok "advisory leakage: two tokens that hide each other in one line"
+fi
+# One found only as written, beside one found only as bash reads it.
+printf '%s\n' "rm https://\\\\:""$al_pw@host \$'Authorization:\\tBearer\\t7$rl_body' |" >"$al_state.two"
+out=$(al_state="$al_state.two" al_report)
+if [ -z "$out" ] || rl_leaks "$out" "$rl_body" || rl_leaks "$out" "$al_pw"; then
+	report no "advisory leakage: two tokens, each found by one reading alone" "nothing reported, or a fragment is in the report"
+else
+	report ok "advisory leakage: two tokens, each found by one reading alone"
+fi
+# A private key, which `%q` wrote on one line.
+al_dash=-----
+printf '%s\n' "rm \$'${al_dash}BEGIN RSA PRIVATE KEY$al_dash\\n$al_body\\n$rl_body\\n${al_dash}END RSA PRIVATE KEY$al_dash' |" >"$al_state.two"
+out=$(al_state="$al_state.two" al_report)
+if [ "$(grep -c '' <<<"$out")" -ne 1 ] || rl_leaks "$out" "$rl_body" || rl_leaks "$out" "$al_body"; then
+	report no "advisory leakage: a private key in an older guard's line" "not one line, or a fragment is in the report"
+else
+	report ok "advisory leakage: a private key in an older guard's line"
+fi
+rl_filter missing
+out=$(al_report)
+if rl_leaks "$out" "$rl_body" || [ "$(grep -c '^rm ' <<<"$out")" -ne 6 ]; then
+	report no "advisory leakage: a line an older guard wrote is withheld when the filter is missing"
+else
+	report ok "advisory leakage: a line an older guard wrote is withheld when the filter is missing"
+fi
+rl_filter working
+printf '%s\n' "rm tmp/$rl_tok/x |" >"$al_state"
+al_hook "rm -rf tmp/$rl_tok/x" >/dev/null
+rc=$?
+if [ "$rc" -eq 0 ] && [ -s "$al_state.resumed" ] && [ -z "$(al_report)" ] && ! rl_leaks "$(cat "$al_state.resumed")" "$rl_body"; then
+	report ok "advisory leakage: a line an older guard wrote is cleared by its own rerun"
+else
+	report no "advisory leakage: a line an older guard wrote is cleared by its own rerun" "rc=$rc (want 0)"
+fi
+
+# A deletion with no token in it is recorded and reported byte for byte as it always was, whatever
+# its length and quoting.
+al_bad=''
+al_plain() { # al_plain <command> <the recorded line>
+	al_reset
+	al_hook "$1" >/dev/null
+	[ "$(cat "$al_state")" = "$2" ] || al_bad="$al_bad; stored: $(cat "$al_state")"
+	[ "$(al_report)" = "$2" ] || al_bad="$al_bad; reported: $(al_report)"
+	al_hook "$1" >/dev/null
+	[ "$(cat "$al_state.resumed")" = "$2" ] || al_bad="$al_bad; resumed: $(cat "$al_state.resumed")"
+}
+al_plain "rm -rf tmp/zeta 'tmp/a b' && git clean -fdx tmp/out" 'git-clean tmp/out |rm tmp/a\ b tmp/zeta |'
+# shellcheck disable=SC2016 # the recorded line holds the `$` as text
+al_plain "rm -rf 'tmp/tab"$'\t'"x' \"\${S:?}/base\"" 'rm $'"'tmp/tab\\tx'"' \$S/base |'
+al_plain "rm -rf $rl_pad$rl_pad" "rm $rl_pad$rl_pad |"
+if [ -z "$al_bad" ]; then
+	report ok "advisory leakage: a deletion with no token is recorded and reported as before"
+else
+	report no "advisory leakage: a deletion with no token is recorded and reported as before" "${al_bad#; }"
 fi
 
 # --- redact.sh and redact-tool-output.sh: no temporary file can be written -----
