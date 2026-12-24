@@ -8,9 +8,11 @@
 > **S1 is done (2026-12-22).**
 > **S1b is done (2026-12-24).**
 > **S2 is done (2026-12-24).**
-> **S1c is next, then S2b, S6a and S3; all four are approved and none waits for a go-ahead.**
+> **S1c is done (2026-12-24).**
+> **S2b is next, then S6a, S1d and S3; all four are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c and S2b are §8's findings F2 and F3.
+> owner, 2026-12-24).** S1c, S2b and S1d are §8's findings F2, F3
+> and F4.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -267,7 +269,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -416,7 +418,7 @@ redaction of complete blocks does not license suppression elsewhere in the strea
 - The ladder's own secret scan stays green on this tree. That is necessary and not sufficient,
   because the tree may hold none of these shapes.
 
-#### S1c — a credential typed as a `$'…'` word is recognised before it is stored or shown (defect)
+#### S1c — a credential typed as a `$'…'` word is recognised before it is stored or shown (defect): done 2026-12-24
 
 This is §8's finding F2, approved under §2, item 9. S1 and S1b filter the words `split_words`
 yields, and it decodes no escape inside `$'…'`. A bearer header typed with `\t` for its blanks, or
@@ -496,6 +498,32 @@ table (`internal/readers/wrappers.go`) is a source of shapes to test, not of cod
 
 **Docs.** Correct the WRAPPERS bullet to say exactly what is peeled, and list the unsupported
 forms precisely.
+
+#### S1d — an escaped quote inside `$'…'` does not hide the rest of the command (defect)
+
+This is §8's finding F4, approved under §2, item 9. The scanners end a `$'…'` word at its first
+`'`, also where a backslash stands in front of it, which bash reads as part of the word. The
+quote that really ends the word then opens one for the guard, and what follows is quoted text to it.
+
+**Measure first.** Re-take F4's probes, on each rail and through the hook, and list every scanner
+that walks quotes: `split_segments`, `split_words`, `strip_redirections`, `redirect_targets`,
+`redirect_word`, `heredoc_walk`, `heredoc_word`, `join_continuations`, and any other found.
+
+**Scope.** Where a `$'…'` word ends, in every one of those scanners, together: two that disagree
+are a new miss. `$'` opens such a word only outside other quotes, so `"$'"` and `'a$'` stay as they are.
+
+**What must not change.**
+- No escape is decoded for a verdict. `$'\x2eenv'` stays the miss it is.
+- A command with no `\'` inside `$'…'` gets the verdict, the advisory key and the text it gets now.
+- PowerShell and `cmd.exe` text, which have no such quoting.
+- S1c's handling of the words, which may become simpler once a word is no longer cut there.
+
+**Fixtures.** Seen failing first: F4's three commands, a refusal and an advisory behind such a word,
+the same word before a redirection, inside `$(…)` and before a heredoc. Controls: the same commands
+quoted as data, and an apostrophe in a commit message with nothing after it, still allowed.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged, and the comments that
+call this a known misread say what is true afterwards.
 
 #### S3 — four token shapes (rule widening)
 
@@ -656,7 +684,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   so. A token in a path is therefore repeated there, outside S1's refusals and warnings. It is
   none of the four fork kinds: the change is reversible, the output is a diagnostic with a
   redaction rule to appeal to, the version is a PATCH like S1's, and no process changes.
-- **F2 (S1b, 2026-12-24), approved as unit S1c (§2, item 9).** `split_words` in `command-guard.sh` drops the quotes of a
+- **F2 (S1b, 2026-12-24), approved as unit S1c (§2, item 9) and fixed there the same day.** `split_words` in `command-guard.sh` drops the quotes of a
   `$'…'` word and decodes none of its escapes. A bearer header typed as one such word, with `\t` for
   its blanks, is therefore not recognised, and a private key typed so, with `\n` for its line ends,
   loses its header only. The advisory record and report (S1b) repeat both, and a refusal (S1), which
@@ -670,3 +698,11 @@ name denial needs precision evidence first. Rev 1 supplied none.
   bounded to a stream whose header line starts with one. It is none of the four fork kinds: the
   change is reversible, the filter's own comments name the shapes, the version would be a PATCH
   like S2's, and no process changes.
+- **F4 (S1c, 2026-12-24), approved as unit S1d (§2, item 9).** A `\'` inside a `$'…'` word takes everything after
+  that word past every rail. Measured with `--command`: `git push --force` is refused, and
+  `git commit -m $'don\'t'; git push --force` exits 0, as do `… && rm -rf /`, a permanent denial, and
+  `echo $'it\'s' && cat ~/.netrc`. With no `\'` in the word the first is refused. The script's
+  comments name the misread as known, but not this result, and an apostrophe in a commit message is
+  an ordinary command. It is none of the four fork kinds: the change is reversible, bash's own
+  quoting is the spec, the version would be a PATCH as for the rail misses before it, and no process
+  changes.

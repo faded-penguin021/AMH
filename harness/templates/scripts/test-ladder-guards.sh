@@ -1792,6 +1792,137 @@ else
 	report no "advisory leakage: a deletion with no token is recorded and reported as before" "${al_bad#; }"
 fi
 
+# --- command-guard.sh: a credential typed as a `$'…'` word -------------------------------
+# The guard's scanners decode no escape inside `$'…'`, so a word that holds a token once bash has
+# read it reached the filter in a form no pattern knew (AMH ledger row DD180). Judged on every
+# surface that names a word: a refusal, a redirection's, a heredoc's, both state files, the report.
+aq_pem=$(rl_rand 'A-Za-z0-9' 48)
+aq_case() { # aq_case <what it is> <word> <generated part> <what each surface must show>
+	rl_ansi "$1, refused" 'prints private key material' "cat $2/id_rsa" "$3" "$4"
+	rl_ansi "$1, redirected" 'feeds private key material' "wc -c < $2/id_rsa" "$3" "$4"
+	al_case "$1, recorded" "rm -rf tmp/$2" "$3" "$4"
+}
+rl_ansi() { # rl_ansi <name> <phrase> <command> <generated part> <what the refusal must show>
+	local out rc
+	rl_guard --command "$3" >/dev/null # spends a one-time advisory where the command has one
+	out=$(rl_guard --command "$3")
+	rc=$?
+	if grep -qF -- "$2" <<<"$out"; then
+		rl_judge "refusal leakage: $1" "$rc" 2 "$out" "$4" "$5"
+	else
+		report no "refusal leakage: $1" "the refusal does not say: $2"
+	fi
+}
+aq_bear='[REDACTED:bearer_header]' aq_held='<name withheld>'
+aq_key="\$'${al_dash}BEGIN RSA PRIVATE KEY$al_dash\\n$aq_pem\\n${al_dash}END RSA PRIVATE KEY$al_dash'"
+aq_case "a header with \\t for its blanks" "\$'Authorization:\\tBearer\\t7$rl_body'" "$rl_body" "$aq_bear"
+aq_case "a private key with \\n for its line ends" "$aq_key" "$aq_pem" "$aq_held"
+aq_case "a private key with \\x0a for its line ends" "${aq_key//\\n/\\x0a}" "$aq_pem" "$aq_held"
+aq_case "a private key with \\cJ for its line ends" "${aq_key//\\n/\\cJ}" "$aq_pem" "$aq_held"
+aq_case "a header with octal blanks" "\$'Authorization:\\11Bearer\\0407$rl_body'" "$rl_body" "$aq_bear"
+aq_case "a header with \\x blanks" "\$'Authorization:\\x20Bearer\\x097$rl_body'" "$rl_body" "$aq_bear"
+aq_case "a token with an octal letter" "\$'\\101KIA$rl_body'" "$rl_body" "$al_mark"
+aq_case "a token with a \\x letter" "\$'\\x41KIA$rl_body'" "$rl_body" "$al_mark"
+aq_case "a token with a \\x{} letter" "\$'\\x{41}KIA$rl_body'" "$rl_body" "$al_mark"
+aq_case "a token with a \\u letter" "\$'\\u0041KIA$rl_body'" "$rl_body" "$al_mark"
+aq_case "a token with a \\U letter" "\$'\\U00000041KIA$rl_body'" "$rl_body" "$al_mark"
+aq_case "a header after an escaped quote" "\$'it\\'s/Authorization:\\tBearer\\t7$rl_body'" "$rl_body" "$aq_held"
+# The scanners end the word at that quote, so the blanks after it cut the header into three names.
+aq_word="\$'it\\'s Authorization: Bearer 7$rl_body'"
+rl_ansi "a header with blanks after an escaped quote, refused" 'prints private key material' "cat $aq_word/id_rsa" "$rl_body" "$aq_held"
+al_case "a header with blanks after an escaped quote, recorded" "rm -rf tmp/$aq_word" "$rl_body" "$aq_held"
+for aq_esc in x u U c 'x{'; do
+	aq_want=$aq_held
+	[ "$aq_esc" != 'x{' ] || aq_want=$aq_bear # which bash reads as a character
+	aq_case "a header before an unfinished \\$aq_esc" "\$'Authorization:\\tBearer\\t7$rl_body-\\$aq_esc'" "$rl_body" "$aq_want"
+done
+aq_case "a header in three quoting styles" "\"Authorization:\"\$'\\t'Bearer\$'\\t''7'\"$rl_body\"" "$rl_body" "$aq_held"
+aq_case "a token in two \$'…' runs with no escape" "\$'AKIA${rl_body:0:8}'\$'${rl_body:8}'" "$rl_body" "$aq_held"
+# A pattern stops at the backslash, so what it leaves of the token must not be shown.
+aq_case "a token whose tail is escaped" "\$'$rl_tok\\x41${aq_pem:0:20}'" "${aq_pem:0:20}" "$aq_held"
+# Without its quotes a word no longer says which backslash bash decodes, or how much a NUL drops.
+aq_case "a backslash outside the quotes that bash only removes" "\$'Authorization:\\tBearer\\t'\\7Z$rl_body" "$rl_body" "$aq_held"
+aq_case "a NUL that drops the rest of its quotes" "\$'AKIA\\0x'$rl_body" "$rl_body" "$aq_held"
+aq_case "a control character before a token" "\$'\\x1b[2J\\x41KIA$rl_body'" "$rl_body" "\\x1b[2J$al_mark"
+rl_ansi "a heredoc delimiter with \\t for its blanks" 'find the end of a heredoc' \
+	"cat <<\$'Authorization:\\tBearer\\t7$rl_body'"$'\nbody' "$rl_body" "$aq_bear"
+rl_ansi "a refspec with a \\x letter" 'force-pushes it' "git push origin +\$'\\x41KIA$rl_body'" "$rl_body" "$al_mark"
+
+# The verdict and the key are the word's as typed: a token apart, two advisories, each cleared once.
+al_reset
+aq_got=''
+for al_cmd in "$rl_body" "${al_other#AKIA}" "$rl_body" "${al_other#AKIA}"; do
+	al_hook "rm -rf \$'Authorization:\\tBearer\\t7$al_cmd'" >/dev/null
+	aq_got="$aq_got$?"
+done
+if [ "$aq_got" = 2200 ] && [ -z "$(al_report)" ] && ! rl_leaks "$(al_stored)" "$rl_body"; then
+	report ok "advisory leakage: two \$'…' words that differ only in the token are two advisories"
+else
+	report no "advisory leakage: two \$'…' words that differ only in the token are two advisories" "verdicts $aq_got (want 2200)"
+fi
+
+# A quote can end an escape that the digit after it would continue once the quotes are gone.
+aq_case "an octal escape its quote ends" "\$'Authorization:\\tBearer\\11''7$rl_body'" "$rl_body" "$aq_held"
+aq_case "a \\u escape its quote ends" "\$'AK\\u49''A$rl_body'" "$rl_body" "$aq_held"
+# Bash removes this backslash; decoded, it is a control character that ends the token early.
+aq_case "a token's tail behind a backslash bash removes" "$rl_tok\\E${rl_body:0:12}" "${rl_body:0:12}" "$aq_held"
+# Three operands hold this shape together, and the `$` a name keeps takes it apart.
+al_case "a header whose third operand is a \$'…' word" "rm -rf Authorization: Bearer \$'7$rl_body'" "$rl_body" "$aq_held"
+al_case "a header whose second operand is a \$'…' word" "rm -rf Authorization: \$'Bearer' 7$rl_body" "$rl_body" "$aq_held"
+# Past an escaped quote the guard cuts at a `&` that is text to bash, here inside a password.
+al_case "a password cut at a & after an escaped quote" "rm -rf tmp/\$'it\\'s/https://u:""${rl_body}&x@host'" "$rl_body" "$aq_held"
+
+# With no filter that works, and behind many such words, such a name is withheld.
+aq_many=''
+for n in 1 2 3 4 5 6 7; do for aq_n in 0 1 2 3 4 5 6 7 8 9; do aq_many="$aq_many \$'w$n$aq_n\\t'"; done; done
+rl_ansi "a header behind seventy \$'…' words" 'prints private key material' \
+	"cat$aq_many \$'Authorization:\\tBearer\\t'\\7Z$rl_body/id_rsa" "$rl_body" "$aq_held"
+for rl_mode in missing partial idle; do
+	rl_filter "$rl_mode"
+	al_case "a \$'…' word, filter $rl_mode" "rm -rf tmp/\$'Authorization:\\tBearer\\t7$rl_body'" "$rl_body" "$aq_held"
+	rl_ansi "a \$'…' word, filter $rl_mode" 'prints private key material' \
+		"cat \$'Authorization:\\tBearer\\t7$rl_body'/id_rsa" "$rl_body" "$aq_held"
+done
+rl_filter working
+
+# What an older guard wrote for such words, through `%q`.
+# shellcheck disable=SC2016 # the line holds the `$` as text
+printf '%s\n' "rm \\\$Authorization:\\\\tBearer\\\\t7$rl_body |" "rm \\\$\\\\x41KIA$rl_body |" 'rm \$tmp/a\\tb |' >"$al_state.two"
+out=$(al_state="$al_state.two" al_report)
+# shellcheck disable=SC2016 # the line holds the `$` as text
+if [ "$(grep -c '^rm ' <<<"$out")" -eq 3 ] && ! rl_leaks "$out" "$rl_body" && grep -qxF 'rm \$tmp/a\\tb |' <<<"$out"; then
+	report ok "advisory leakage: an older guard's line for a \$'…' word is filtered in the report"
+else
+	report no "advisory leakage: an older guard's line for a \$'…' word is filtered in the report" "not three lines, or a fragment is in the report"
+fi
+
+# A word with no token in it is shown and stored as it was, escapes and all.
+al_bad=''
+# shellcheck disable=SC2016 # the line holds the `$` as text
+al_plain "rm -rf \$'tmp/a\\tb\\x41\\'c'" 'rm \$tmp/a\\tb\\x41\\c |'
+# shellcheck disable=SC2016 # the line holds the `$` as text
+al_plain "rm -rf \$'tmp/\\0\\u\\q\\n' 'C:\\users\\temp\\x'" 'rm C:\\users\\temp\\x \$tmp/\\0\\u\\q\\n |'
+if [ -z "$al_bad" ]; then
+	report ok "advisory leakage: a \$'…' word with no token is recorded and reported as before"
+else
+	report no "advisory leakage: a \$'…' word with no token is recorded and reported as before" "${al_bad#; }"
+fi
+# shellcheck disable=SC2016 # the refusal holds the `$` as text
+rl_ansi "a \$'…' word with no token is shown as before" 'prints private key material' \
+	"cat \$'conf/a\\tb\\x41\\0\\u/id_rsa'" "$rl_body" 'Reading `$conf/a\tb\x41\0\u/id_rsa`'
+# shellcheck disable=SC2016 # the refusal holds the `$` as text
+rl_ansi "seventy \$'…' words with no token change nothing" 'prints private key material' \
+	"cat$aq_many conf/ordinary/id_rsa" "$rl_body" 'Reading `conf/ordinary/id_rsa`'
+# Many escapes in one long name: still answered in bounded time.
+al_started=$SECONDS
+al_case "a long word of escapes" "rm -rf \$'${rl_pad//n/\\x2f\\t\\n}Authorization:\\tBearer\\t7$rl_body'" "$rl_body" 'rm '
+al_took=$((SECONDS - al_started))
+if [ "$al_took" -lt 30 ]; then
+	report ok "advisory leakage: a long word of escapes is read in bounded time"
+else
+	report no "advisory leakage: a long word of escapes is read in bounded time" "two runs took ${al_took}s"
+fi
+
 # --- redact.sh and redact-tool-output.sh: no temporary file can be written -----
 # Bash before 5.1 writes every heredoc and here-string to a temporary file, and a newer one does
 # above a size. Where none can be written the variable read from it stays empty, and a filter with

@@ -589,7 +589,7 @@ ESCAPED=''
 # Fill a reason's slots. With $2 set to 1 the filter is not asked, and every value it would have
 # had to judge is withheld. Fails when the filter does.
 fill_slots() { # fill_slots <reason> <1 to withhold> -> FILLED
-	local rest=$1 withhold=$2 n value bare
+	local rest=$1 withhold=$2 n value
 	FILLED=''
 	while :; do
 		case $rest in *"$REASON_OPEN"*) ;; *) break ;; esac
@@ -607,16 +607,8 @@ fill_slots() { # fill_slots <reason> <1 to withhold> -> FILLED
 				FILLED=$FILLED'<name withheld>'
 				continue
 			fi
-			# Then as bash reads it: the word is kept as written, and an inner quote or backslash,
-			# which bash removes, splits a token where no pattern sees it. If the bare word
-			# holds one, the bare word is what is shown.
-			bare=${value//[\\\"\']/}
-			filter_text "$value" || return 1
-			value=$FILTERED
-			if [ "$bare" != "${REASON_VALUES[n]}" ]; then
-				filter_text "$bare" || return 1
-				[ "$FILTERED" = "$bare" ] || value=$FILTERED
-			fi
+			filter_names 1 "$value" || return 1
+			value=${SHOWN_NAMES[0]}
 		fi
 		escape_controls "$value"
 		FILLED=$FILLED$ESCAPED
@@ -630,50 +622,74 @@ FILLED=''
 # NAMES_CHANGED to 1 when any differs from what was given; fails when the filter does. The first
 # <raw> of them are words as the scanner read them, the rest lines whose words `printf %q` wrote.
 #
-# Each is judged as written and then as `filter_reading` reads it. Where something is found the
-# second judgement is of what the first one left, not of the name again: with one answer chosen
-# from two, a token that only the other had found would stay.
+# Each is judged three ways: as written, as `filter_reading` reads it, and as `ansi_reading` does,
+# with the escapes of a `$'…'` word decoded. A word is kept without its quotes, so which escapes bash
+# decodes is not known here, and all of them are. Where something is found, the other two judge
+# what the first one left, not the name again: with one answer chosen from several, a token that
+# only another had found would stay. Two cases have no answer that is safe to show, and the
+# name is withheld: a reading of the name finds more than the same reading of what the first one
+# left, as with a key block whose header is gone or a token whose tail is left; and two readings
+# that find something and leave different text.
 filter_names() { # filter_names <raw> <name>...
-	local raw=$1 name i=0
+	local raw=$1 name i=0 plain ansi shown
 	shift
-	local both=() readings=() first=()
+	local all=() again=() first=()
 	NAMES_CHANGED=0
 	SHOWN_NAMES=("$@")
 	for name in "$@"; do
 		filter_reading "$((i >= raw))" "$name"
-		both+=("$name" "$READING")
+		ansi_reading "$((i >= raw))" "$name"
+		all+=("$name" "$READING" "$ANSI_READING")
 		i=$((i + 1))
 	done
-	filter_each "${both[@]}" || return 1
-	[ "$EACH_CHANGED" -eq 1 ] || return 0
-	NAMES_CHANGED=1
+	ansi_doubt || return 1
+	filter_each "${all[@]}" || return 1
+	[ "$EACH_CHANGED" -eq 1 ] || [ "$ANSI_DOUBT" -gt 0 ] || return 0
+	first=("${EACH_FILTERED[@]}")
 	for ((i = 0; i < ${#SHOWN_NAMES[@]}; i++)); do
-		name=${EACH_FILTERED[2 * i]}
+		name=${first[3 * i]}
 		# A key block is found by its header, which the first judgement took out of the line, so a
 		# line that holds a line end is not judged twice: where anything was found it is withheld.
-		if [ "$i" -ge "$raw" ] && [ "$name${EACH_FILTERED[2 * i + 1]}" != "${both[2 * i]}${both[2 * i + 1]}" ]; then
-			case ${both[2 * i + 1]} in *$'\n'*) name='<name withheld>' ;; esac
+		if [ "$i" -ge "$raw" ] && [ "$name${first[3 * i + 1]}" != "${all[3 * i]}${all[3 * i + 1]}" ]; then
+			case ${all[3 * i + 1]} in *$'\n'*) name=$NAME_WITHHELD ;; esac
 		fi
-		first+=("$name")
+		first[3 * i]=$name
 		filter_reading "$((i >= raw))" "$name"
-		readings+=("$READING")
+		ansi_reading "$((i >= raw))" "$name"
+		again+=("$READING" "$ANSI_READING")
 	done
-	SHOWN_NAMES=()
-	filter_each "${readings[@]}" || return 1
-	for ((i = 0; i < ${#first[@]}; i++)); do
-		name=${first[i]}
-		[ "${EACH_FILTERED[i]}" = "${readings[i]}" ] || name=${EACH_FILTERED[i]}
-		SHOWN_NAMES+=("$name")
+	filter_each "${again[@]}" || return 1
+	for ((i = 0; i < ${#SHOWN_NAMES[@]}; i++)); do
+		name=${SHOWN_NAMES[i]}
+		shown=${first[3 * i]}
+		plain=${EACH_FILTERED[2 * i]}
+		ansi=${EACH_FILTERED[2 * i + 1]}
+		if [ "$shown" = "$NAME_WITHHELD" ]; then
+			:
+		elif [ "${first[3 * i + 2]}" != "${all[3 * i + 2]}" ] && [ "$ansi" != "${first[3 * i + 2]}" ]; then
+			shown=$NAME_WITHHELD
+		elif [ "${first[3 * i + 1]}" != "${all[3 * i + 1]}" ] && [ "$plain" != "${first[3 * i + 1]}" ]; then
+			shown=$NAME_WITHHELD
+		elif [ "$plain" != "${again[2 * i]}" ]; then
+			shown=$plain
+			[ "$ansi" = "${again[2 * i + 1]}" ] || [ "$ansi" = "$plain" ] || shown=$NAME_WITHHELD
+		elif [ "$ansi" != "${again[2 * i + 1]}" ]; then
+			shown=$ansi
+		fi
+		if [ "$ANSI_DOUBT" -gt 0 ] && [ "$i" -lt "$raw" ] && [ "${#name}" -ge "$REASON_VALUE_PLAIN" ]; then
+			shown=$NAME_WITHHELD
+		fi
+		[ "$shown" = "$name" ] || NAMES_CHANGED=1
+		SHOWN_NAMES[i]=$shown
 	done
 }
 SHOWN_NAMES=()
 NAMES_CHANGED=0
+NAME_WITHHELD='<name withheld>'
 
 # A name as bash reads it, without its quotes and backslashes. In a line `%q` wrote, a doubled
 # backslash is one that was in the name, a `\n` is a line end, which a key block is read by, and a
-# `\t` or its kind is a blank, which one shape holds. Accepted miss: a word typed as `$'a\tb'`
-# reaches here with its escape not decoded, since `split_words` decodes none, so a header written
-# with its blanks that way is not recognised, here or in a refusal.
+# `\t` or its kind is a blank, which one shape holds.
 filter_reading() { # filter_reading <1 for a line `%q` wrote> <name> -> READING
 	READING=$2
 	if [ "$1" -eq 1 ]; then
@@ -684,6 +700,235 @@ filter_reading() { # filter_reading <1 for a line `%q` wrote> <name> -> READING
 	READING=${READING//[\\\"\']/}
 }
 READING=''
+
+# The same name with its escapes decoded as bash decodes them inside `$'…'`: a word typed as
+# `$'a\tb'` reaches the filter as `$a\tb`, since `split_words` decodes none, and no rail judges
+# by what is decoded here. Then without the quotes and backslashes that are left.
+ansi_reading() { # ansi_reading <1 for a line `%q` wrote> <name> -> ANSI_READING
+	ANSI_READING=$2
+	case $2 in *\\*) ;; *) ANSI_READING=${2//[\"\']/}; return 0 ;; esac
+	[ "$1" -eq 0 ] || ANSI_READING=${ANSI_READING//\\\\/\\}
+	ansi_decode "$ANSI_READING"
+	ANSI_READING=${ANSI_DECODED//[\\\"\']/}
+}
+ANSI_READING=''
+
+# Decode the escapes bash documents for `$'…'`, and `\x{…}`, which it reads and does not document.
+# An escape with no digit behind it, or no letter bash knows, stays as written, as in bash. A NUL is
+# left out. The word is never expanded by a shell: each character is made from its number.
+ansi_decode() { # ansi_decode <text> -> ANSI_DECODED
+	local rest=$1 chunk c n digits max
+	ANSI_DECODED=''
+	ANSI_NUL=0
+	while :; do
+		chunk=${rest%%\\*}
+		ANSI_DECODED=$ANSI_DECODED$chunk
+		[ "$chunk" != "$rest" ] || return 0
+		rest=${rest:${#chunk}+1}
+		c=${rest:0:1}
+		rest=${rest:1}
+		max=0
+		case $c in
+		a) n=7 ;;
+		b) n=8 ;;
+		t) n=9 ;;
+		n) n=10 ;;
+		v) n=11 ;;
+		f) n=12 ;;
+		r) n=13 ;;
+		e | E) n=27 ;;
+		\\ | "'" | '"' | '?')
+			ANSI_DECODED=$ANSI_DECODED$c
+			continue
+			;;
+		[0-7])
+			chunk=${rest:0:2}
+			digits=${chunk%%[!0-7]*}
+			rest=${rest:${#digits}}
+			n=$((8#$c$digits & 255))
+			;;
+		x | u | U)
+			max=2
+			[ "$c" = x ] || max=4
+			[ "$c" != U ] || max=8
+			case $c$rest in
+			x'{'*)
+				chunk=${rest#?}
+				digits=${chunk%%[!0-9A-Fa-f]*}
+				rest=${chunk:${#digits}}
+				rest=${rest#\}}
+				# A name is bounded and a number is not: the last two digits are the byte.
+				[ "${#digits}" -le 2 ] || digits=${digits:${#digits}-2}
+				digits=${digits:-0}
+				;;
+			*)
+				chunk=${rest:0:max}
+				digits=${chunk%%[!0-9A-Fa-f]*}
+				rest=${rest:${#digits}}
+				;;
+			esac
+			if [ -z "$digits" ]; then
+				ANSI_DECODED=$ANSI_DECODED\\$c
+				continue
+			fi
+			n=$((16#$digits))
+			;;
+		c)
+			if [ -z "$rest" ]; then
+				ANSI_DECODED=$ANSI_DECODED\\c
+				continue
+			fi
+			c=${rest:0:1}
+			rest=${rest:1}
+			case $c in \\) rest=${rest#\\} ;; esac
+			printf -v n '%d' "'$c"
+			if [ "$c" = '?' ]; then n=127; else n=$((n & 31)); fi
+			;;
+		*)
+			ANSI_DECODED=$ANSI_DECODED\\$c
+			continue
+			;;
+		esac
+		ansi_character "$n" "$((max > 2))"
+	done
+}
+ANSI_DECODED=''
+ANSI_NUL=0        # 1 when the text held a NUL, and then what stood before the first
+ANSI_BEFORE_NUL=''
+
+# Append character number $1: a byte, or for \u and \U its UTF-8 bytes.
+ansi_character() { # ansi_character <number> <1 for a code point>
+	local n=$1 bytes='' byte lead=0 octal
+	if [ "$n" -eq 0 ]; then
+		[ "$ANSI_NUL" -eq 1 ] || ANSI_BEFORE_NUL=$ANSI_DECODED
+		ANSI_NUL=1
+		return 0
+	fi
+	if [ "$2" -eq 1 ] && [ "$n" -ge 128 ]; then
+		for lead in 192 224 240 0; do
+			byte=$((n & 63 | 128))
+			n=$((n >> 6))
+			printf -v octal '\\%03o' "$byte"
+			bytes=$octal$bytes
+			case $lead in 192) [ "$n" -lt 32 ] ;; 224) [ "$n" -lt 16 ] ;; *) [ "$n" -lt 8 ] ;; esac && break
+		done
+		[ "$lead" -gt 0 ] || return 0 # past the last code point UTF-8 can write
+		n=$((n | lead))
+	fi
+	printf -v octal '\\%03o' "$n"
+	# shellcheck disable=SC2059 # the format is octal escapes this function wrote
+	printf -v byte "$octal$bytes"
+	ANSI_DECODED=$ANSI_DECODED$byte
+}
+
+# The segments that held a `$'…'` word, as typed, quotes and all, kept while a command is judged.
+# With its quotes a text has one reading. Where the filter finds more in that one than in the decoded
+# reading of the same text as the scanners hand it on, without its quotes, a name may hold a token, or
+# a part of one, that no reading of the names shows, and every name is withheld: `$'a\tb'\7x`, whose
+# second backslash bash only removes; `$'a\0b'c`, where the NUL takes the `b` with it; `$'\11''7'`,
+# whose digits run together without the quotes; `a$'b'`, where the `$` a name keeps stands inside the
+# token, or between the operands that hold one together. The scanners end such a word at a `\'` and
+# may cut it, or the segment, behind that. So where a word has one the whole command is kept too, and
+# any find withholds. One entry a text, each behind ANSI_SEP and a 1 for a text of that second kind.
+ANSI_SEP=$'\035'
+ANSI_TEXTS=''
+ANSI_COMMAND=''
+keep_ansi_word() { # keep_ansi_word <word as typed> <the text it stands in>
+	keep_ansi_text 0 "$2"
+	case $1 in *"\\'"*) keep_ansi_text 1 "$2"; keep_ansi_text 1 "$ANSI_COMMAND" ;; esac
+}
+keep_ansi_text() { # keep_ansi_text <1 when its words may be cut> <text>
+	local entry=$1${2//"$ANSI_SEP"/ }$ANSI_SEP
+	case $ANSI_TEXTS in *"$ANSI_SEP$entry"*) return 0 ;; esac
+	ANSI_TEXTS=${ANSI_TEXTS:-$ANSI_SEP}$entry
+}
+ansi_doubt() { # sets ANSI_DOUBT; fails when the filter does
+	local rest=${ANSI_TEXTS#"$ANSI_SEP"} text cut found i doubted=()
+	ANSI_DOUBT=0
+	while [ -n "$rest" ]; do
+		text=${rest%%"$ANSI_SEP"*}
+		rest=${rest:${#text}+1}
+		cut=${text:0:1}
+		text=${text:1}
+		ansi_exact "$text"
+		ANSI_READING=''
+		[ "$cut" -eq 1 ] || ansi_reading 0 "${text//[\'\"]/}"
+		[ "$ANSI_EXACT" = "$ANSI_READING" ] || doubted+=("$ANSI_EXACT" "$ANSI_READING")
+	done
+	[ "${#doubted[@]}" -gt 0 ] || return 0
+	filter_each "${doubted[@]}" || return 1
+	[ "$EACH_CHANGED" -eq 1 ] || return 0
+	for ((i = 0; i < ${#doubted[@]}; i += 2)); do
+		found=${EACH_FILTERED[i]}
+		[ "$found" != "${doubted[i]}" ] || continue
+		text=${EACH_FILTERED[i + 1]}
+		[ "${found//[\\\"\'\$]/}" = "${text//[\\\"\'\$]/}" ] || ANSI_DOUBT=1
+	done
+}
+ANSI_DOUBT=0
+
+# A text as typed, read by bash's own quoting rules, each run by the rule of its quotes. Expansions
+# are left as text.
+ansi_exact() { # ansi_exact <text as typed> -> ANSI_EXACT
+	local rest=$1 chunk run
+	ANSI_EXACT=''
+	while :; do
+		chunk=${rest%%[\\\'\"\$]*}
+		ANSI_EXACT=$ANSI_EXACT$chunk
+		rest=${rest:${#chunk}}
+		case $rest in
+		'') return 0 ;;
+		"\$'"*)
+			rest=${rest:2}
+			run=''
+			while :; do # to the first quote no backslash stands in front of
+				chunk=${rest%%[\\\']*}
+				run=$run$chunk
+				rest=${rest:${#chunk}}
+				case $rest in \\*) ;; *) break ;; esac
+				run=$run${rest:0:2}
+				rest=${rest:2}
+			done
+			rest=${rest#\'}
+			ansi_decode "$run"
+			[ "$ANSI_NUL" -eq 0 ] || ANSI_DECODED=$ANSI_BEFORE_NUL # where bash stops
+			ANSI_EXACT=$ANSI_EXACT$ANSI_DECODED
+			;;
+		"'"*)
+			rest=${rest#\'}
+			chunk=${rest%%\'*}
+			ANSI_EXACT=$ANSI_EXACT$chunk
+			rest=${rest:${#chunk}}
+			rest=${rest#\'}
+			;;
+		'"'*)
+			rest=${rest#\"}
+			while :; do
+				chunk=${rest%%[\\\"]*}
+				ANSI_EXACT=$ANSI_EXACT$chunk
+				rest=${rest:${#chunk}}
+				case $rest in \\*) ;; *) break ;; esac
+				case ${rest:1:1} in
+				'$' | '`' | '"' | \\) ANSI_EXACT=$ANSI_EXACT${rest:1:1} ;;
+				$'\n') ;;
+				*) ANSI_EXACT=$ANSI_EXACT${rest:0:2} ;;
+				esac
+				rest=${rest:2}
+			done
+			rest=${rest#\"}
+			;;
+		\\*)
+			[ "${rest:1:1}" = $'\n' ] || ANSI_EXACT=$ANSI_EXACT${rest:1:1}
+			rest=${rest:2}
+			;;
+		*)
+			ANSI_EXACT=$ANSI_EXACT${rest:0:1}
+			rest=${rest:1}
+			;;
+		esac
+	done
+}
+ANSI_EXACT=''
 
 # Many texts through one run of the filter: EACH_FILTERED, in order, and EACH_CHANGED. The filter
 # answers a line for a line, so each answer is found by counting. A count that does not come out
@@ -1270,6 +1515,7 @@ heredoc_word() { # heredoc_word <the text from the delimiter word on> [1 inside 
 	[ "$i" -ge "$n" ] && [ "$n" -ge "$CHAR_LOOKAHEAD" ] && word=$HEREDOC_CUT
 	HEREDOC_WORD=$word
 	HEREDOC_WORD_LENGTH=$i
+	case ${s:0:i} in *"\$'"*) keep_ansi_word "${s:0:i}" "$s" ;; esac
 	HEREDOC_WORD_QUOTED=$quoted
 }
 
@@ -2616,6 +2862,7 @@ split_words() { # sets SPLIT_WORDS
 		' ' | $'\t' | $'\n')
 			if [ "$start" -ge 0 ]; then
 				w=${s:start:i-start}
+				case $w in *"\$'"*) keep_ansi_word "$w" "$s" ;; esac
 				SPLIT_WORDS+=("${w//[\'\"]/}")
 				start=-1
 			fi
@@ -2634,6 +2881,7 @@ split_words() { # sets SPLIT_WORDS
 	done
 	if [ "$start" -ge 0 ]; then
 		w=${s:start}
+		case $w in *"\$'"*) keep_ansi_word "$w" "$s" ;; esac
 		SPLIT_WORDS+=("${w//[\'\"]/}")
 	fi
 	return 0
@@ -2787,6 +3035,7 @@ redirect_word() { # sets REDIRECT_WORD
 		k=$((k + 1))
 	done
 	REDIRECT_WORD=${r:0:k}
+	case $REDIRECT_WORD in *"\$'"*) keep_ansi_word "$REDIRECT_WORD" "$r" ;; esac
 }
 
 redirect_targets() { # sets REDIRECT_TARGETS, and REDIRECT_CUTS beside it: 1 where a target was cut
@@ -5875,6 +6124,8 @@ check_powershell_command() {
 	ADVISORY_REASON=''
 	REASON_VALUES=()
 	REASON_CUT=()
+	ANSI_TEXTS=''
+	ANSI_COMMAND=$1
 	DOTENV_ADVISORY_REASON=''
 	KEYMATERIAL_ADVISORY_REASON=''
 	if needs_one_time_advisory dotenv "$cmd"; then
@@ -6865,6 +7116,8 @@ check_command_reading() { # check_command_reading <command>, under the current C
 	ADVISORY_REASON=''
 	REASON_VALUES=()
 	REASON_CUT=()
+	ANSI_TEXTS=''
+	ANSI_COMMAND=$1
 	DOTENV_ADVISORY_REASON=''
 	KEYMATERIAL_ADVISORY_REASON=''
 	# First, before any one-time advisory: every tier below reads the text strip_heredocs hands

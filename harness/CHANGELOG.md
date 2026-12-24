@@ -38,6 +38,14 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   still get an advisory each, and a rerun still clears. With no digest tool nothing is stored for
   such a deletion, and its advisory fires on every attempt. Any other deletion is recorded and
   reported as before.
+- **A credential typed as a `$'…'` word is recognised too.** The guard keeps such a word with its
+  escapes as typed, so a header with `\t` for its blanks, a private key with `\n` for its line ends
+  or a token with a letter as `\x41` was shown and stored as it was. A name is now also filtered
+  with its escapes decoded. Where the guard cannot tell what bash makes of it, and the command
+  holds a credential, every name of eight characters or more reads `<name withheld>`. No verdict
+  changes, except that with no digest tool a deletion naming such a credential is now advised on
+  every attempt, as one naming a plain token already was. A `$'…'` word in a command with no
+  credential is shown as before.
 - **Control characters in a name are shown as escapes,** `\n`, `\t`, `\x1b`, and the characters
   that reorder text on screen as `\u{202e}` and the like. A forge call with an unknown HTTP method
   is refused as before, with the method given as `unrecognised`.
