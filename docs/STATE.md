@@ -26,9 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, five findings, none parked: F1, F2 and F3 fixed as
-  units S1b, S1c and S2b, F4 and F5 approved as units S1d and S6d. S1, S1b, S2, S1c, S2b and S6a done;
-  S1d, S6d and S3 approved, to run in that order under the plan runner, each with its own review, its
+- `2026-11-04-spill-guard-borrowings.md`, adopted, six findings, none parked: F1 to F4 fixed as
+  units S1b, S1c, S2b and S1d, F5 and F6 approved as units S6d and S1e. S1, S1b, S2, S1c, S2b, S6a and
+  S1d done; S6d, S1e and S3 approved, to run in that order under the plan runner, each with its own review, its
   forks decided by Gemini 4 Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
   **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
@@ -92,6 +92,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S1d: an escaped quote inside a `$'…'` word no longer hides the rest
+  of the command from the command guard; where the guard may misplace such a word it reads the command
+  both ways and the stricter verdict wins; an escaped blank or quote in a redirection's target, which hides
+  a secret file, is the plan's finding F6, unit S1e; folded into the unreleased 18.0.2** (**DD-183**).
 - 2026-12-24 — **Spill-guard plan S6a: the command guard reads past the options of `sudo`, `nice`,
   `time`, `command`, `exec`, `nohup` and `builtin`, so `sudo -u root rm -rf /` gets the verdict `rm -rf /`
   gets; a redirection in front of a command, which hides it from two advisories, is the plan's

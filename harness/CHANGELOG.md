@@ -84,6 +84,14 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   nothing, are allowed as before. The script's header names what is still not read, `sudo -s` with
   a quoted `$NAME` among it. A word in front of `echo` that holds the letters `echo`, such as
   `FOO='echo'`, no longer hides the credential variable `echo` prints.
+- **An escaped quote inside `$'…'` no longer hides the rest of the command.** The guard ended such
+  a word at the `\'`, which bash reads as part of it, and took everything after the word for quoted
+  text: `git commit -m $'don\'t'; git push --force origin main` passed, and so did a deletion of `/`
+  there. The guard now ends the word where bash does wherever it judges a command, so what
+  follows is judged as it is without the word, and text inside the word is no longer taken for a
+  command. A command that also holds a double quote, a backtick, `(`, `{`, `$$` or a line
+  continuation is read both ways and the stricter verdict wins, because the guard cannot always
+  place a quote there.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

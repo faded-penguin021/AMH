@@ -11,10 +11,11 @@
 > **S1c is done (2026-12-24).**
 > **S2b is done (2026-12-24).**
 > **S6a is done (2026-12-24).**
-> **S1d is next, then S6d and S3; all three are approved, and no go-ahead is pending.**
+> **S1d is done (2026-12-24).**
+> **S6d is next, then S1e and S3; all three are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b, S1d and S6d are §8's findings F2, F3, F4
-> and F5.
+> owner, 2026-12-24).** S1c, S2b, S1d, S6d and S1e are §8's findings F2, F3, F4,
+> F5 and F6.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -271,7 +272,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -501,7 +502,7 @@ table (`internal/readers/wrappers.go`) is a source of shapes to test, not of cod
 **Docs.** Correct the WRAPPERS bullet to say exactly what is peeled, and list the unsupported
 forms precisely.
 
-#### S1d — an escaped quote inside `$'…'` does not hide the rest of the command (defect)
+#### S1d — an escaped quote inside `$'…'` does not hide the rest of the command (defect): done 2026-12-24
 
 This is §8's finding F4, approved under §2, item 9. The scanners end a `$'…'` word at its first
 `'`, also where a backslash stands in front of it, which bash reads as part of the word. The
@@ -550,6 +551,27 @@ command, and between an option and its value. No other rail, and no new interpre
 **Fixtures.** Seen failing first: F5's commands, with and without a prefix, and `<`, `>`, `2>` and a
 target in quotes. Controls: the same text quoted as data, and a redirection whose target is named
 `python3` or `rm`, in front of a harmless command.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### S1e — an escaped blank or quote in a redirection's target does not hide the file (defect)
+
+This is §8's finding F6, approved under §2, item 9. `redirect_word` reads no backslash outside
+`$'…'`, but for one before `\` or `$`: an escaped blank ends the word there, and an escaped quote
+opens a string, inside `"…"` too.
+
+**Measure first.** Re-take F6's probes, with `--command` and through the hook, and compare where
+`redirect_word`, `strip_redirections` and `split_words` end the same target.
+
+**Scope.** Where the target word of an input redirection ends, as `split_segments`' backslash rule has it.
+
+**What must not change.**
+- The verdict and the text for a target with no backslash in it, and S1d's fixtures.
+- What a refusal shows of the target goes through S1's filter, S1c's reading of `$'…'` included.
+- The bound of CHAR_LOOKAHEAD characters, and that a cut target is not shown.
+
+**Fixtures.** Seen failing first: F6's commands, and an escaped blank before a `;`. Controls: the same
+text quoted as data, and an escaped blank in a target that names no secret file.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
@@ -726,7 +748,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   bounded to a stream whose header line starts with one. It is none of the four fork kinds: the
   change is reversible, the filter's own comments name the shapes, the version would be a PATCH
   like S2's, and no process changes.
-- **F4 (S1c, 2026-12-24), approved as unit S1d (§2, item 9).** A `\'` inside a `$'…'` word takes everything after
+- **F4 (S1c, 2026-12-24), approved as unit S1d (§2, item 9) and fixed there the same day.** A `\'` inside a `$'…'` word takes everything after
   that word past every rail. Measured with `--command`: `git push --force` is refused, and
   `git commit -m $'don\'t'; git push --force` exits 0, as do `… && rm -rf /`, a permanent denial, and
   `echo $'it\'s' && cat ~/.netrc`. With no `\'` in the word the first is refused. The script's
@@ -742,3 +764,9 @@ name denial needs precision evidence first. Rev 1 supplied none.
   not, and the script's header does not name it. It is none of the four fork kinds: the change is
   reversible, DD-067 is the precedent, the version would be a PATCH like S6a's, and no process
   changes.
+- **F6 (S1d, 2026-12-24), approved as unit S1e (§2, item 9).** An escaped blank or quote in the target
+  of an input redirection hides a secret file from the read rail. Measured in the guard's own process:
+  `cat < 'my dir/id_rsa'` is refused, and `cat < my\ dir/id_rsa`, `cat < it\'s/id_rsa x` and
+  `cat < "a\" b/id_rsa" x` are allowed, before S1d and after it. A path with a blank in it is ordinary.
+  It is none of the four fork kinds: the change is reversible, the backslash rule the other walkers
+  follow is the precedent, the version would be a PATCH like S1d's, and no process changes.

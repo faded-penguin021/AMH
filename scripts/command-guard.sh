@@ -195,6 +195,13 @@
 #   * A QUOTE INSIDE BACKTICKS. Bash ends a backtick substitution at the first unescaped
 #     backtick, quotes or not; every walker here reads a `'` inside one as opening a string, so
 #     `` echo `echo 'x`; printenv `` passes.
+#   * AN ESCAPED QUOTE INSIDE `$'…'` is part of the word, so what follows the word is judged:
+#     `git commit -m $'don\'t'; git push --force origin main` is refused. A command that also holds
+#     a double quote, a backtick, `(`, `{`, `$$` or a line continuation is judged a second time as if
+#     such a quote ended the word, because the walkers cannot always tell there whether bash reads a
+#     `$'…'` word at all. The stricter verdict wins, so in such a command text behind the escaped quote can be
+#     refused though it is data: `echo "x" $'it\'s; printenv'`. No escape is decoded, so
+#     `cat $'\x2eenv'` passes (AMH ledger row DD183).
 #   * POWERSHELL IS READ BY ITS OWN READER, AND A SHORTER ONE. A PowerShell tool payload, the
 #     Gemini CLI's `run_shell_command` on a Windows host (see `host_shell`), and the
 #     text behind `powershell -Command` or `pwsh -c` from bash go to the PowerShell arm, which
@@ -839,9 +846,10 @@ ansi_character() { # ansi_character <number> <1 for a code point>
 # a part of one, that no reading of the names shows, and every name is withheld: `$'a\tb'\7x`, whose
 # second backslash bash only removes; `$'a\0b'c`, where the NUL takes the `b` with it; `$'\11''7'`,
 # whose digits run together without the quotes; `a$'b'`, where the `$` a name keeps stands inside the
-# token, or between the operands that hold one together. The scanners end such a word at a `\'` and
-# may cut it, or the segment, behind that. So where a word has one the whole command is kept too, and
-# any find withholds. One entry a text, each behind ANSI_SEP and a 1 for a text of that second kind.
+# token, or between the operands that hold one together. A word with a `\'` in it can still be cut
+# there, or its segment, in the reading that ends it at one (see ANSI_RULE). So for such a word the
+# whole command is kept too, and any find withholds. One entry a text, each behind ANSI_SEP and a 1
+# for a text of that second kind.
 ANSI_SEP=$'\035'
 ANSI_TEXTS=''
 ANSI_COMMAND=''
@@ -1043,8 +1051,8 @@ comment_starts_after() { # comment_starts_after <the character before the `#`>
 }
 
 # Every command with a `#` in it is read TWICE, and the stricter verdict wins (`check_command`).
-# Reading 1 keeps every comment as text with its quotes live: its verdicts are the guard's
-# before comments were read at all, so whatever it refuses stays refused. Reading 2 makes each
+# Reading 1 keeps every comment as text with its quotes live: its verdicts are those the guard
+# gives with no comment read at all, so whatever that refuses stays refused. Reading 2 makes each
 # comment inert — `join_continuations` deletes its quotes and `heredoc_walk` opens no body on a
 # `<<` inside it — so `echo a # don't⏎printenv` is judged. Neither reading is safe alone. The
 # walkers misplace comments (no walker nests the quotes inside `"$(…)"`), and a misplaced
@@ -1073,8 +1081,8 @@ COMMENT_READING=1
 # dropped and the newline stays, because the walker behind would read the last one left as
 # escaping the newline. A comment starts only where bash starts one: after a space, tab,
 # newline or operator character, never inside `${…}` (`${x:- #}` is a word). The quote model
-# is `split_segments`'s, so the two never disagree about where a string ends — including
-# where both disagree with bash: neither honours `\'` inside `$'…'`. Called from
+# is `split_segments`'s, `$'…'` included (see `ansi_quote_opens`), so the two never disagree about
+# where a string ends — including where both disagree with bash, inside `"$(…)"`. Called from
 # `split_segments`, after `strip_heredocs`: a heredoc body is data, and joining a body line
 # onto its delimiter would hide the delimiter, so body mode would discard everything after it
 # (AMH ledger row DD046).
@@ -1116,7 +1124,11 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 		fi
 		c=${wbuf:i-wbase:1}
 		case $q in
-		"'")
+		"'" | '$') # `$` for a `$'…'` word
+			if [ "$q" = '$' ] && [ "$c" = "\\" ]; then
+				i=$((i + 2))
+				continue
+			fi
 			[ "$c" = "'" ] && q=''
 			prev=$c
 			i=$((i + 1))
@@ -1160,8 +1172,12 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 			[ "$c" = '"' ] && q=''
 		else
 			case $c in
-			"'" | '"') q=$c ;;
-			'$') [ "${wbuf:i-wbase+1:1}" = '{' ] && parameter_depth=$((parameter_depth + 1)) ;;
+			"'") if [ "$prev" = '$' ] && [ "$ANSI_RULE" -eq 1 ]; then q='$'; else q=$c; fi ;; # see `ansi_quote_opens`
+			'"') q=$c ;;
+			'$')
+				[ "${wbuf:i-wbase+1:1}" = '{' ] && parameter_depth=$((parameter_depth + 1))
+				[ "$prev" = '$' ] && c=x # the second of `$$` opens nothing
+				;;
 			'}') [ "$parameter_depth" -gt 0 ] && parameter_depth=$((parameter_depth - 1)) ;;
 			'#') [ "$parameter_depth" -eq 0 ] && comment_starts_after "$prev" && q='#' ;;
 			esac
@@ -1177,6 +1193,51 @@ JOIN_MEMO_READING=''
 JOIN_MEMO_INPUT=''
 JOIN_MEMO_OUTPUT=''
 
+# --- where a `$'…'` word opens and ends ------------------------------------------
+# Inside `$'…'` a backslash takes the next character with it, so a `\'` is part of the word and the
+# word ends at the first `'` no backslash takes. Every walker here that reads bash's quotes follows
+# this: one that ended the word at the `\'` took the quote that really ends it for one that opens a
+# string, and `git commit -m $'don\'t'; git push --force` hid its push from every rail (AMH ledger
+# row DD183). Nothing decodes the escapes: only where the word ends is read.
+#
+# Whether the `$` at index $1 of the text a walker is on opens one, $2 being the character after it.
+# Asked only where the walker is outside quotes and no backslash takes the `$`. Of `$$` the second
+# `$` belongs to the first, the process id, so in `$$'a\'` the quote is a plain one; `pair`, the
+# caller's, holds that second index. `join_continuations`, `heredoc_walk` and `arith_closes_double`
+# read text whose continuations are still in it, where `$\⏎'` opens one too, so they ask the character
+# before the quote instead, which they keep across a continuation; `heredoc_word` calls a word with
+# `$\⏎` in it unreadable. The PowerShell and `cmd.exe` readers have no
+# such word.
+#
+# No walker but `heredoc_walk` nests the quotes inside `"$(…)"`, so each may take a `$'` that stands
+# in double quotes there, and is two characters to bash, for one that opens a word, and then read past
+# the `\'` that ends nothing: `echo "$(printf "$'x\'")"; printenv`. Backticks, whose text bash reads
+# twice, `$${` and a continuation mislead them too. So a command with a `\'` and a `$` is judged a
+# second time with ANSI_RULE at 0, which ends the word at its first `'`, and the stricter verdict
+# wins, as with COMMENT_READING, unless it holds none of `"`, a backtick, `(`, `{`, `$$` and a
+# backslash-newline: then it is plain words, which the walkers read as bash does. The cost is a
+# refusal: in such a command, text behind an escaped quote inside `$'…'` is judged as code.
+ANSI_RULE=1
+ansi_rule() { # ansi_rule <0|1>: set it, and drop the answers kept under the other
+	ANSI_RULE=$1
+	JOIN_MEMO_READING=''
+	STRIP_MEMO_INPUT=()
+}
+ansi_quote_unsure() { # ansi_quote_unsure <command>
+	case $1 in *"\\'"*) ;; *) return 1 ;; esac
+	case $1 in *'$'*) ;; *) return 1 ;; esac
+	case $1 in *[\"\`\(\{]* | *'$$'* | *\\$'\n'*) return 0 ;; esac
+	return 1
+}
+ansi_quote_opens() { # ansi_quote_opens <index of the `$`> <the character after it>
+	[ "$ANSI_RULE" -eq 1 ] && [ "$1" -ne "$pair" ] || return 1
+	case $2 in
+	"'") return 0 ;;
+	'$') pair=$(($1 + 1)) ;;
+	esac
+	return 1
+}
+
 # --- segment splitting ------------------------------------------------------
 # Emit one line per simple-command segment, splitting on UNQUOTED shell operators.
 # Quoted regions stay inside their segment and are therefore never a leading command.
@@ -1188,7 +1249,7 @@ JOIN_MEMO_OUTPUT=''
 split_segments() { # sets SEGMENTS
 	join_continuations "$1"
 	local s=$JOINED_COMMAND
-	local i=0 n=${#s} c q='' start=0 parameter_depth=0 brace_depth=0 group
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=0 parameter_depth=0 brace_depth=0 group
 	SEGMENTS=()
 	local wbase=0 wbuf='' wsafe=0
 	local out=()
@@ -1202,7 +1263,8 @@ split_segments() { # sets SEGMENTS
 		if [ -n "$q" ]; then
 			# THE BACKSLASH RULE, explained here and pointed at from the other walkers.
 			# Inside DOUBLE quotes a backslash escapes the next character; inside SINGLE
-			# quotes there are no escapes at all, so `'a \'` is a complete string. Without
+			# quotes there are no escapes at all, so `'a \'` is a complete string, and `$'…'`, which
+			# `ansi` marks, is the one between them (see `ansi_quote_opens`). Without
 			# this, the `\"` in `echo "say \"hi\"" && git push --force origin main` read as
 			# the CLOSING quote: every operator after it looked unquoted, the `&&` split a
 			# segment that bash never runs, and the rails that resolve a leading command saw
@@ -1212,7 +1274,7 @@ split_segments() { # sets SEGMENTS
 			# quote. `expands_secret_var` modelled this correctly from the beginning; the
 			# five character walkers did not, which is why the fix is a rule and not a patch
 			# (AMH ledger row DC028).
-			if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
 				continue
 			fi
@@ -1221,7 +1283,10 @@ split_segments() { # sets SEGMENTS
 			continue
 		fi
 		case $c in
-		"'" | '"') q=$c ;;
+		"'" | '"')
+			q=$c
+			ansi=0
+			;;
 		\\) i=$((i + 1)) ;;
 		'&')
 			# In an fd-duplication redirection (`2>&1`, `<&0`, `>&-`), `&` is
@@ -1293,6 +1358,10 @@ split_segments() { # sets SEGMENTS
 				start=$((i + 1))
 			elif [ "${wbuf:i-wbase+1:1}" = '{' ]; then
 				parameter_depth=$((parameter_depth + 1))
+				i=$((i + 1))
+			elif ansi_quote_opens "$i" "${wbuf:i-wbase+1:1}"; then
+				q="'"
+				ansi=1
 				i=$((i + 1))
 			fi
 			;;
@@ -1373,7 +1442,8 @@ brace_word_start() { # brace_word_start <the character before the brace>
 # new string. That is deliberate — this pass decides where the walkers' text comes from, and
 # the walkers' own reading of `"$(…)"` is the gap the header names (AMH ledger row DC028) —
 # and it holds only for `$(`, `<(`, `>(` and backticks; inside `"…"` a `${` is read as the
-# walkers read it, as text. A `'` ends at the next `'`, `$'…'` included, also as they read it.
+# walkers read it, as text. A `'` ends at the next `'`, and a `$'…'`, a `$` in the stack, at the
+# next one no backslash takes, also as they read it (see `ansi_quote_opens`).
 # A comment ends at its newline and its quotes open nothing, under both comment readings, as
 # `join_continuations` reads one; under the first reading a `<<` in it still opens a body.
 #
@@ -1393,19 +1463,27 @@ HEREDOC_PEND_LEVEL=()
 # to bash rather than two nested parens. Parens are counted from two and quoted text is skipped.
 # No close within CHAR_LOOKAHEAD characters means no, so a `<<` there opens a body.
 arith_closes_double() { # arith_closes_double <the text after `((`>
-	local s=$1 i=0 n=${#1} c q='' depth=2 one=-2
+	local s=$1 i=0 n=${#1} c q='' ansi=0 prev='' depth=2 one=-2
 	while [ "$i" -lt "$n" ]; do
 		c=${s:i:1}
 		if [ -n "$q" ]; then
-			if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
 				continue
 			fi
 			[ "$c" = "$q" ] && q=''
 		else
 			case $c in
-			"'" | '"') q=$c ;;
-			\\) i=$((i + 1)) ;;
+			"'" | '"')
+				q=$c
+				ansi=0
+				[ "$c$prev" = "'\$" ] && ansi=$ANSI_RULE # see `ansi_quote_opens`
+				;;
+			'$') [ "$prev" = '$' ] && c=x ;; # the second of `$$` opens nothing
+			\\)
+				i=$((i + 1))
+				[ "${s:i:1}" = $'\n' ] && c=$prev
+				;;
 			'(') depth=$((depth + 1)) ;;
 			')')
 				depth=$((depth - 1))
@@ -1414,6 +1492,7 @@ arith_closes_double() { # arith_closes_double <the text after `((`>
 				;;
 			esac
 		fi
+		prev=$c
 		i=$((i + 1))
 	done
 	return 1
@@ -1427,8 +1506,8 @@ arith_closes_double() { # arith_closes_double <the text after `((`>
 # or metacharacter, a `)` included: bash opens the body of `$(cat <<EOF)` after the line, and
 # with $2 set, inside a backtick substitution, at any backtick, which ends that substitution.
 # An empty word that holds a quote, `<<''`, is a word: its body ends at the first empty line.
-# The quotes end where the walkers end them, so `$'…'` ends at its next `'`. A word this cannot
-# spell — an escape inside `$'…'`, which bash translates, a backtick or `$(` inside it, a quote
+# The quotes end where the walkers end them, so a `\'` does not end `$'…'`. A word this cannot
+# spell — an escape inside `$'…'`, which bash translates, a backtick, `$(` or `$\⏎` inside it, a quote
 # that never closes, or a word that fills the CHAR_LOOKAHEAD slice — is stored after a newline,
 # which no line can equal: its body never closes, and `heredoc_left_open` refuses the command
 # rather than guess where bash ends it.
@@ -1453,8 +1532,16 @@ heredoc_word() { # heredoc_word <the text from the delimiter word on> [1 inside 
 		"'" | '$')
 			if [ "$c" = "'" ]; then
 				q=''
+			elif [ "$q" = '$' ] && [ "$c" = "\\" ]; then
+				unreadable=1
+				word+=$c
+				# What it takes stays in the word (see `ansi_quote_opens`), but for a backtick that
+				# ends the substitution this is in.
+				if [ "$ANSI_RULE" -eq 1 ] && { [ "${s:i+1:1}" != '`' ] || [ "$inb" -eq 0 ]; }; then
+					i=$((i + 1))
+					word+=${s:i:1}
+				fi
 			else
-				[ "$q" = '$' ] && [ "$c" = "\\" ] && unreadable=1
 				word+=$c
 			fi
 			i=$((i + 1))
@@ -1508,6 +1595,10 @@ heredoc_word() { # heredoc_word <the text from the delimiter word on> [1 inside 
 				;;
 			'(')
 				unreadable=1
+				word+=$c
+				;;
+			\\)
+				[ "${s:i+2:1}" = $'\n' ] && unreadable=1 # a quote may follow, and make it `$'…'`
 				word+=$c
 				;;
 			*) word+=$c ;;
@@ -1745,6 +1836,7 @@ heredoc_walk() { # heredoc_walk <text>
 			# in the text, and a commit message is mostly text no rule here reads.
 			case $top in
 			"'") case $frames in *b*) pattern="['\`]" ;; *) pattern="[']" ;; esac ;;
+			'$') case $frames in *b*) pattern="['\\\\\`]" ;; *) pattern="['\\\\]" ;; esac ;;
 			'"') pattern='["\\$`]' ;;
 			p | a | k) pattern='[]'"'"'"\\$`()}]' ;;
 			*) pattern='[]'"'"'"\\#$`()}<]' ;;
@@ -1773,7 +1865,13 @@ heredoc_walk() { # heredoc_walk <text>
 				i=$((i + 1))
 				continue
 			fi
-			if [ "$top" = "'" ]; then
+			if [ "$top" = '$' ] && [ "$c" = "\\" ]; then
+				# See `ansi_quote_opens`. A backtick that ends the substitution this is in is not taken.
+				i=$((i + 1))
+				case $frames${wbuf:i-wbase:1} in *b*'`') ;; *) i=$((i + 1)) ;; esac
+				continue
+			fi
+			if [ "$top" = "'" ] || [ "$top" = '$' ]; then
 				frames=${frames%?}
 				prev=$c
 				i=$((i + 1))
@@ -1821,7 +1919,8 @@ heredoc_walk() { # heredoc_walk <text>
 					fi
 					;;
 				esac
-				prev=$c
+				# The second of `$$` opens nothing.
+				if [ "$prev" = '$' ]; then prev=x; else prev=$c; fi
 				i=$((i + 1))
 				continue
 			fi
@@ -1832,7 +1931,8 @@ heredoc_walk() { # heredoc_walk <text>
 				continue
 			fi
 			case $c in
-			"'" | '"') frames+=$c ;;
+			"'") if [ "$prev" = '$' ] && [ "$ANSI_RULE" -eq 1 ]; then frames+='$'; else frames+=$c; fi ;;
+			'"') frames+=$c ;;
 			'(')
 				case $top in
 				p | k) ;;
@@ -1958,7 +2058,7 @@ heredoc_walk() { # heredoc_walk <text>
 # `echo a # it's <<B` opens none, as before. The quote ends with the line and opens nothing in
 # the stack: the newline ends the comment.
 heredoc_comment_operators() { # heredoc_comment_operators <line index> <character index> <frames> <length>
-	local text=${HEREDOC_LINES[$1]:$2:$4} pre p=0 dash level=0 rest=${3%[sb]*} x q='' inb=0
+	local text=${HEREDOC_LINES[$1]:$2:$4} pre p=0 pair dash level=0 rest=${3%[sb]*} x q='' inb=0
 	[ "$rest" != "$3" ] && level=$((${#rest} + 1))
 	case $3 in *b*) inb=1 ;; esac
 	while :; do
@@ -1967,11 +2067,13 @@ heredoc_comment_operators() { # heredoc_comment_operators <line index> <characte
 		pre=${pre%%'<<'*}
 		# The quotes before this `<<`, read by the walkers' rules.
 		x=0
+		pair=-1
 		while [ "$x" -lt "${#pre}" ]; do
 			case $q${pre:x:1} in
 			"'" | '"') q=${pre:x:1} ;;
-			"''" | '""') q='' ;;
-			"\"\\" | \\) x=$((x + 1)) ;;
+			"''" | '""' | "\$'") q='' ;;
+			"\"\\" | "\$\\" | \\) x=$((x + 1)) ;;
+			'$') ansi_quote_opens "$x" "${pre:x+1:1}" && q='$' && x=$((x + 1)) ;;
 			esac
 			x=$((x + 1))
 		done
@@ -2763,7 +2865,7 @@ is_secret_name() {
 # printing, and was not caught at all.
 expands_secret_var() {
 	local s=$1 # split: `local s=$1 n=${#s}` expands ${#s} BEFORE s exists (set -u)
-	local i=0 n=${#s} c q='' rest name op1 op2
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 rest name op1 op2
 	local wbase=0 wbuf='' wsafe=0
 	case $s in *'$'*) ;; *) return 1 ;; esac # nothing to expand: skip the scan
 	while [ "$i" -lt "$n" ]; do
@@ -2775,20 +2877,29 @@ expands_secret_var() {
 		c=${wbuf:i-wbase:1}
 		case $c in
 		\\)
-			# Outside single quotes a backslash escapes the next character.
-			if [ "$q" != "'" ]; then
+			# Outside single quotes a backslash escapes the next character, and inside `$'…'`.
+			if [ "$q" != "'" ] || [ "$ansi" -eq 1 ]; then
 				i=$((i + 2))
 				continue
 			fi
 			;;
 		"'")
-			if [ "$q" = "'" ]; then q=''; elif [ -z "$q" ]; then q="'"; fi
+			if [ "$q" = "'" ]; then
+				q=''
+			elif [ -z "$q" ]; then
+				q="'"
+				ansi=0
+			fi
 			;;
 		'"')
 			if [ "$q" = '"' ]; then q=''; elif [ -z "$q" ]; then q='"'; fi
 			;;
 		'$')
-			if [ "$q" != "'" ]; then
+			if [ -z "$q" ] && ansi_quote_opens "$i" "${wbuf:i-wbase+1:1}"; then
+				q="'"
+				ansi=1
+				i=$((i + 1))
+			elif [ "$q" != "'" ]; then
 				rest=${wbuf:i-wbase+1}
 				if [ "${rest:0:1}" = '{' ]; then
 					rest=${rest#\{}
@@ -2850,7 +2961,7 @@ is_env_dump_builtin() {
 # `<`, and it is why the operand scan blocked a grep for the string ".env".
 split_words() { # sets SPLIT_WORDS
 	local s=$1
-	local i=0 n=${#s} c q='' start=-1 w
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=-1 w
 	SPLIT_WORDS=()
 	local wbase=0 wbuf='' wsafe=0
 	while [ "$i" -lt "$n" ]; do
@@ -2862,7 +2973,7 @@ split_words() { # sets SPLIT_WORDS
 		c=${wbuf:i-wbase:1}
 		if [ -n "$q" ]; then
 			# The backslash rule — see `split_segments` for why this is not a patch.
-			if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
 				continue
 			fi
@@ -2882,6 +2993,11 @@ split_words() { # sets SPLIT_WORDS
 		"'" | '"')
 			[ "$start" -lt 0 ] && start=$i
 			q=$c
+			ansi=0
+			;;
+		'$')
+			[ "$start" -lt 0 ] && start=$i
+			ansi_quote_opens "$i" "${wbuf:i-wbase+1:1}" && q="'" && ansi=1 && i=$((i + 1))
 			;;
 		\\)
 			[ "$start" -lt 0 ] && start=$i
@@ -2926,12 +3042,12 @@ strip_redirections() { # sets STRIPPED
 	local s=$1
 	STRIPPED=$s
 	case $s in *'<'* | *'>'*) ;; *) return 0 ;; esac
-	local i=0 n=${#s} c q='' kept='' keep=0 wstart=0 cut
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 kept='' keep=0 wstart=0 cut
 	while [ "$i" -lt "$n" ]; do
 		c=${s:i:1}
 		if [ -n "$q" ]; then
 			# The backslash rule — see `split_segments` for why this is not a patch.
-			if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
 				continue
 			fi
@@ -2942,6 +3058,12 @@ strip_redirections() { # sets STRIPPED
 		case $c in
 		"'" | '"')
 			q=$c
+			ansi=0
+			i=$((i + 1))
+			continue
+			;;
+		'$')
+			ansi_quote_opens "$i" "${s:i+1:1}" && q="'" && ansi=1 && i=$((i + 1))
 			i=$((i + 1))
 			continue
 			;;
@@ -2976,7 +3098,7 @@ strip_redirections() { # sets STRIPPED
 			c=${s:i:1}
 			if [ -n "$q" ]; then
 				# The backslash rule — see `split_segments`.
-				if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+				if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 					i=$((i + 2))
 					continue
 				fi
@@ -2985,7 +3107,11 @@ strip_redirections() { # sets STRIPPED
 				continue
 			fi
 			case $c in
-			"'" | '"') q=$c ;;
+			"'" | '"')
+				q=$c
+				ansi=0
+				;;
+			'$') ansi_quote_opens "$i" "${s:i+1:1}" && q="'" && ansi=1 && i=$((i + 1)) ;;
 			\\) i=$((i + 1)) ;;
 			' ' | $'\t') break ;;
 			esac
@@ -3032,15 +3158,25 @@ UNQUOTED=''
 # the first unquoted blank or metacharacter, and the scan stops at CHAR_LOOKAHEAD characters,
 # longer than any path a store sits at.
 redirect_word() { # sets REDIRECT_WORD
-	local r=$1 k=0 m=${#1} ch qq=''
+	local r=$1 k=0 m=${#1} ch qq='' ansi=0 pair=-1
 	[ "$m" -le "$CHAR_LOOKAHEAD" ] || m=$CHAR_LOOKAHEAD
 	while [ "$k" -lt "$m" ]; do
 		ch=${r:k:1}
 		if [ -n "$qq" ]; then
+			if [ "$ch" = "\\" ] && [ "$ansi" -eq 1 ]; then
+				k=$((k + 2))
+				continue
+			fi
 			[ "$ch" = "$qq" ] && qq=''
 		else
 			case $ch in
-			"'" | '"') qq=$ch ;;
+			"'" | '"')
+				qq=$ch
+				ansi=0
+				;;
+			# A backslash is read only where it says whether a `$` after it is one.
+			\\) case ${r:k+1:1} in \\ | '$') k=$((k + 1)) ;; esac ;;
+			'$') ansi_quote_opens "$k" "${r:k+1:1}" && qq="'" && ansi=1 && k=$((k + 1)) ;;
 			[[:space:]] | ';' | '|' | '&' | '<' | '>' | ')' | '(' | '`') break ;;
 			esac
 		fi
@@ -3052,7 +3188,7 @@ redirect_word() { # sets REDIRECT_WORD
 
 redirect_targets() { # sets REDIRECT_TARGETS, and REDIRECT_CUTS beside it: 1 where a target was cut
 	local s=$1
-	local i=0 n=${#s} c q='' rest target cut
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 rest target cut
 	local wbase=0 wbuf='' wsafe=0
 	REDIRECT_TARGETS=()
 	REDIRECT_CUTS=()
@@ -3066,7 +3202,7 @@ redirect_targets() { # sets REDIRECT_TARGETS, and REDIRECT_CUTS beside it: 1 whe
 		c=${wbuf:i-wbase:1}
 		if [ -n "$q" ]; then
 			# The backslash rule — see `split_segments` for why this is not a patch.
-			if [ "$c" = "\\" ] && [ "$q" = '"' ]; then
+			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
 				continue
 			fi
@@ -3075,7 +3211,11 @@ redirect_targets() { # sets REDIRECT_TARGETS, and REDIRECT_CUTS beside it: 1 whe
 			continue
 		fi
 		case $c in
-		"'" | '"') q=$c ;;
+		"'" | '"')
+			q=$c
+			ansi=0
+			;;
+		'$') ansi_quote_opens "$i" "${wbuf:i-wbase+1:1}" && q="'" && ansi=1 && i=$((i + 1)) ;;
 		\\) i=$((i + 1)) ;;
 		'<')
 			if [ "${wbuf:i-wbase+1:1}" = '<' ]; then
@@ -5967,7 +6107,7 @@ PS_UPSTREAM=''
 # read without them is two operands, the first of them a home directory. Sets BASH_WORDS.
 bash_words() { # bash_words <text>
 	local s=$1
-	local i=0 n=${#s} c q='' word='' inword=0 rest chunk
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 word='' inword=0 rest chunk
 	local wbase=0 wbuf='' wsafe=0
 	BASH_WORDS=()
 	while [ "$i" -lt "$n" ]; do
@@ -5983,9 +6123,16 @@ bash_words() { # bash_words <text>
 				i=$((i + 1))
 				continue
 			fi
-			# A single-quoted span has no escapes: taken as one slice of the window.
+			if [ "$c" = "\\" ] && [ "$ansi" -eq 1 ]; then
+				word=$word${wbuf:i-wbase:2} # kept as typed: no escape is decoded
+				i=$((i + 2))
+				continue
+			fi
+			# A single-quoted span has no escapes: taken as one slice of the window, up to a
+			# backslash inside `$'…'`.
 			rest=${wbuf:i-wbase}
 			chunk=${rest%%"'"*}
+			[ "$ansi" -eq 0 ] || chunk=${chunk%%\\*}
 			[ "$chunk" = "$rest" ] && wsafe=0
 			word=$word$chunk
 			i=$((i + ${#chunk}))
@@ -6015,7 +6162,13 @@ bash_words() { # bash_words <text>
 				;;
 			"'" | '"')
 				q=$c
+				ansi=0
 				inword=1
+				;;
+			'$')
+				word=$word$c
+				inword=1
+				ansi_quote_opens "$i" "${wbuf:i-wbase+1:1}" && q="'" && ansi=1 && i=$((i + 1))
 				;;
 			\\)
 				i=$((i + 1))
@@ -7195,7 +7348,21 @@ warn_ladder_tail() {
 # run of every rail. A warning from either reading is kept. The one-time tiers run under both:
 # their state is append-only, so each advisory clears on its own rerun and none can loop; a
 # second reading that records a different signature costs one more.
-check_command() {
+#
+# Where the walkers may misplace a `$'`, both are run again with ANSI_RULE off, on the same terms.
+check_command() { # check_command <command>
+	local warn rc
+	check_command_comments "$1" || return 1
+	ansi_quote_unsure "$1" || return 0
+	warn=$WARN_REASON
+	ansi_rule 0
+	check_command_comments "$1"
+	rc=$?
+	ansi_rule 1
+	[ -n "$WARN_REASON" ] || WARN_REASON=$warn
+	return "$rc"
+}
+check_command_comments() { # check_command_comments <command>, under the current ANSI_RULE
 	local cmd=$1 warn rc
 	COMMENT_READING=1
 	check_command_reading "$cmd" || return 1
@@ -8795,6 +8962,15 @@ st_escape() { # st_escape <text> <what a refusal must show for it>
 		ST_FAILS=$((ST_FAILS + 1))
 	fi
 }
+# Where the delimiter word that starts <text> ends, in raw characters.
+st_heredoc_word() { # st_heredoc_word <text> <length>
+	st_mine || return 0
+	heredoc_word "$1"
+	if [ "$HEREDOC_WORD_LENGTH" -ne "$2" ]; then
+		printf 'SELF-TEST FAIL: heredoc_word read %s characters, expected %s: %s\n' "$HEREDOC_WORD_LENGTH" "$2" "$1" >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
+}
 # What a slot shows when no filter may be asked, as in a machine-mode copy. The filtered half needs
 # the script beside this one, so the shipped suite checks it.
 st_withheld() { # st_withheld <value> <cut: 0 or 1> <what the slot must show>
@@ -9032,6 +9208,83 @@ self_test() {
 	st_allowed 'sudo -u'
 	st_allowed 'nice -n'
 	st_allowed 'exec -a'
+	# A `\'` inside a `$'…'` word is part of the word (AMH ledger row DD183). Each scanner that
+	# walks quotes has a case here that only its own reading of the word decides.
+	local st_ansi="\$'don\\'t'"
+	st_blocked "git commit -m $st_ansi; git push --force origin main"
+	st_destructive_never_clears "git commit -m $st_ansi && rm -rf /" 'the filesystem root'
+	st_blocked "echo $st_ansi && cat ~/.netrc"
+	st_blocked "echo $st_ansi; printenv"
+	st_blocked "echo \$(echo $st_ansi; printenv)"
+	st_blocked "echo \`echo $st_ansi; printenv\`"
+	st_blocked "echo \${x:-$st_ansi}; printenv"
+	st_destructive_advisory_once "echo $st_ansi && rm -rf build/x"
+	st_destructive_advisory_once "echo $st_ansi; sudo -u root dropdb app"
+	st_interpreter_advisory_once "echo $st_ansi; python3 -c \"import shutil; shutil.rmtree(d)\"" 'rmtree'
+	st_hookfile_advisory fires "echo $st_ansi; rm -f .git/hooks/pre-push"
+	st_blocked "cat $st_ansi id_rsa"                                          # split_words
+	st_blocked "cat $st_ansi < id_rsa"                                        # redirect_targets
+	st_blocked "cat <\$'x\\'/../id_rsa' notes"                                # redirect_word
+	st_destructive_never_clears ">$st_ansi rm -rf /" 'the filesystem root'    # strip_redirections, a target
+	st_destructive_advisory_once "rm -rf $st_ansi > /"                        # ...and a word before one
+	st_destructive_never_clears "rm $st_ansi \\"$'\n''-rf /' 'the filesystem root' # join_continuations
+	st_blocked "echo $st_ansi \$GITHUB_TOKEN"                                 # expands_secret_var
+	st_allowed "echo \$'it\\'s \$GITHUB_TOKEN'"
+	st_destructive_never_clears "pwsh -WorkingDirectory $st_ansi -Command 'Remove-Item -Recurse -Force C:\\'" 'the root of a Windows drive' # bash_words
+	st_allowed "cat $st_ansi <<EOF"$'\nprintenv\nEOF\necho ok'                # heredoc_walk
+	st_allowed "cat <<EOF $st_ansi"$'\nprintenv\nEOF\necho ok'
+	st_body_judged "cat $st_ansi <<EOF"$'\nit\'s\nEOF\nprintenv'
+	st_allowed "cat \$'a"$'\n'"b\\'c' <<EOF"$'\nprintenv\nEOF\necho ok'
+	st_heredoc_open "cat <<\$'E\\'F'"$'\nhi\nE\'F\nls'
+	st_heredoc_word "\$'E\\'F' it's" 7
+	st_heredoc_open "cat <<\$\\"$'\n'"'a\\' '"$'\na\' \nprintenv\n$a\\'
+	st_blocked "echo \$(( \${a[\$\\"$'\n'"'don\\'t']} << n ))"$'\nprintenv\nn'
+	# A backtick still ends its substitution inside such a word, escaped or not, as before the rule.
+	st_blocked "echo \`echo \$'a\\\`b' <<EOF"$'\nprintenv\nEOF\n`'
+	st_allowed "echo \$(( \${a[$st_ansi]} << n ))"                            # arith_closes_double
+	st_allowed "echo a # \$'x\\' <<B'"$'\nls'                                 # heredoc_comment_operators
+	st_blocked "echo a # $st_ansi"$'\nprintenv'
+	# `$'` opens such a word only where bash reads one: `$$` is the process id, so the quote after it
+	# is a plain one, and `\$` is a dollar sign. A continuation may stand inside the two characters.
+	st_blocked "echo \$\$'a\\'; printenv"
+	st_blocked "echo \$\$\$'a\\'b'; printenv"
+	st_blocked "echo \\\$'a\\'; printenv"
+	st_blocked "echo \$\\"$'\n'"'a\\'b'; printenv"
+	st_blocked "echo \$\\"$'\n'"\$'a\\'; printenv"
+	st_blocked "echo \${x:-\$\$'a\\'}; printenv"
+	st_blocked "cat \$\$'a\\' id_rsa"
+	st_destructive_never_clears "rm \$\$'a\\' \\"$'\n''-rf /' 'the filesystem root'
+	st_blocked "cat \$\$'a\\' < id_rsa"
+	st_blocked "cat <\\\$'x\\'/id_rsa notes"
+	st_blocked "cat <\$\$'x\\'/id_rsa notes"
+	st_blocked "echo \$\$'a\\' \$GITHUB_TOKEN"
+	st_destructive_never_clears ">\$\$'a\\' rm -rf /" 'the filesystem root'
+	st_destructive_advisory_once "rm -rf \$\$'a\\' > /"
+	st_allowed "cat \$\$'a\\' <<EOF"$'\nprintenv\nEOF\necho ok'
+	st_blocked "echo \"\$'\"; printenv; echo \"'\""
+	# ...nor inside double quotes that a walker reads as closed: the second reading holds these.
+	st_blocked "echo \"\$\\"$'\n'"(printf \"\$'x\\'\")\"; printenv"
+	st_blocked "echo \"\$\\"$'\n'"{x:-\"\$'x\\'\"}\"; printenv"
+	st_blocked "echo \$\${ # \$'a\\'"$'\nprintenv'
+	st_blocked "echo \`echo \\\\\$'a\\'\`; printenv"
+	st_blocked "echo \"\$(printf \"\$'x\\'\")\"; printenv"
+	st_blocked "echo \"\`printf \"\$'x\\'\"\`\"; printenv"
+	st_blocked "echo \"\${x:-\"\$'x\\'\"}\"; printenv"
+	st_blocked "echo \"\$(printf \"\$'x\\'\")\" # it's"$'\nprintenv'
+	st_destructive_never_clears "echo \"\$(printf \"\$'x\\'\")\"; rm \\"$'\n''-rf /' 'the filesystem root'
+	st_blocked "echo 'a\$'; printenv; echo ''"
+	st_blocked "echo \$\"it's\"; printenv"
+	st_blocked "echo \$'a\\\\'; printenv"
+	# PowerShell has no such word: there the backslash is a character and the quote ends the string.
+	ST_CHECKER=check_powershell_command st_blocked "echo \$'a\\'; printenv"
+	# The same commands as text, and an escape, which is still not decoded for a verdict.
+	st_allowed "git commit -m $st_ansi"
+	st_allowed "git commit -m \$'it\\'s; git push --force origin main'"
+	st_allowed "git commit -m \$'it\\'s && rm -rf /'"
+	st_allowed "echo \$'it\\'s && cat ~/.netrc'"
+	st_allowed "echo \"$st_ansi; git push --force origin main\""
+	st_allowed "cat \$'\\x2eenv'"
+	st_blocked "echo \"x\" \$'it\\'s; printenv'" # the header names this one
 	# Whole-environment dumps that never mention `env`.
 	st_blocked 'set'
 	st_blocked 'export -p'
