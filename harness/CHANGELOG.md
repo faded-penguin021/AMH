@@ -75,6 +75,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   that holds a heredoc, and without a working Python 3 it could not read any payload. Each was then
   allowed, a force-push to the default branch included. The guard now splits and matches this text
   in the shell itself, on every host.
+- **An option on `sudo`, `nice` and their kind no longer hides the command behind it.** The guard
+  judged `sudo rm -rf /` and let `sudo -u root rm -rf /` through, because it took `-u` for the
+  command. It now steps over the options of `sudo`, `nice`, `time`, `command`, `exec`, `nohup` and
+  `builtin`, and over the value of one that takes it, on every rail: force pushes, secret files,
+  environment dumps, deletions and the advisories. Commands that passed only because of such an
+  option are now refused or advised as they are without it. `command -v printenv` and `sudo -l`, which run
+  nothing, are allowed as before. The script's header names what is still not read, `sudo -s` with
+  a quoted `$NAME` among it. A word in front of `echo` that holds the letters `echo`, such as
+  `FOO='echo'`, no longer hides the credential variable `echo` prints.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

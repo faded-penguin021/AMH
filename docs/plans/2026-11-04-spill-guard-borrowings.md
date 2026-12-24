@@ -10,10 +10,11 @@
 > **S2 is done (2026-12-24).**
 > **S1c is done (2026-12-24).**
 > **S2b is done (2026-12-24).**
-> **S6a is next, then S1d and S3; all three are approved, and no go-ahead is pending.**
+> **S6a is done (2026-12-24).**
+> **S1d is next, then S6d and S3; all three are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b and S1d are §8's findings F2, F3
-> and F4.
+> owner, 2026-12-24).** S1c, S2b, S1d and S6d are §8's findings F2, F3, F4
+> and F5.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -270,7 +271,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -477,7 +478,7 @@ controls S2 lists plus a hyphenated word, a date and a `a-b/c` path.
 **Acceptance.** The first two shapes redact 5 of 5 and fail against the old script. The third does
 too, or is residue as above.
 
-#### S6a — options on the wrappers the guard already peels (defect)
+#### S6a — options on the wrappers the guard already peels (defect): done 2026-12-24
 
 **Scope.** Only wrappers the guard already strips, and only their option grammar: `sudo`, `nice`
 and `time` first, with `command`, `builtin`, `exec` and `nohup` inventoried at unit start. No new
@@ -525,6 +526,32 @@ quoted as data, and an apostrophe in a commit message with nothing after it, sti
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged, and the comments that
 call this a known misread say what is true afterwards.
+
+#### S6d — a redirection in front of the command does not hide it from two advisories (defect)
+
+This is §8's finding F5, approved under §2, item 9. `leading_command` reads a segment's words with
+its redirections still in them, so `2>/dev/null` in front of the command is taken for the command.
+`check_segment` and, since **DD-067**, `is_destructive_segment` strip them first.
+
+**Measure first.** Re-take F5's probes, and list every caller of `leading_command` and what each does
+with the segment afterwards: `is_interpreter_deletion`, `is_hook_file_command` and
+`warn_ladder_tail`. The first two split the segment again and start at `LEADING_INDEX`, so they must
+see the same words.
+
+**Scope.** Those callers, with the redirection before the command, between a prefix and its
+command, and between an option and its value. No other rail, and no new interpreter, call or verb.
+
+**What must not change.**
+- The verdict, the advisory key and the text for a command with no redirection in front.
+- The advisories' lists, and that each is a one-time advisory and never a denial.
+- `2>&1 | tail` behind the ladder still warns: `warn_ladder_tail` relies on the bare
+  file-descriptor segment that split leaves.
+
+**Fixtures.** Seen failing first: F5's commands, with and without a prefix, and `<`, `>`, `2>` and a
+target in quotes. Controls: the same text quoted as data, and a redirection whose target is named
+`python3` or `rm`, in front of a harmless command.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
 #### S3 — four token shapes (rule widening)
 
@@ -706,4 +733,12 @@ name denial needs precision evidence first. Rev 1 supplied none.
   comments name the misread as known, but not this result, and an apostrophe in a commit message is
   an ordinary command. It is none of the four fork kinds: the change is reversible, bash's own
   quoting is the spec, the version would be a PATCH as for the rail misses before it, and no process
+  changes.
+- **F5 (S6a, 2026-12-24), approved as unit S6d (§2, item 9).** A redirection in front of the command hides
+  it from the interpreter and hook-file advisories. Measured with `--command`:
+  `python3 -c "shutil.rmtree(d)"` and `rm .git/hooks/pre-push` are each stopped once, and with
+  `2>/dev/null` or `>/dev/null` in front exit 0, behind `sudo -u root` too. **DD-067** closed the same
+  miss for the destructive rail and said the other rails already strip redirections; these two do
+  not, and the script's header does not name it. It is none of the four fork kinds: the change is
+  reversible, DD-067 is the precedent, the version would be a PATCH like S6a's, and no process
   changes.

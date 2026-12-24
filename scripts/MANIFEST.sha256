@@ -6,7 +6,7 @@
 # Editing a shipped script is what this catches. The change belongs in amh.conf,
 # in a guard under scripts/guards/, or in scripts/verify.sh. Check by hand with:
 #   sha256sum -c scripts/MANIFEST.sha256
-d265c6d8af73dc888155b0e47d354e10554aee96e401eef710038f2435a7c4e8  scripts/command-guard.sh
+f55ba95f742f118f39e924d9bd32ce185a326b66323c9d51c411685aaf6d8b37  scripts/command-guard.sh
 42c91f2a90eb0554da961bf80d08dd26cb2f50373ee0df8ffa0be61f5d450ae9  scripts/ladder.sh
 b795fa69548068f6e601aea2d5ace2c8d7518dde8e2af805179fd60369acc778  scripts/redact-tool-output.sh
 f39f2b551ab90270ef579e541e18245b300e4cf11d3d742f780e8ca8973fa12c  scripts/redact.sh

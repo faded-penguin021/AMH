@@ -91,8 +91,20 @@
 #     its own text that it read a word, not a program (AMH ledger row DD019).
 #   * WRAPPERS — but read which ones. `check_segment` STRIPS a set of transparent prefixes
 #     and judges what follows, so `sudo cat .env`, `nohup cat .env`, `nice`, `time`,
-#     `command`, `builtin`, `exec` and `env FOO=1 cat .env` ARE blocked. `env` is the one
-#     with an option list, and it is read the way POSIX defines it: given a utility to run
+#     `command`, `builtin`, `exec` and `env FOO=1 cat .env` ARE blocked. The options of the
+#     first seven are stripped with them, and so is an option's value, attached or as the next
+#     word: `sudo -u root cat .env`, `nice -n 5 git push --force`, `/usr/bin/time -o log cat
+#     .env`, `exec -a NAME cat .env` and `command -p cat .env` are judged by the command behind
+#     the prefix, on every rail that reads through it. `prefix_option_width` holds the option
+#     lists. An option that makes the prefix run no command (`command -v`, `sudo -l`, `-v`, `-K`
+#     and `-V`, `--help`) ends the reading, and so does `sudo -e`, whose operands are files:
+#     `sudo -e FILE` is not judged, as `sudoedit FILE` is not. Three things these options do are
+#     not read. `sudo -s` and `sudo -i` hand the words to a second shell that expands a `$`, so
+#     `sudo -s echo '$API_KEY'` prints the value while its quotes make it prose here. The
+#     directory `sudo -D` or `-R` moves into is not joined to a target, so `sudo -D ~ git clean
+#     -fdx` gets the advisory where `git -C ~ clean -fdx` is denied. Options held in a variable
+#     (`sudo $OPTS cat .env`) are a constructed command (AMH ledger row DD182).
+#     `env` is read the way POSIX defines it: given a utility to run
 #     it is a prefix, given none it PRINTS the environment and is blocked on its own
 #     account — so `env`, `env -i`, `env -0`, `env FOO=1` and `env -u FOO` are dumps while
 #     `env -u FOO cmd` and `env -i cmd` are prefixes whose `cmd` is judged — by the secret and
@@ -221,7 +233,7 @@
 #     DD062). Its options are skipped by a LIST, GNU's and BSD's together (see the `xargs` arm
 #     in `is_destructive_segment`); `gxargs` is read as `xargs`. Not read: a prefix that arm
 #     does not peel on EITHER side of `xargs` — `timeout`, `bash -c`, a prefix carrying
-#     options (`env -i`, `nice -n 5`, `xargs sudo -u root rm -rf`) — `xargs sh -c 'rm -rf "$@"'`,
+#     `env` options (`xargs env -i rm -rf`) — `xargs sh -c 'rm -rf "$@"'`,
 #     which is `sh -c` again, the interpreter tier's inline-program advisory, which does not look
 #     behind `xargs`, and `parallel`, which is not `xargs`.
 #     ONE TARGET LIST INSIDE IT IS NOT A SPEED BUMP. An `rm -r -f`, a `git clean -f -d` or a
@@ -3245,6 +3257,96 @@ env_prefix_width() {
 	return 1
 }
 
+# The same walk for the other prefixes that take options. Read as the command word, `-u` in
+# `sudo -u root git push --force` was a command no arm knows, and what followed went past every
+# rail, the permanent denials included (AMH ledger row DD182). <prefix> is the name `command_word`
+# gave, the rest are the words behind it. Sets PREFIX_WIDTH to how many of them are the prefix's
+# own, so that the next word is the command — or, for an option that makes the prefix run
+# nothing (`command -v`, `sudo -l`), that option's own word, which no arm knows either.
+#
+# Read from each program's usage text and tried on sudo 1.9.15, coreutils 9.4 and bash 5.2:
+#   sudo     Every option in 1.9's usage, plus `-a` and `-c`, which only BSD builds have. The
+#            value is attached or the next word, except that `-h` alone is help unless a word that
+#            could be a host follows. Assignments and options mix, up to `--`. `-e` edits files.
+#   nice     `-n N` and the old `-N`, `--N`.
+#   time     The reserved word takes `-p` alone; the rest is `/usr/bin/time`, GNU's and BSD's.
+#   command  `-p`; `-v` and `-V` print.
+#   exec     `-c`, `-l` and `-a NAME`.
+#   nohup, builtin   none of their own. `--` ends the options of all seven, and `--help` and
+#            `--version` run nothing, read by prefix even where a program has no such option.
+# An option on neither list is read as a flag, so a program with a value-taking one this does not
+# name would have that value judged as the command: the direction every list here fails in. A
+# value that is missing is a usage error that runs nothing, and nothing is left to judge.
+prefix_option_width() { # prefix_option_width <prefix> <word>...
+	local prefix=$1 rest c takes_next
+	# Short options that take a value, short options that run nothing, and the same two in long.
+	local value='' inert='' long_value='' long_inert='help version'
+	PREFIX_WIDTH=0
+	shift
+	case $prefix in
+	sudo)
+		value=aCcDghpRrTtUu inert=eKlVv
+		long_value='chdir chroot close-from command-timeout group host other-user prompt role type user'
+		long_inert='edit help list remove-timestamp validate version'
+		;;
+	nice) value=n long_value=adjustment ;;
+	time) value=fo inert=V long_value='format output' ;;
+	command) inert=vV ;;
+	exec) value=a ;;
+	nohup | builtin) ;;
+	*) return 0 ;; # a reserved word, which takes no option
+	esac
+	while [ "$#" -gt 0 ]; do
+		takes_next=0
+		case $1 in
+		--)
+			PREFIX_WIDTH=$((PREFIX_WIDTH + 1))
+			return 0
+			;;
+		--*)
+			# shellcheck disable=SC2086 # both lists are split into names on purpose
+			if is_long_opt "$1" $long_inert; then return 0; fi
+			case $1 in
+			*=*) ;; # the value rides in this word
+			# `login-class` and `auth-type`, by no prefix a build without them reads as a flag.
+			--login-* | --au*) takes_next=1 ;;
+			*)
+				# shellcheck disable=SC2086
+				if is_long_opt "$1" $long_value; then takes_next=1; fi
+				;;
+			esac
+			;;
+		-?*)
+			# A cluster, read left to right as getopt reads it: the first letter that takes a
+			# value takes the rest of the word, or the next word when nothing is left.
+			rest=${1#-}
+			while [ -n "$rest" ]; do
+				c=${rest:0:1}
+				rest=${rest:1}
+				case $inert in *"$c"*) return 0 ;; esac
+				case $value in *"$c"*) ;; *) continue ;; esac
+				[ -z "$rest" ] || break
+				if [ "$prefix$c" = sudoh ]; then
+					[ "$1" = -h ] || return 0
+					case ${2:-} in '' | -* | *=*) return 0 ;; esac
+				fi
+				takes_next=1
+			done
+			;;
+		*=*) [ "$prefix" = sudo ] || return 0 ;;
+		*) return 0 ;;
+		esac
+		PREFIX_WIDTH=$((PREFIX_WIDTH + 1))
+		shift
+		if [ "$takes_next" -eq 1 ]; then
+			[ "$#" -gt 0 ] || return 0
+			PREFIX_WIDTH=$((PREFIX_WIDTH + 1))
+			shift
+		fi
+	done
+}
+PREFIX_WIDTH=0
+
 # Classify mutation-capable forge API commands from parsed argv, not substrings of the shell
 # text. Ordinary issue/comment writes are outside this deliberately high-consequence inventory.
 FORGE_CLIENT=''
@@ -3540,7 +3642,10 @@ check_segment() {
 		esac
 		command_word "$w"
 		case $COMMAND_WORD in
-		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!') i=$((i + 1)) ;;
+		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!')
+			prefix_option_width "$COMMAND_WORD" "${words[@]:i+1}"
+			i=$((i + 1 + PREFIX_WIDTH))
+			;;
 		env)
 			# `env` handed something to run is a prefix; handed nothing it is the dump.
 			# `env_prefix_width` above is where that distinction is drawn and argued.
@@ -3610,7 +3715,17 @@ check_segment() {
 		# Scan the RAW argument text, not the split words: word-splitting destroys the
 		# quoting context, and quoting is the entire difference between printing a
 		# credential and printing advice about one.
-		if expands_secret_var "${raw#*"$cmd"}"; then
+		# What the command prints starts behind its OWN name. A word in front of it can hold the
+		# same letters (`sudo -p 'echo' echo "$API_KEY"`), and a cut there leaves half a quote.
+		local printed=$raw before
+		for ((k = 0; k < i; k++)); do
+			before=${words[k]}
+			while [ "${before#*"$cmd"}" != "$before" ]; do
+				before=${before#*"$cmd"}
+				printed=${printed#*"$cmd"}
+			done
+		done
+		if expands_secret_var "${printed#*"$cmd"}"; then
 			BLOCK_REASON="That command expands a credential-shaped variable into output (AMH P17) — never print a value, prefix, suffix, length or hash. Report presence only: \`[ -n \"\${MY_KEY:-}\" ] && echo set\`. If a diagnostic seems to need the value, that is an Owner-queue question, not raw output."
 			return 1
 		fi
@@ -3993,6 +4108,10 @@ check_segment() {
 	return 0
 }
 
+# Finds the command a segment runs, past the prefixes and their options. Sets LEADING_COMMAND and
+# LEADING_INDEX, its place among the words `split_words` yields for the same text, so a caller
+# that reads its operands starts behind it: an option's value can be spelled like the command
+# or like an operand of it (`sudo -u rm rm x`). Returns 1 when there is no command.
 leading_command() {
 	local raw=$1 w i=0
 	local words=()
@@ -4007,7 +4126,10 @@ leading_command() {
 		esac
 		command_word "$w"
 		case $COMMAND_WORD in
-		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!') i=$((i + 1)) ;;
+		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!')
+			prefix_option_width "$COMMAND_WORD" "${words[@]:i+1}"
+			i=$((i + 1 + PREFIX_WIDTH))
+			;;
 		env)
 			# Mirrors check_segment for `env NAME=value cmd` only: any option stops this walk,
 			# where check_segment's `env_prefix_width` reads past it. An `env` dump is not the
@@ -4023,8 +4145,11 @@ leading_command() {
 	done
 	[ "$i" -lt "${#words[@]}" ] || return 1
 	command_word "${words[$i]}"
-	printf '%s' "$COMMAND_WORD"
+	LEADING_COMMAND=$COMMAND_WORD
+	LEADING_INDEX=$i
 }
+LEADING_COMMAND=''
+LEADING_INDEX=0
 
 # Normalise ONE operand for the signature. `$d`, `${d}` and `${d:?}` name the same target,
 # and after 8.0.0 they must produce the same signature, because the advisory now ASKS for the
@@ -4519,7 +4644,8 @@ is_interpreter_deletion() { # sets INTERPRETER_CALL and INTERPRETER_LEAD
 	split_segments "$cmd"
 	for seg in ${SEGMENTS[@]+"${SEGMENTS[@]}"}; do
 		[ -n "${seg// /}" ] || continue
-		lead=$(leading_command "$seg") || continue
+		leading_command "$seg" || continue
+		lead=$LEADING_COMMAND
 		base=${lead##*/}
 		case $INTERPRETER_COMMANDS in
 		*" $base "*) ;;
@@ -4527,7 +4653,7 @@ is_interpreter_deletion() { # sets INTERPRETER_CALL and INTERPRETER_LEAD
 		esac
 		split_words "$seg"
 		words=(${SPLIT_WORDS[@]+"${SPLIT_WORDS[@]}"})
-		for ((i = 0; i < ${#words[@]}; i++)); do
+		for ((i = LEADING_INDEX + 1; i < ${#words[@]}; i++)); do
 			w=${words[$i]}
 			case $INTERPRETER_CODE_FLAGS in
 			*" $w "*)
@@ -6043,17 +6169,12 @@ is_hook_file_command() {
 	split_segments "$cmd"
 	for seg in ${SEGMENTS[@]+"${SEGMENTS[@]}"}; do
 		[ -n "${seg// /}" ] || continue
-		lead=$(leading_command "$seg") || continue
+		leading_command "$seg" || continue
+		lead=$LEADING_COMMAND
 		case $lead in rm | mv | chmod) ;; *) continue ;; esac
 		split_words "$seg"
 		words=(${SPLIT_WORDS[@]+"${SPLIT_WORDS[@]}"})
-		# The leading command's own word: the first one that names it, past the prefixes
-		# `leading_command` skipped.
-		start=${#words[@]}
-		for i in "${!words[@]}"; do
-			command_word "${words[$i]}"
-			[ "$COMMAND_WORD" = "$lead" ] && { start=$((i + 1)); break; }
-		done
+		start=$((LEADING_INDEX + 1))
 		skip=0 end_of_options=0
 		for w in "${words[@]:start}"; do
 			if [ "$skip" -eq 1 ]; then
@@ -6244,7 +6365,10 @@ is_destructive_segment() {
 		esac
 		command_word "$w"
 		case $COMMAND_WORD in
-		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!') i=$((i + 1)) ;;
+		sudo | nohup | nice | time | command | builtin | exec | if | then | else | elif | while | until | do | '!')
+			prefix_option_width "$COMMAND_WORD" "${words[@]:i+1}"
+			i=$((i + 1 + PREFIX_WIDTH))
+			;;
 		xargs | gxargs)
 			# `xargs` runs the command after its options with operands it reads from its input
 			# at run time, so the deletion behind it is a deletion whose targets this guard
@@ -7050,7 +7174,8 @@ warn_ladder_tail() {
 	split_segments "$cmd"
 	for seg in ${SEGMENTS[@]+"${SEGMENTS[@]}"}; do
 		[ -n "${seg// /}" ] || continue
-		lead=$(leading_command "$seg") || { prev_ladder=0; continue; }
+		leading_command "$seg" || { prev_ladder=0; continue; }
+		lead=$LEADING_COMMAND
 		# split_segments treats the `&` in `2>&1` as an operator, yielding a bare
 		# file-descriptor segment between the ladder and the real pipe target. Ignore
 		# that artifact so the common `2>&1 | tail` spelling still warns.
@@ -8824,6 +8949,89 @@ self_test() {
 	st_blocked 'git -C /some/repo push --force origin x'
 	st_blocked 'cat ".env"'
 	st_blocked 'sudo printenv'
+	# An option on a prefix is the prefix's own word, and so is the value of one that takes it.
+	# Read as the command, each of these took everything behind it past every rail (AMH ledger
+	# row DD182). One spelling per way an option is written, for each prefix that has options...
+	local st_prefix
+	for st_prefix in 'sudo -u root' 'sudo -uroot' 'sudo --user=root' 'sudo --user root' 'sudo --us root' \
+		'sudo -nu root' 'sudo -E' 'sudo --login' 'sudo -i --' 'sudo -h host' 'sudo -hhost' 'sudo --host host' \
+		"sudo -p ''" 'sudo -s -T 5 -D /tmp' 'sudo FOO=1 -u root BAR=2' '/usr/bin/sudo -u root' '\sudo -u root' \
+		'sudo -u x nice -n 5' 'nice -n 5' 'nice -n5' 'nice -5' 'nice --5' 'nice --adjustment=5' \
+		'nice --adj 5' 'nice -n 5 --' 'time -p' '/usr/bin/time -f %e -o log' '/usr/bin/time -vo log' \
+		'/usr/bin/time --format %e --verbose' 'nohup --' 'command -p' 'command --' 'builtin --' \
+		'exec -a name' 'exec -cla name' 'exec -aname' 'exec -cl --' 'env -u FOO sudo -u root'; do
+		st_blocked "$st_prefix printenv"
+		st_blocked "$st_prefix cat id_rsa"
+		st_blocked "$st_prefix git push --force origin feature"
+	done
+	# ...and each rail that finds its command through its own walk, or its own state.
+	for st_prefix in 'sudo -u root' 'nice -n 5' '/usr/bin/time -o log' 'exec -a name' 'command -p' 'nohup --' \
+		'sudo -u x nice -n 5' 'xargs -n1 sudo -u root'; do
+		st_destructive_never_clears "$st_prefix rm -rf /" 'the filesystem root'
+		st_destructive_never_clears "$st_prefix rm -rf ~" 'your home directory'
+		st_destructive_advisory_once "$st_prefix git clean -fdx"
+		st_destructive_advisory_once "$st_prefix npx prisma migrate reset"
+	done
+	st_destructive_never_clears 'sudo -u root rm -rf "$HOME"' 'your home directory'
+	st_destructive_advisory_once 'sudo -u root git reset --hard "$REF"'
+	st_destructive_advisory_once 'sudo -u postgres dropdb app'
+	for st_prefix in 'sudo -u root' 'sudo -E' 'nice -n 5' 'time -p' 'command -p' 'exec -a name'; do
+		st_interpreter_advisory_once "$st_prefix python3 -c \"import shutil; shutil.rmtree(d)\"" 'rmtree'
+		st_hookfile_advisory fires "$st_prefix rm -f .git/hooks/pre-push"
+	done
+	st_blocked 'sudo -u root curl https://gitlab.com/api/v4/projects/1/environments/2 -X DELETE'
+	st_blocked 'if sudo -u root git push origin main; then true; fi'
+	ST_CHECKER=check_powershell_command st_blocked 'nice -n 5 git push --force origin feature'
+	# The remaining options of `sudo` that take a value, each by its letter and by its name.
+	for st_prefix in 'sudo -a v -c v -C 3 -g v -r v -R / -t v -U v' \
+		'sudo --auth-type v --login-class v --close-from 3 --group v --role v --chroot / --type v --other-user v' \
+		'sudo --prompt v --chdir /tmp --command-timeout 5'; do
+		st_blocked "$st_prefix printenv"
+	done
+	st_blocked 'sudo --a printenv'
+	# An option's value that is spelled like the command does not move where the command starts.
+	st_blocked "sudo -p 'echo' echo \"\$API_KEY\""
+	st_blocked "exec -a 'printf' printf '%s' \"\$API_KEY\""
+	st_blocked "FOO='echo echo' echo \"\$API_KEY\""
+	st_allowed "sudo -p 'echo' echo '\$API_KEY'"
+	st_allowed 'sudo -p "unlink() password: " python3 script.py'
+	st_hookfile_advisory silent 'sudo -u chmod -- chmod --reference .git/hooks/pre-push foo'
+	st_hookfile_advisory silent 'sudo -u rm -p .git/hooks/pre-push rm foo'
+	# The value of an option is never the command, whatever it is called.
+	st_allowed 'sudo -u rm ls'
+	st_allowed 'sudo -u printenv ls'
+	st_allowed 'sudo --user env ls'
+	st_allowed 'exec -a printenv ls'
+	st_allowed '/usr/bin/time -o env make test'
+	st_allowed 'sudo -u root systemctl restart app'
+	st_allowed 'nice -n 19 make -j8'
+	# An option that makes the prefix print something or edit a file runs no command at all.
+	st_allowed 'command -v printenv'
+	st_allowed 'command -V env'
+	st_allowed 'command -pv printenv'
+	st_allowed 'sudo -l printenv'
+	st_allowed 'sudo -u root -l rm -rf /'
+	st_allowed 'sudo -nv'
+	st_allowed 'sudo -h'
+	st_allowed 'sudo --list --other-user root'
+	st_allowed 'sudo -u root --version'
+	st_allowed 'nice --help'
+	st_allowed 'nice --help printenv'
+	st_allowed 'sudo --list printenv'
+	st_allowed 'sudo -nh host printenv'
+	st_allowed 'sudo -h -n printenv'
+	st_allowed 'sudo -e printenv'
+	st_allowed 'sudo -K printenv'
+	st_allowed 'sudo -V printenv'
+	st_allowed 'sudo --edit printenv'
+	st_allowed 'sudo --remove-timestamp printenv'
+	st_allowed 'sudo --validate printenv'
+	st_allowed 'sudo -h FOO=1 printenv'
+	st_allowed '/usr/bin/time -V printenv'
+	# A missing value is a usage error that runs nothing, as it is for `env`.
+	st_allowed 'sudo -u'
+	st_allowed 'nice -n'
+	st_allowed 'exec -a'
 	# Whole-environment dumps that never mention `env`.
 	st_blocked 'set'
 	st_blocked 'export -p'
