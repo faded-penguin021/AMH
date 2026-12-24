@@ -51,12 +51,6 @@ Operational gotchas:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
 
-**OPEN (2026-12-24) — constitution cost: is the fresh-context review what earns the spend?** (**DD-195**).
-The middle arm cost 10% and 16% of the full arm's extra spend, but only the full arm, whose reviewer
-caught one of the cases, met one unit's requirement. Options: (a) three runs each of the middle arm,
-the middle arm plus one review, and the full arm on that unit, about $50 at list price (estimated);
-(b) close at DD-195 and change nothing. Recommendation: (a), because one run per arm proves neither.
-
 ## Decided non-items (don't re-litigate without new evidence)
 
 A pointer index, not an argument: **read the cited row before reopening any of these**, because
@@ -86,6 +80,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Constitution-cost queue item closed on the owner's answer: the next replay round is not
+  run and the full constitution stays; what the replay left unsettled stays unsettled** (**DD-195**).
 - 2026-12-24 — **Constitution replay, middle arm: 10% and 16% of the extra spend, guards green, the claim
   not shown; the kit and results are in `docs/history/2026-12-24-constitution-replay/`** (**DD-195**).
 - 2026-12-24 — **The finished spill-guard plan moved to `docs/history/`; its outcomes are ledger rows** (**DD-173** to
@@ -102,7 +98,7 @@ rows — this section is a pointer index, not a narrative.
   closed** (**DD-173** to **DD-188**).
 - 2026-12-06 through 2026-12-14 — **The 18.0.1 train, folded: PATH shims that loop on a wrapper, a
   flaking queue-item case, scenario 04 under a host `tar` stand-in, the Freehand preprint and the two
-  replays behind the open queue item on the constitution's cost, and the `amh-v18.0.0` queue item
+  replays behind the queue item on the constitution's cost, and the `amh-v18.0.0` queue item
   closed** (**DD-166** to **DD-172**).
 - 2026-11-26 through 2026-12-05 — **The 18.0.0 train, folded, and the descriptive prose brought
   up to it afterwards: the queue-cycle plan rev 2 to M8c (a finding's default triage, a plan
