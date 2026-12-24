@@ -46,7 +46,16 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   writable temporary directory `redact.sh` lost its pattern list and passed every token through
   with exit 0, and `redact-tool-output.sh` lost its program and left the raw output in place.
   Neither needs a temporary file now, and as a filter `redact.sh` exits 1 with nothing on stdout if its
-  pattern list comes out empty or incomplete. The credential shapes it recognises have not changed.
+  pattern list comes out empty or incomplete.
+- **A private key's body is redacted when a tool puts a prefix on each line.** `git log -p` of a
+  commit that removes a key, `grep`, `cat -n` and `nl` each printed the whole body under
+  `[REDACTED:private_key_block]`, because only a line that was wholly base64 counted as body. A
+  body line may now carry a grep location, a line number, one diff marker and indentation, in that
+  order. A location counts only where the key's header line starts with one too, so `key: value` or
+  `host:port` after a bare header with no END marker is left alone. After one that starts with a
+  path, or with text that reads like one such as `ERROR:`, such a line goes. Still not reached, among others: a
+  path with a blank or a colon in it, and grep context lines printed without line numbers. The
+  token shapes have not changed.
 - **The command guard no longer lets commands through where bash cannot write a temporary file.**
   On the same hosts it lost the words of every PowerShell command and the lines of every command
   that holds a heredoc, and without a working Python 3 it could not read any payload. Each was then

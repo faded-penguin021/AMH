@@ -7,7 +7,8 @@
 > Each is still reviewed separately (§2, item 4). Findings are in §8.
 > **S1 is done (2026-12-22).**
 > **S1b is done (2026-12-24).**
-> **S2 is next, then S6a and S3; all three are approved and none waits for a go-ahead.**
+> **S2 is done (2026-12-24).**
+> **S6a is next, then S3; both are approved and none waits for a go-ahead.**
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 8. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once S3 is done, no unit is
@@ -353,7 +354,7 @@ before any lossy step, and withhold it when the filter fails. Add no second patt
 
 **Acceptance.** Those fixtures pass, and the existing advisory fixtures pass unchanged.
 
-#### S2 — private-key bodies under a line prefix (defect; highest confidentiality value)
+#### S2 — private-key bodies under a line prefix (defect; highest confidentiality value): done 2026-12-24
 
 **The accepted prefix grammar, explicit (F4).** A body line may carry, in this order and at most
 one of each:
@@ -583,3 +584,12 @@ name denial needs precision evidence first. Rev 1 supplied none.
   its blanks, is therefore not recognised, and a private key typed so, with `\n` for its line ends,
   loses its header only. The advisory record and report (S1b) repeat both, and a refusal (S1), which
   filters the same words, is expected to. The other token shapes hold no blank or line end.
+- **F3 (S2, 2026-12-24), a proposed unit.** Three shapes outside S2's accepted grammar still print a key's body
+  under the marker, measured or read from the pattern: `grep -r -A<n>` without `-n`, whose context
+  lines are `PATH-` with no number (5 of 5 lines left); `git grep` on a revision, whose location is
+  `REV:PATH:` (5 of 5 left); and a path with a blank or a colon in it. The first two are ordinary
+  commands. Replay: run each on a generated key file and pipe it through
+  `scripts/redact.sh`. Two ranges now separate a located header from a plain one, so widening the location is
+  bounded to a stream whose header line starts with one. It is none of the four fork kinds: the
+  change is reversible, the filter's own comments name the shapes, the version would be a PATCH
+  like S2's, and no process changes.

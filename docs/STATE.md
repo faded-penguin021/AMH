@@ -26,7 +26,7 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, two findings, F1 fixed as unit S1b and F2 listed: S1 and S1b done; S2,
+- `2026-11-04-spill-guard-borrowings.md`, adopted, three findings, F1 fixed as unit S1b, F2 listed, F3 a proposed unit: S1, S1b and S2 done;
   S6a and S3 approved, to run in that order under the plan runner, each with its own review, its
   forks decided by Gemini 4 Carbon (its §2, items 4 to 8; **DD-176**); S4, S5, S6b and S6c
   deferred.
@@ -91,6 +91,10 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S2: `redact.sh` redacts a private key's body when `grep`, `cat -n`,
+  `nl` or a diff puts a prefix on each line, a grep location counting only behind a header line that
+  starts with one; three shapes outside that grammar listed as the plan's finding F3; folded into the
+  unreleased 18.0.2** (**DD-178**).
 - 2026-12-24 — **Spill-guard plan S1b: the destructive advisory's state files, its report and the
   ladder's repeat of it no longer hold a token from a deletion's target; a line that was filtered
   is keyed on a digest; folded into the unreleased 18.0.2** (**DD-177**).
