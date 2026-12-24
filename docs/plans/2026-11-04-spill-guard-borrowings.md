@@ -8,11 +8,13 @@
 > **S1 is done (2026-12-22).**
 > **S1b is done (2026-12-24).**
 > **S2 is done (2026-12-24).**
-> **S6a is next, then S3; both are approved and none waits for a go-ahead.**
+> **S1c is next, then S2b, S6a and S3; all four are approved and none waits for a go-ahead.**
+> **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
+> owner, 2026-12-24).** S1c and S2b are §8's findings F2 and F3.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
-> 6 to 8. **Do not archive or delete this file in any unit**: the runner reads each unit's done
-> marker here. S4, S5, S6b and S6c are deferred and are not run; once S3 is done, no unit is
-> left to run.
+> 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
+> marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
+> done, no unit is left to run.
 > Rev 2 folds in an external review of rev 1 (verdict REVISE_BEFORE_IMPLEMENTATION, nine
 > findings). Each finding was re-checked against this tree, or against the host's documentation,
 > before it was accepted (§6). Re-checking F8 found a wider gap than the review named, and that
@@ -48,7 +50,7 @@ non-items. Nothing in this plan opens a file to classify it.
 ## 2. Owner decisions
 
 Answered by the owner on 2026-11-04: decisions 1–4. Each unit settles decision 5 once its
-behaviour is final. Items 6 and 7 were answered on 2026-12-24, and item 8 says how a run works.
+behaviour is final. Items 6, 7 and 9 were answered on 2026-12-24, and item 8 says how a run works.
 
 1. **Whether to adopt it, and which units.** **Answered: the four selected units, S1, S2, S6a
    and S3.** S4, S5, S6b and S6c stay deferred, each with its prerequisites (§4.2). Adopting the
@@ -78,7 +80,7 @@ behaviour is final. Items 6 and 7 were answered on 2026-12-24, and item 8 says h
    its own change calls for more. An ambiguous call is a fork (item 6).
 6. **Forks go to Gemini 4 Carbon, not to the owner** (owner, 2026-12-24), as **DD-137** arranged
    for an earlier plan. This covers the four fork kinds of `docs/PROTOCOLS.md` → **Session
-   discipline** 7, for S1b, S2, S6a and S3 only.
+   discipline** 7, for S1b, S2, S6a, S3 and the units item 9 adds, only.
    - The unit puts all its forks to Carbon in one `neon-advisor` call, each with its options and
      the session's recommendation, applies the choice, and records it with Carbon's reason in the
      unit's ledger row. At most one call per unit; above about 80% of the Gemini 5-hour window,
@@ -90,7 +92,7 @@ behaviour is final. Items 6 and 7 were answered on 2026-12-24, and item 8 says h
      (**Session discipline** 6), and a guard that opens a file to classify it (**DB-027**). The
      unit follows that procedure and the run stops there.
    - The hard boundaries in `AGENTS.md` are not forks and still bind. A finding outside a unit's
-     scope goes to §8 under **Session discipline** 5, never to Carbon for approval.
+     scope goes to §8 and becomes a unit under item 9, never to Carbon for approval.
 7. **S3's OpenAI row, if no primary source documents the `T3BlbkFJ` marker: include it**, with
    the script calling it observed rather than documented (owner, 2026-12-24).
 8. **How a unit runs under the plan runner.**
@@ -106,9 +108,26 @@ behaviour is final. Items 6 and 7 were answered on 2026-12-24, and item 8 says h
      line may use the words the runner reads as waiting: parked, blocked, unreviewed, Owner
      queue, needs the owner, waits for or on the owner. A unit that did not finish says so
      with one of them, and why.
-   - **S3's commit also closes the plan**, as **Session discipline** 5 says: triage §8, write one
-     ledger row per deferred unit with its reopening condition from §4.2, and mark the plan
-     finished on its `docs/STATE.md` line. The next session on the branch moves this file.
+   - **The last unit's commit also closes the plan**, as **Session discipline** 5 says: triage §8,
+     write one ledger row per deferred unit with its reopening condition from §4.2, and mark the
+     plan finished on its `docs/STATE.md` line. The next session on the branch moves this file.
+     The last unit is S3, unless S3 itself adds a unit under item 9: then that one closes instead.
+9. **Findings become units; they do not queue** (owner, 2026-12-24). This is the approval in
+   advance that **Session discipline** 5, step 3 allows, for this plan only.
+   - A unit that makes a finding step 3 would list writes it to §8, and in the same commit adds it
+     to §4.1 as a unit: a `####` heading named after the unit that found it with the next free
+     letter, its scope, what must not change, fixtures and acceptance. It puts the unit into §4's
+     execution order before S3, after the others there, moves the Status block's "next" line to
+     match, and updates the count in `docs/STATE.md`. That unit is approved as written there.
+   - Its forks go to Carbon in its own one call (item 6). It owes its own ledger row and its own
+     one review pass (item 4), and it may add units the same way.
+   - **What the session chose, not the owner, so that the run ends:** only a finding about this
+     plan's subject becomes a unit, which is a credential shape the filter or the guard repeats or
+     misses, or a way past a rail the plan's units touch. Anything else is parked in §8 with a
+     condition a session could observe that reopens it. So is a finding that restates residue a
+     unit documented and accepted, unless a new measurement shows an ordinary command reaching it.
+   - Step 1 of **Session discipline** 5, item 6's list of what is not Carbon's, and the deferral of
+     S4, S5, S6b and S6c all stand. A finding does not reopen a deferred unit.
 
 ## 3. What was measured
 
@@ -248,7 +267,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S6a → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -396,6 +415,64 @@ redaction of complete blocks does not license suppression elsewhere in the strea
 - Every fixture above passes.
 - The ladder's own secret scan stays green on this tree. That is necessary and not sufficient,
   because the tree may hold none of these shapes.
+
+#### S1c — a credential typed as a `$'…'` word is recognised before it is stored or shown (defect)
+
+This is §8's finding F2, approved under §2, item 9. S1 and S1b filter the words `split_words`
+yields, and it decodes no escape inside `$'…'`. A bearer header typed with `\t` for its blanks, or
+a private key typed with `\n` for its line ends, therefore reaches the filter in a form it does
+not recognise.
+
+**Measure first.** For each shape, record what a refusal, the state file, its `.resumed` sibling
+and the report print today. F2 measured the advisory side only, not S1's refusals.
+
+**Scope.** The text S1 and S1b hand to the filter, and nothing the guard judges with. The escapes
+are the ones bash documents for `$'…'`: `\n`, `\t` and the other single letters, `\\`, `\'`, `\"`,
+octal, `\x`, `\u`, `\U` and `\c`. One the guard does not decode withholds the name when the word
+could hold a credential shape; it is never shown on the guess that it holds none.
+
+**What must not change.**
+- No verdict changes, in either direction. Using decoded text to judge a command is a widening,
+  outside this unit: if it looks worth doing, it is a finding.
+- A name with no credential shape in it is shown as S1 and S1b show it now, and control characters
+  a decode produces are escaped as S1 escapes them.
+- S1b's keys: two targets that differ only in their token keep an advisory each, and a rerun clears.
+- No second pattern list, and no use of `eval` or any other expansion of the word by the shell.
+
+**Fixtures.** Seen failing first where they describe the defect: both shapes above, on each surface
+measured; the same with octal and `\x` escapes; `\'` inside the word; an unfinished escape; a
+word that mixes quoting styles; and a clean `$'…'` word, unchanged. Each verdict is compared with
+the one the old script gives.
+
+**Acceptance.** Those fixtures pass, S1's and S1b's pass unchanged, and the header's accepted-miss
+line about `$'a\tb'` says what is true afterwards.
+
+#### S2b — private-key bodies behind three more grep locations (defect)
+
+This is §8's finding F3, approved under §2, item 9. S2's grammar leaves a key's body in the clear
+behind three locations.
+
+**Scope, in this order of value.**
+1. `PATH-` with no number: the context lines of `grep -r -A<n>`, `-B<n>` and `-C<n>` without `-n`.
+2. `REV:PATH:`, with and without a line number, and its context form: `git grep` on a revision.
+3. A path that holds a blank or a colon, behind either.
+
+**Bounded as S2 is.** Each counts only in the range a located header line opens, never in the plain
+one. No "anything before the final colon" rule. Prefer tying a body line's location to the one its
+header line carries, if the filter can do that without a new dependency or a second pass; whether
+it can is measured, not assumed. A third shape whose cost in clean text is too high is left out,
+named as residue in the script's header with the measurement, and is not a finding again.
+
+**What must not change.** S2's fixtures, clean controls included, and the filter's rule that it
+prints one line for each line it reads: `command-guard.sh` relies on that.
+
+**Fixtures.** Seen failing first, with S2's independently built oracles: each location above on a
+generated key, from the real command where one prints it; short final lines and padding; an
+unmatched header followed by ordinary located text; and in an open located range, the clean
+controls S2 lists plus a hyphenated word, a date and a `a-b/c` path.
+
+**Acceptance.** The first two shapes redact 5 of 5 and fail against the old script. The third does
+too, or is residue as above.
 
 #### S6a — options on the wrappers the guard already peels (defect)
 
@@ -579,12 +656,12 @@ name denial needs precision evidence first. Rev 1 supplied none.
   so. A token in a path is therefore repeated there, outside S1's refusals and warnings. It is
   none of the four fork kinds: the change is reversible, the output is a diagnostic with a
   redaction rule to appeal to, the version is a PATCH like S1's, and no process changes.
-- **F2 (S1b, 2026-12-24), listed.** `split_words` in `command-guard.sh` drops the quotes of a
+- **F2 (S1b, 2026-12-24), approved as unit S1c (§2, item 9).** `split_words` in `command-guard.sh` drops the quotes of a
   `$'…'` word and decodes none of its escapes. A bearer header typed as one such word, with `\t` for
   its blanks, is therefore not recognised, and a private key typed so, with `\n` for its line ends,
   loses its header only. The advisory record and report (S1b) repeat both, and a refusal (S1), which
   filters the same words, is expected to. The other token shapes hold no blank or line end.
-- **F3 (S2, 2026-12-24), a proposed unit.** Three shapes outside S2's accepted grammar still print a key's body
+- **F3 (S2, 2026-12-24), approved as unit S2b (§2, item 9).** Three shapes outside S2's accepted grammar still print a key's body
   under the marker, measured or read from the pattern: `grep -r -A<n>` without `-n`, whose context
   lines are `PATH-` with no number (5 of 5 lines left); `git grep` on a revision, whose location is
   `REV:PATH:` (5 of 5 left); and a path with a blank or a colon in it. The first two are ordinary

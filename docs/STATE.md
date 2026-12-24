@@ -26,10 +26,11 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, three findings, F1 fixed as unit S1b, F2 listed, F3 a proposed unit: S1, S1b and S2 done;
-  S6a and S3 approved, to run in that order under the plan runner, each with its own review, its
-  forks decided by Gemini 4 Carbon (its §2, items 4 to 8; **DD-176**); S4, S5, S6b and S6c
-  deferred.
+- `2026-11-04-spill-guard-borrowings.md`, adopted, three findings, none parked: F1 fixed as unit S1b,
+  F2 and F3 approved as units S1c and S2b. S1, S1b and S2 done; S1c, S2b, S6a and S3 approved, to
+  run in that order under the plan runner, each with its own review, its forks decided by Gemini 4
+  Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
+  **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 3 findings, two proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
@@ -91,6 +92,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **The spill-guard plan's findings run as units instead of queueing: F2 and F3 are
+  units S1c and S2b, and later ones are approved in advance** (**DD-179**).
 - 2026-12-24 — **Spill-guard plan S2: `redact.sh` redacts a private key's body when `grep`, `cat -n`,
   `nl` or a diff puts a prefix on each line, a grep location counting only behind a header line that
   starts with one; three shapes outside that grammar listed as the plan's finding F3; folded into the
