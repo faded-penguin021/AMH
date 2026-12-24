@@ -13,12 +13,16 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 
 ## 18.1.0 — 2026-12-24
 
-- **`redact.sh` recognises four more token shapes.** AWS's service bearer tokens (`ABIA`) and
+- **`redact.sh` recognises seven more token shapes.** AWS's service bearer tokens (`ABIA`) and
   context-specific credentials (`ACCA`), Slack's refresh tokens (`xoxe-`), and an OpenAI key that has a
   `-` or a `_` in it and none of the three named prefixes, known by the `T3BlbkFJ` in its middle. AWS and
   Slack document theirs; OpenAI documents no key format, so that one rests on observed keys. The `xoxe.`
   in front of a rotated Slack access token now goes with the token. The new classes are `aws_bearer_token`,
   `aws_context_credential` and `openai_marked_key`.
+- **Slack's app-level and workflow tokens go too,** `xapp-`, `xoxe.xapp-` and `xwfp-`, as `slack_token`.
+  `xapp-` ends ordinary names as well, such as a pod called `ricxapp-<name>-<hash>`, so without `xoxe.` in front it
+  counts only with a number and a `-` behind it. A name that goes on with a number there, such as a dated
+  build, still loses its end, and an `xapp-` token with no number is missed.
 - **`ACCA` needs more than its length to count,** because it is a run of nucleotides too: a line of
   DNA or RNA in the letters `A C G T U N` is left alone. One of the six characters behind `ACCA` must be
   another capital or a digit, with ten more behind it, so a protein sequence may still be redacted.
@@ -139,7 +143,7 @@ Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-outpu
 `test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
 directory. If a machine-mode copy of the guard is installed, refresh it
 as `docs/UPGRADING.md` describes. Nothing else is required. The ladder's secret scan uses the same
-filter, so a file that holds one of the four new shapes now fails it.
+filter, so a file that holds one of the seven new shapes now fails it.
 
 ## 18.0.1 — 2026-12-06
 

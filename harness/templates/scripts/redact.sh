@@ -68,6 +68,9 @@ PATTERNS='
 		github_token	gh[pousr]_[A-Za-z0-9]{20,}
 		gitlab_pat	glpat-[A-Za-z0-9_-]{20,}
 		slack_token	(xoxe\.)?xox[abeprs]-[A-Za-z0-9-]{10,}
+		slack_token	xoxe\.xapp-[A-Za-z0-9-]{10,}
+		slack_token	xapp-[0-9]+-[A-Za-z0-9-]{10,}
+		slack_token	xwfp-[A-Za-z0-9-]{10,}
 		openai_key	sk-[A-Za-z0-9]{32,}
 		google_api_key	AIza[0-9A-Za-z_-]{35,}
 		npm_token	npm_[A-Za-z0-9]{36,}
@@ -205,6 +208,13 @@ PATTERNS='
 # the `T3BlbkFJ` in the middle of its keys, and the 20 characters on each side of it, are OBSERVED.
 # An `sk-` key with neither the marker nor a name of its own, and a `-` or `_` in it, is missed, or
 # loses only the part in front of that character.
+#
+# Slack's other types, looked up the same day (AMH ledger row DD190): `xapp-`, an app-level token,
+# `xoxe.xapp-`, a rotated one, and `xwfp-`, a workflow token, all with no length and no character set.
+# `xapp-` ends ordinary names too, a pod called `ricxapp-<name>-<hash>` or `linuxapp-<word>`, so with no
+# `xoxe.` in front it needs a number and a `-` behind it. Slack shows that number in the rotated form
+# only; in the plain one it is OBSERVED. Residue: a name that goes on with a number, such as
+# `myxapp-<year>-<month>-<day>-nightly`, loses its end, and an `xapp-` token with no number there is missed.
 
 # --- the one shape that is not a token --------------------------------------
 # Every class above is a per-LINE substitution, which is all a token needs: a token is one
@@ -388,9 +398,12 @@ filter() {
 baseline() { LC_ALL=C sed -f /dev/null | sed -E -f /dev/null | sed -E -f /dev/null; }
 
 list_classes() {
-	local class regex
+	local class regex last=''
 	printf '%s\n' "$PATTERNS" | while IFS=$'\t' read -r class regex; do
 		[ -n "$class" ] || continue
+		# A class with more than one row has them next to each other, and is named once.
+		[ "$class" != "$last" ] || continue
+		last=$class
 		printf '%s\n' "$class"
 	done
 	# Not in PATTERNS because it is not a per-line substitution — see the range stage above.
@@ -910,6 +923,28 @@ self_test_newer_families() {
 	st_untouched slack_refresh_short "id xoxe-$(rand_alnum 9) end"
 	st_untouched slack_refresh_separator "id xoxe$(rand_alnum 30) end"
 
+	# App-level tokens, plain and rotated, and workflow tokens (AMH ledger row DD190).
+	local prefix
+	for prefix in xapp-1- xapp-27- xoxe.xapp-1- xoxe.xapp- xwfp-; do
+		st_redacted slack_token "$prefix$(rand_alnum 10)"
+		st_redacted slack_token "$prefix$(rand_class 'a-z0-9' 400)"
+		st_redacted slack_token "${prefix}A$(rand_class '0-9' 10)-$(rand_class '0-9' 13)-$(rand_class 'a-f0-9' 64)"
+		st_redacted slack_token "token='$prefix$(rand_alnum 60)';" "token='[REDACTED:slack_token]';"
+		st_redacted slack_token "($prefix$(rand_alnum 60))." '([REDACTED:slack_token]).'
+	done
+	for prefix in xapp-1- xoxe.xapp- xwfp-; do
+		st_untouched "slack_short $prefix" "id $prefix$(rand_alnum 9) end"
+		st_untouched "slack_separator $prefix" "id ${prefix%%-*}$(rand_alnum 30) end"
+	done
+	st_untouched slack_app_version_separator "id xapp-1$(rand_class 'a-z' 30) end"
+	st_redacted slack_token "xoxe/$(printf 'xapp-1-%s' "$(rand_alnum 40)")" 'xoxe/[REDACTED:slack_token]'
+	# Without `xoxe.`, `xapp-` ends ordinary names too, so a number and a `-` must follow it.
+	st_untouched slack_app_names "pod/ricxapp-hw-go-6f9d8b7c5-x2x4z linuxapp-development-server xapp-onboarding-service up"
+	st_untouched slack_app_pod_hash "pod/myxapp-7d9f8b6c5-x2x4z Running"
+	# Both sides of that trade, pinned: a name with a number there goes, a token with none is missed.
+	st_redacted slack_token "my$(printf 'xapp-%s' 2026-12-24-nightly)" 'my[REDACTED:slack_token]'
+	st_untouched slack_app_unnumbered "id xapp-A$(rand_class 'a-z' 40) end"
+
 	st_redacted openai_marked_key "sk-None-$(rand_alnum 20)$marker$(rand_alnum 20)"
 	st_redacted openai_marked_key "sk-$(rand_alnum 9)_$(rand_alnum 30)-$marker$(rand_alnum 9)_$(rand_alnum 60)"
 	st_redacted openai_marked_key "key=\"sk-$(rand_alnum 9)_$(rand_alnum 10)$marker$(rand_alnum 9)-$(rand_alnum 10)\"," \
@@ -1102,6 +1137,12 @@ self_test() {
 	# Compact JSON and logfmt, the two lines that were live blockers for url_credentials.
 	st_untouched json_scheme_at "{\"url\":\"https://averyveryverylongidentifier\",\"user\":\"alice@example.com\"}"
 	st_untouched logfmt_scheme_at "level=info url=https://averyveryverylongidentifier owner=me@x.com done"
+
+	# A class may take more than one row, and `--classes` still names it once.
+	if [ -n "$(list_classes | sort | uniq -d)" ]; then
+		printf 'SELF-TEST FAIL: --classes names a class more than once\n' >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
 
 	# The ASSERTION is under test too, not only the classes. Every fixture above proves
 	# something about the patterns; none of them proves the check can still SEE a partial

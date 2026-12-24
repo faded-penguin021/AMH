@@ -17,7 +17,9 @@
 > **S6e is done (2026-12-24).**
 > **S6f is done (2026-12-24).**
 > **S3 is done (2026-12-24).**
-> **S3b is next and closes the plan; it is approved, and no go-ahead is pending.**
+> **S3b is done (2026-12-24).**
+> **The plan is finished: every selected unit is done, and the deferred ones are ledger rows DD-191 to
+> DD-194.** The next session on the branch moves this file (§2, item 8).
 > **The owner set an end point on 2026-12-24 (§2, item 9): a finding about how the guard reads
 > shell text goes to the command-guard gap plan; only a credential-shape finding still becomes a
 > unit here.** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2 to F8; F9 and F10 moved to
@@ -657,7 +659,7 @@ the same text quoted as data, and a glued redirection on an operand that names n
   - clean near-matches: one character short, the prefix with no separator, and `ACCA` as an
     acronym in prose. `ACCA` is named as residue in the header, the way `ASIA` already is.
 
-#### S3b — Slack's app-level and workflow tokens (rule widening)
+#### S3b — Slack's app-level and workflow tokens (rule widening): done 2026-12-24
 
 This is §8's finding F11, approved under §2, item 9. Slack documents `xapp-`, `xoxe.xapp-` and `xwfp-`
 beside the types `slack_token` knows (docs.slack.dev, "Tokens" and "Using token rotation", read
@@ -872,8 +874,11 @@ name denial needs precision evidence first. Rev 1 supplied none.
   after it. They are findings F4 and F5 there, proposed units G15 and G16, and are not run here.
 - **S6f's finding (2026-12-24) went to the gap plan** under §2, item 9: a redirection glued to an
   operand still hides the hook in a PowerShell command. It is finding F6 there.
-- **F11 (S3, 2026-12-24), approved as unit S3b (§2, item 9).** Three more token types that Slack documents
+- **F11 (S3, 2026-12-24), approved as unit S3b (§2, item 9) and fixed there the same day.** Three more token types that Slack documents
   pass through `redact.sh`: `xapp-`, `xoxe.xapp-` and `xwfp-`. Measured with generated tokens piped through the
   filter: all three came out unchanged, before S3 and after it. Replay: pipe `xapp-1-` and 60 random
   letters through `scripts/redact.sh`. It is none of the four fork kinds: the change is reversible,
   Slack's documentation is the spec, the version follows S3's, and no process changes.
+
+**Closing triage (S3b, 2026-12-24).** F1 to F8 and F11 are fixed; F9, F10 and S6f's finding are the
+command-guard gap plan's. S3b made no finding. None is parked or declined here.
