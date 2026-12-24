@@ -3159,16 +3159,20 @@ UNQUOTED=''
 # from a file and are skipped; a digit prefix (`0<file`) is just an fd number and
 # needs no special case, since the `<` is what this scan looks for.
 # The word a redirection names, read as bash reads it: a quoted run is part of the word, spaces
-# and all, so `< "/home/Example User/.netrc"` is one target and not `"/home/Example`. It ends at
-# the first unquoted blank or metacharacter, and the scan stops at CHAR_LOOKAHEAD characters,
-# longer than any path a store sits at.
+# and all, so `< "/home/Example User/.netrc"` is one target and not `"/home/Example`, and a
+# backslash takes the next character with it by the rule in `split_segments`, so `< my\ dir/id_rsa`
+# is one too (AMH ledger row DD185). It ends at the first blank or metacharacter neither takes, and
+# the scan stops at CHAR_LOOKAHEAD characters, longer than any path a store sits at. The word keeps
+# its backslashes and its inner quotes: only where it ends is read. Quotes nested in `"${…}"` are not
+# read as nested, here as in the other walkers, so a blank in them ends the word too early.
 redirect_word() { # sets REDIRECT_WORD
 	local r=$1 k=0 m=${#1} ch qq='' ansi=0 pair=-1
 	[ "$m" -le "$CHAR_LOOKAHEAD" ] || m=$CHAR_LOOKAHEAD
 	while [ "$k" -lt "$m" ]; do
 		ch=${r:k:1}
 		if [ -n "$qq" ]; then
-			if [ "$ch" = "\\" ] && [ "$ansi" -eq 1 ]; then
+			# The backslash rule — see `split_segments` for why this is not a patch.
+			if [ "$ch" = "\\" ] && { [ "$qq" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				k=$((k + 2))
 				continue
 			fi
@@ -3179,8 +3183,7 @@ redirect_word() { # sets REDIRECT_WORD
 				qq=$ch
 				ansi=0
 				;;
-			# A backslash is read only where it says whether a `$` after it is one.
-			\\) case ${r:k+1:1} in \\ | '$') k=$((k + 1)) ;; esac ;;
+			\\) k=$((k + 1)) ;;
 			'$') ansi_quote_opens "$k" "${r:k+1:1}" && qq="'" && ansi=1 && k=$((k + 1)) ;;
 			[[:space:]] | ';' | '|' | '&' | '<' | '>' | ')' | '(' | '`') break ;;
 			esac
@@ -9657,6 +9660,32 @@ printenv'
 	st_blocked 'cat ~/.aws//credentials'
 	st_blocked 'cat /home/dev//.npmrc'
 	st_blocked 'cat < "/home/Example User/.netrc"'
+	# An escaped blank or quote is part of the target too (AMH ledger row DD185).
+	st_blocked 'cat < my\ dir/id_rsa'
+	st_blocked 'cat <my\ dir/id_rsa'
+	st_blocked $'cat < my\\\tdir/id_rsa'
+	st_blocked "cat < it\\'s/id_rsa x"
+	st_blocked 'cat < a\"b/id_rsa x'
+	st_blocked 'cat < "a\" b/id_rsa" x'
+	st_blocked 'cat < my\ dir/id_rsa; echo x'
+	st_blocked 'cat < my\ dir/id_rsa;echo x'
+	st_blocked 'cat < a\;b/id_rsa'
+	st_blocked 'cat < a\&b/id_rsa'
+	st_blocked 'cat < a\>b/id_rsa'
+	st_blocked 'cat <> my\ dir/id_rsa'
+	st_blocked 'tr a b < /home/Example\ User/.netrc'
+	st_blocked 'tr a b < my\ dir/.env'
+	# A pair of backslashes escapes nothing behind it, and between single quotes nothing is escaped.
+	st_blocked 'tr a b < "x\\"/id_rsa x'
+	st_blocked "tr a b < 'a\\'/id_rsa x"
+	st_allowed 'echo x < a\\ b/id_rsa'
+	# These name other files, or no redirection at all.
+	st_allowed 'cat < my\ dir/notes.txt'
+	st_allowed 'cat < "a\" b/notes.txt" x'
+	st_allowed 'cat < my\ id_rsa'
+	st_allowed 'cat < id_rsa\ notes'
+	st_allowed "echo 'cat < my\\ dir/id_rsa'"
+	st_allowed 'git commit -m "read < my\ dir/id_rsa"'
 	st_blocked 'cat <> ~/.netrc'
 	st_blocked 'cat <> .env'
 	st_blocked 'cp -t/tmp ~/.aws/credentials'

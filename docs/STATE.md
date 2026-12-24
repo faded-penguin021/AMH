@@ -26,9 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, eight findings, none parked: F1 to F5 fixed as
-  units S1b, S1c, S2b, S1d and S6d, F6 to F8 approved as units S1e, S6e and S6f. S1, S1b, S2, S1c, S2b,
-  S6a, S1d and S6d done; S1e, S6e, S6f and S3 approved, to run in that order under the plan runner, each with its own review, its
+- `2026-11-04-spill-guard-borrowings.md`, adopted, nine findings, none parked: F1 to F6 fixed as
+  units S1b, S1c, S2b, S1d, S6d and S1e, F7 to F9 approved as units S6e, S6f and S1f. S1, S1b, S2, S1c, S2b,
+  S6a, S1d, S6d and S1e done; S6e, S6f, S1f and S3 approved, to run in that order under the plan runner, each with its own review, its
   forks decided by Gemini 4 Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
   **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
@@ -92,6 +92,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S1e: an escaped blank or quote in an input redirection's target no
+  longer hides a secret file from the command guard; a quote inside the target's name, and an escaped
+  blank in the home directory of an `.npmrc`, which still do, are the plan's finding F9, unit S1f; folded into the unreleased 18.0.2** (**DD-185**).
 - 2026-12-24 — **Spill-guard plan S6d: a redirection in front of a command no longer hides it from the
   interpreter and hook-file advisories or from the ladder-`tail` warning; `>|`, `>&file` and `{fd}>` in
   front of a command and `&>file` inside one, which take it past every rail, and a redirection glued to an operand are the plan's

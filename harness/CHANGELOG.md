@@ -97,6 +97,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   or `< file` in front, behind `sudo -u root` too, they passed, because the guard took the
   redirection for the command. They now get the same one-time advisory, and
   `2>/dev/null scripts/ladder.sh | tail` gets the warning it gets without the redirection.
+- **An escaped blank or quote in a redirection's target no longer hides a secret file.** `cat < 'my
+  dir/id_rsa'` was refused and `cat < my\ dir/id_rsa` passed, because the guard ended the target's
+  name at the blank, though a backslash made it part of the name. A backslash now takes the
+  next character with it there, inside double quotes too, so `cat < "a\" b/id_rsa" x` is refused.
+  Double quotes nested inside `"${…}"` are still misread. A target with no backslash in it is judged
+  as before.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

@@ -13,10 +13,11 @@
 > **S6a is done (2026-12-24).**
 > **S1d is done (2026-12-24).**
 > **S6d is done (2026-12-24).**
-> **S1e is next, then S6e, S6f and S3; all four are approved, and no go-ahead is pending.**
+> **S1e is done (2026-12-24).**
+> **S6e is next, then S6f, S1f and S3; all four are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2, F3, F4,
-> F5, F6, F7 and F8.
+> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e, S6f and S1f are §8's findings F2, F3, F4,
+> F5, F6, F7, F8 and F9.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -273,7 +274,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S1f → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -555,7 +556,7 @@ target in quotes. Controls: the same text quoted as data, and a redirection whos
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### S1e — an escaped blank or quote in a redirection's target does not hide the file (defect)
+#### S1e — an escaped blank or quote in a redirection's target does not hide the file (defect): done 2026-12-24
 
 This is §8's finding F6, approved under §2, item 9. `redirect_word` reads no backslash outside
 `$'…'`, but for one before `\` or `$`: an escaped blank ends the word there, and an escaped quote
@@ -621,6 +622,31 @@ program text is not the word behind `-c`.
 
 **Fixtures.** Seen failing first: F8's commands, with `>`, `2>`, `<` and a target in quotes. Controls:
 the same text quoted as data, and a glued redirection on an operand that names no hook.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### S1f — a quote or a backslash inside a file's name does not hide it (defect)
+
+This is §8's finding F9, approved under §2, item 9. The secret-file rails compare a name that still
+holds what bash removes. `redirect_targets` drops only a quote at either end of the target, so
+`~/'.netrc'` is compared with a quote in it; `split_words` drops every quote and keeps the backslashes,
+which `names_credential_store` reads as separators, so `/home/a\ b/.npmrc` is no home directory's file.
+
+**Measure first.** Re-take F9's probes, with `--command` and through the hook, for a redirection's
+target and for an operand, and list what else reads either name: the refusal's text and S1's filter.
+
+**Scope.** The name of an input redirection's target, with the quotes inside it removed as
+`split_words` removes them, and an escaped blank in a path in front of a home `.npmrc`, on both rails.
+
+**What must not change.**
+- No escape inside `$'…'` is decoded for a verdict: `$'\x2eenv'` stays the miss it is.
+- A backslashed Windows path is still read with `/` for `\`, the PowerShell arm's included.
+- Where a target ends (S1e), and the verdict for a name with neither a quote inside it nor a backslash.
+- What a refusal shows goes through S1's filter, and a cut target is not shown.
+
+**Fixtures.** Seen failing first: F9's commands, with `'` and `"`, for a key, an env file and a
+credential store. Controls: the same text quoted as data, `id_rsa.pub` spelled with a quote in it,
+and a project's `.npmrc` behind an escaped blank.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
@@ -813,7 +839,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   not, and the script's header does not name it. It is none of the four fork kinds: the change is
   reversible, DD-067 is the precedent, the version would be a PATCH like S6a's, and no process
   changes.
-- **F6 (S1d, 2026-12-24), approved as unit S1e (§2, item 9).** An escaped blank or quote in the target
+- **F6 (S1d, 2026-12-24), approved as unit S1e (§2, item 9) and fixed there the same day.** An escaped blank or quote in the target
   of an input redirection hides a secret file from the read rail. Measured in the guard's own process:
   `cat < 'my dir/id_rsa'` is refused, and `cat < my\ dir/id_rsa`, `cat < it\'s/id_rsa x` and
   `cat < "a\" b/id_rsa" x` are allowed, before S1d and after it. A path with a blank in it is ordinary.
@@ -833,3 +859,12 @@ name denial needs precision evidence first. Rev 1 supplied none.
   `python3 -c 2>/dev/null "shutil.rmtree(d)"`, where the redirection stands between `-c` and its value.
   It is none of the four fork kinds: the change is reversible, DD-067 and DD-184 are the precedent, the
   version would be a PATCH like S6d's, and no process changes.
+- **F9 (S1e, 2026-12-24), approved as unit S1f (§2, item 9).** A quote inside the name in an input
+  redirection hides a secret file from the read rail. Measured with `--command`: `cat ~/'.netrc'` and
+  `tr a b < "d"/id_rsa` are refused, and `tr a b < ~/'.netrc'`, `tr a b < "$HOME"/".netrc"` and
+  `tr a b < d/"id_rsa"` exit 0, before S1e and after it. Of the same class, an escaped blank in a home
+  directory's name hides its `.npmrc`, as an operand too: `cat '/home/a b/.npmrc'` is refused and
+  `cat /home/a\ b/.npmrc` exits 0. Quoting part of a path is ordinary. A backslash inside the file's
+  own name (`cat id\_rsa`) also passes and is evasion, not a mistake, as the script's header says of
+  `r\m`. It is none of the four fork kinds: the change is reversible, `split_words` is the precedent,
+  the version would be a PATCH like S1e's, and no process changes.
