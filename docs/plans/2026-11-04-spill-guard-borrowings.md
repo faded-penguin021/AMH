@@ -15,10 +15,11 @@
 > **S6d is done (2026-12-24).**
 > **S1e is done (2026-12-24).**
 > **S6e is done (2026-12-24).**
-> **S6f is next, then S1f, S6g and S3; all four are approved, and no go-ahead is pending.**
-> **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e, S6f, S1f and S6g are §8's findings F2, F3, F4,
-> F5, F6, F7, F8, F9 and F10.
+> **S6f is next, then S3, which closes the plan; both are approved, and no go-ahead is pending.**
+> **The owner set an end point on 2026-12-24 (§2, item 9): a finding about how the guard reads
+> shell text goes to the command-guard gap plan; only a credential-shape finding still becomes a
+> unit here.** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2 to F8; F9 and F10 moved to
+> the gap plan.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -100,7 +101,7 @@ behaviour is final. Items 6, 7 and 9 were answered on 2026-12-24, and item 8 say
      (**Session discipline** 6), and a guard that opens a file to classify it (**DB-027**). The
      unit follows that procedure and the run stops there.
    - The hard boundaries in `AGENTS.md` are not forks and still bind. A finding outside a unit's
-     scope goes to §8 and becomes a unit under item 9, never to Carbon for approval.
+     scope is placed by item 9, never put to Carbon for approval.
 7. **S3's OpenAI row, if no primary source documents the `T3BlbkFJ` marker: include it**, with
    the script calling it observed rather than documented (owner, 2026-12-24).
 8. **How a unit runs under the plan runner.**
@@ -120,8 +121,19 @@ behaviour is final. Items 6, 7 and 9 were answered on 2026-12-24, and item 8 say
      write one ledger row per deferred unit with its reopening condition from §4.2, and mark the
      plan finished on its `docs/STATE.md` line. The next session on the branch moves this file.
      The last unit is S3, unless S3 itself adds a unit under item 9: then that one closes instead.
-9. **Findings become units; they do not queue** (owner, 2026-12-24). This is the approval in
-   advance that **Session discipline** 5, step 3 allows, for this plan only.
+9. **Findings become units; they do not queue, up to an end point** (owner, 2026-12-24, both
+   halves). The first half is the approval in advance that **Session discipline** 5, step 3
+   allows, for this plan only.
+   - **The end point comes first and narrows everything below.** Seven units had turned up seven
+     more, most of them about shell parsing. S6f and then S3 are what is left. A finding about how the
+     guard reads a command (its words, quotes, redirections, substitutions, wrappers or
+     operators) is no unit here. The unit that makes it writes it to §8 of
+     `docs/plans/2026-11-10-command-guard-gap-review.md`, with its measurement, a `Check:` and
+     the disposition "a proposed unit", which that plan's own approval decides; it leaves one line
+     in §8 here naming where it went, and updates both plans' counts in `docs/STATE.md`. It adds
+     no unit text there.
+   - Only a finding about a credential shape that `redact.sh` misses or that the guard repeats
+     still becomes a unit here, as follows.
    - A unit that makes a finding step 3 would list writes it to §8, and in the same commit adds it
      to §4.1 as a unit: a `####` heading named after the unit that found it with the next free
      letter, its scope, what must not change, fixtures and acceptance. It puts the unit into §4's
@@ -129,11 +141,10 @@ behaviour is final. Items 6, 7 and 9 were answered on 2026-12-24, and item 8 say
      match, and updates the count in `docs/STATE.md`. That unit is approved as written there.
    - Its forks go to Carbon in its own one call (item 6). It owes its own ledger row and its own
      one review pass (item 4), and it may add units the same way.
-   - **What the session chose, not the owner, so that the run ends:** only a finding about this
-     plan's subject becomes a unit, which is a credential shape the filter or the guard repeats or
-     misses, or a way past a rail the plan's units touch. Anything else is parked in §8 with a
-     condition a session could observe that reopens it. So is a finding that restates residue a
-     unit documented and accepted, unless a new measurement shows an ordinary command reaching it.
+   - **What the session chose, not the owner:** a finding that is neither of those two kinds is
+     parked in §8 with a condition a session could observe that reopens it. So is one that restates
+     residue a unit documented and accepted, unless a new measurement shows an ordinary command
+     reaching it.
    - Step 1 of **Session discipline** 5, item 6's list of what is not Carbon's, and the deferral of
      S4, S5, S6b and S6c all stand. A finding does not reopen a deferred unit.
 
@@ -275,7 +286,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S1f → S6g → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -626,54 +637,6 @@ the same text quoted as data, and a glued redirection on an operand that names n
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### S1f — a quote or a backslash inside a file's name does not hide it (defect)
-
-This is §8's finding F9, approved under §2, item 9. The secret-file rails compare a name that still
-holds what bash removes. `redirect_targets` drops only a quote at either end of the target, so
-`~/'.netrc'` is compared with a quote in it; `split_words` drops every quote and keeps the backslashes,
-which `names_credential_store` reads as separators, so `/home/a\ b/.npmrc` is no home directory's file.
-
-**Measure first.** Re-take F9's probes, with `--command` and through the hook, for a redirection's
-target and for an operand, and list what else reads either name: the refusal's text and S1's filter.
-
-**Scope.** The name of an input redirection's target, with the quotes inside it removed as
-`split_words` removes them, and an escaped blank in a path in front of a home `.npmrc`, on both rails.
-
-**What must not change.**
-- No escape inside `$'…'` is decoded for a verdict: `$'\x2eenv'` stays the miss it is.
-- A backslashed Windows path is still read with `/` for `\`, the PowerShell arm's included.
-- Where a target ends (S1e), and the verdict for a name with neither a quote inside it nor a backslash.
-- What a refusal shows goes through S1's filter, and a cut target is not shown.
-
-**Fixtures.** Seen failing first: F9's commands, with `'` and `"`, for a key, an env file and a
-credential store. Controls: the same text quoted as data, `id_rsa.pub` spelled with a quote in it,
-and a project's `.npmrc` behind an escaped blank.
-
-**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
-
-#### S6g — an unquoted substitution does not hide the words after it (defect)
-
-This is §8's finding F10, approved under §2, item 9. `split_segments` ends a segment at `$(`, `` ` ``,
-`<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
-in `git -C $(pwd) push --force origin main` the push is judged as a command named `push`.
-
-**Measure first.** Re-take F10's probes, on each rail and through the hook, and list what relies on the
-split: the inner command, which must still be judged, a subshell's `(`, and a `)` in a `case` arm.
-
-**Scope.** The words of the command around an unquoted substitution, on every rail that reads
-segments, with the inner command judged as now.
-
-**What must not change.**
-- The inner command's verdict, and that of `( cmd )`, a function's body and a `case` arm.
-- A substitution in double quotes, whose inside no walker reads (the script's header names it).
-- The verdict, the advisory key and the text for a command with no substitution.
-- A deletion with a substitution among its targets is still advised.
-
-**Fixtures.** Seen failing first: F10's commands, with each of the four spellings. Controls: the same
-text quoted as data, `echo $(true) push --force`, and a legal push whose `-C` value is a substitution.
-
-**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
-
 #### S3 — four token shapes (rule widening)
 
 - **Vendor verification first (F5).** Check each family against primary vendor documentation
@@ -883,19 +846,6 @@ name denial needs precision evidence first. Rev 1 supplied none.
   `python3 -c 2>/dev/null "shutil.rmtree(d)"`, where the redirection stands between `-c` and its value.
   It is none of the four fork kinds: the change is reversible, DD-067 and DD-184 are the precedent, the
   version would be a PATCH like S6d's, and no process changes.
-- **F9 (S1e, 2026-12-24), approved as unit S1f (§2, item 9).** A quote inside the name in an input
-  redirection hides a secret file from the read rail. Measured with `--command`: `cat ~/'.netrc'` and
-  `tr a b < "d"/id_rsa` are refused, and `tr a b < ~/'.netrc'`, `tr a b < "$HOME"/".netrc"` and
-  `tr a b < d/"id_rsa"` exit 0, before S1e and after it. Of the same class, an escaped blank in a home
-  directory's name hides its `.npmrc`, as an operand too: `cat '/home/a b/.npmrc'` is refused and
-  `cat /home/a\ b/.npmrc` exits 0. Quoting part of a path is ordinary. A backslash inside the file's
-  own name (`cat id\_rsa`) also passes and is evasion, not a mistake, as the script's header says of
-  `r\m`. It is none of the four fork kinds: the change is reversible, `split_words` is the precedent,
-  the version would be a PATCH like S1e's, and no process changes.
-- **F10 (S6e, 2026-12-24), approved as unit S6g (§2, item 9).** An unquoted substitution hides the words
-  after it. Measured with `--command`: `git -C "$(pwd)" push --force origin main` is refused, and
-  `git -C $(pwd) push --force origin main`, the same with backticks, `cat $(true) ~/.netrc` and
-  `git > >(tee log) push --force origin main` exit 0, before S6e and after it. The first is an ordinary
-  command, and the script's header names only the substitution inside double quotes. It is none of the
-  four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH
-  like S6e's, and no process changes.
+- **F9 (S1e, 2026-12-24) and F10 (S6e, 2026-12-24), moved to the command-guard gap plan** by the end
+  point of §2, item 9: a quote inside a file's name, and an unquoted substitution that hides the words
+  after it. They are findings F4 and F5 there, proposed units G15 and G16, and are not run here.

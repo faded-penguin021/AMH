@@ -373,6 +373,9 @@ with G4 whenever a host observation is available. The order follows what is lost
 measured case here in which a rail allowed the loss of someone else's commits; G9 holds
 `rm -r ~`; G3 is a payload no rail judges at all; G7, G8 and G12 are credential disclosure. The
 units are numbered in the order they were written, not the order they run. G1 may change it.
+**G15 and G16 came from the spill-guard plan on 2026-12-24** (**DD-187**) and G1 places them. The
+moving session proposes G16 right after G2, because an ordinary command (`git -C $(pwd) push
+--force`) reaches it, and G15 beside G12.
 
 ### 4.1 Proposed
 
@@ -570,6 +573,54 @@ the hook-file deny rail and the adapter pins. §3.8 measures where that does not
   `curl -v`). **Measure first:** how often `set -x` shares a command with such an expansion in
   ordinary work, and whether an advisory or a denial fits.
 
+#### G15 — a quote or a backslash inside a file's name does not hide it (defect)
+
+This is §8's finding F4, moved here from the spill-guard plan's unit S1f. The secret-file rails compare a name that still
+holds what bash removes. `redirect_targets` drops only a quote at either end of the target, so
+`~/'.netrc'` is compared with a quote in it; `split_words` drops every quote and keeps the backslashes,
+which `names_credential_store` reads as separators, so `/home/a\ b/.npmrc` is no home directory's file.
+
+**Measure first.** Re-take F4's probes, with `--command` and through the hook, for a redirection's
+target and for an operand, and list what else reads either name: the refusal's text and S1's filter.
+
+**Scope.** The name of an input redirection's target, with the quotes inside it removed as
+`split_words` removes them, and an escaped blank in a path in front of a home `.npmrc`, on both rails.
+
+**What must not change.**
+- No escape inside `$'…'` is decoded for a verdict: `$'\x2eenv'` stays the miss it is.
+- A backslashed Windows path is still read with `/` for `\`, the PowerShell arm's included.
+- Where a target ends (S1e), and the verdict for a name with neither a quote inside it nor a backslash.
+- What a refusal shows goes through S1's filter, and a cut target is not shown.
+
+**Fixtures.** Seen failing first: F4's commands, with `'` and `"`, for a key, an env file and a
+credential store. Controls: the same text quoted as data, `id_rsa.pub` spelled with a quote in it,
+and a project's `.npmrc` behind an escaped blank.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### G16 — an unquoted substitution does not hide the words after it (defect)
+
+This is §8's finding F5, moved here from the spill-guard plan's unit S6g. `split_segments` ends a segment at `$(`, `` ` ``,
+`<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
+in `git -C $(pwd) push --force origin main` the push is judged as a command named `push`.
+
+**Measure first.** Re-take F5's probes, on each rail and through the hook, and list what relies on the
+split: the inner command, which must still be judged, a subshell's `(`, and a `)` in a `case` arm.
+
+**Scope.** The words of the command around an unquoted substitution, on every rail that reads
+segments, with the inner command judged as now.
+
+**What must not change.**
+- The inner command's verdict, and that of `( cmd )`, a function's body and a `case` arm.
+- A substitution in double quotes, whose inside no walker reads (the script's header names it).
+- The verdict, the advisory key and the text for a command with no substitution.
+- A deletion with a substitution among its targets is still advised.
+
+**Fixtures.** Seen failing first: F5's commands, with each of the four spellings. Controls: the same
+text quoted as data, `echo $(true) push --force`, and a legal push whose `-C` value is a substitution.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
 ### 4.2 Deferred, with its prerequisite
 
 - **Forge hosts beyond the four listed** (GitHub Enterprise, self-hosted GitLab, `glab`).
@@ -639,8 +690,9 @@ this plan's own.
 ## 8. Findings
 
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
-citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later. Three findings:
-two proposed units, one fixed, none parked.
+citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4 and F5
+came from the spill-guard plan on 2026-12-24 (**DD-187**), which sends later ones here too. Five
+findings: four proposed units, one fixed, none parked.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -664,3 +716,19 @@ two proposed units, one fixed, none parked.
   only those holding a heredoc were. Check: `(trap '' XFSZ; ulimit -f 0; read -r v <<<x && echo "check is void"; printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"git push --force origin main"}}' | bash scripts/command-guard.sh 2>&1; echo "exit $?") | cat`,
   run from a `BASH_COMPAT=5.0 bash` — exit 0 means open, unless it says the check is void.
   **Disposition:** fixed on 2026-12-22 (**DD-175**); the same check now gives exit 2.
+- **F4 — a quote inside a file's name (2026-12-24; the spill-guard plan's F9), a proposed unit, G15.** A quote inside the name in an input
+  redirection hides a secret file from the read rail. Measured with `--command`: `cat ~/'.netrc'` and
+  `tr a b < "d"/id_rsa` are refused, and `tr a b < ~/'.netrc'`, `tr a b < "$HOME"/".netrc"` and
+  `tr a b < d/"id_rsa"` exit 0, before S1e and after it. Of the same class, an escaped blank in a home
+  directory's name hides its `.npmrc`, as an operand too: `cat '/home/a b/.npmrc'` is refused and
+  `cat /home/a\ b/.npmrc` exits 0. Quoting part of a path is ordinary. A backslash inside the file's
+  own name (`cat id\_rsa`) also passes and is evasion, not a mistake, as the script's header says of
+  `r\m`. It is none of the four fork kinds: the change is reversible, `split_words` is the precedent,
+  the version would be a PATCH like S1e's, and no process changes.
+- **F5 — an unquoted substitution (2026-12-24; the spill-guard plan's F10), a proposed unit, G16.** An unquoted substitution hides the words
+  after it. Measured with `--command`: `git -C "$(pwd)" push --force origin main` is refused, and
+  `git -C $(pwd) push --force origin main`, the same with backticks, `cat $(true) ~/.netrc` and
+  `git > >(tee log) push --force origin main` exit 0, before S6e and after it. The first is an ordinary
+  command, and the script's header names only the substitution inside double quotes. It is none of the
+  four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH
+  like S6e's, and no process changes.

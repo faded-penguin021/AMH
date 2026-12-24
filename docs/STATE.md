@@ -27,12 +27,13 @@ Live plans, each in `docs/plans/`, where a unit starts only on the owner's expli
 that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-04-spill-guard-borrowings.md`, adopted, ten findings, none parked: F1 to F7 fixed as
-  units S1b, S1c, S2b, S1d, S6d, S1e and S6e, F8 to F10 approved as units S6f, S1f and S6g. S1, S1b, S2, S1c, S2b,
-  S6a, S1d, S6d, S1e and S6e done; S6f, S1f, S6g and S3 approved, to run in that order under the plan runner, each with its own review, its
-  forks decided by Gemini 4 Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
-  **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
+  units S1b, S1c, S2b, S1d, S6d, S1e and S6e, F8 approved as unit S6f, F9 and F10 moved to the gap plan.
+  S1, S1b, S2, S1c, S2b, S6a, S1d, S6d, S1e and S6e done; S6f and then S3 approved, to run under the
+  plan runner, each with its own review, its forks decided by Gemini 4 Carbon; a finding about shell
+  parsing goes to the gap plan, one about a credential shape is added there as an approved unit (its
+  §2, items 4 to 9; **DD-176**, **DD-179**, **DD-187**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; the gap plan lists 3 findings, two proposed units and one fixed, and the cc-safety-net plan
+  nothing approved; the gap plan lists 5 findings, four proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -92,12 +93,14 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **The spill-guard plan got an end point: S6f, then S3; its shell-parsing findings F9 and
+  F10 moved to the gap plan as proposed units G15 and G16** (**DD-187**).
 - 2026-12-24 — **Spill-guard plan S6e: `>|x`, `>&log`, `{fd}>log` and an `&>log` inside a command no
   longer hide the command from every rail of the command guard; an unquoted substitution in front of the
-  subcommand (`git -C $(pwd) push --force`), which still does, is the plan's finding F10, unit S6g; folded into the unreleased 18.0.2** (**DD-186**).
+  subcommand (`git -C $(pwd) push --force`), which still does, is the gap plan's finding F5, unit G16; folded into the unreleased 18.0.2** (**DD-186**).
 - 2026-12-24 — **Spill-guard plan S1e: an escaped blank or quote in an input redirection's target no
   longer hides a secret file from the command guard; a quote inside the target's name, and an escaped
-  blank in the home directory of an `.npmrc`, which still do, are the plan's finding F9, unit S1f; folded into the unreleased 18.0.2** (**DD-185**).
+  blank in the home directory of an `.npmrc`, which still do, are the gap plan's finding F4, unit G15; folded into the unreleased 18.0.2** (**DD-185**).
 - 2026-12-24 — **Spill-guard plan S6d: a redirection in front of a command no longer hides it from the
   interpreter and hook-file advisories or from the ladder-`tail` warning; `>|`, `>&file` and `{fd}>` in
   front of a command and `&>file` inside one, which take it past every rail, and a redirection glued to an operand are the plan's
