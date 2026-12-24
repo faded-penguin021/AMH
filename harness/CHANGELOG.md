@@ -61,9 +61,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   body line may now carry a grep location, a line number, one diff marker and indentation, in that
   order. A location counts only where the key's header line starts with one too, so `key: value` or
   `host:port` after a bare header with no END marker is left alone. After one that starts with a
-  path, or with text that reads like one such as `ERROR:`, such a line goes. Still not reached, among others: a
-  path with a blank or a colon in it, and grep context lines printed without line numbers. The
-  token shapes have not changed.
+  path, or with text that reads like one such as `ERROR:`, such a line goes. Still not reached, among
+  others: the two-column markers of a merge diff, and mail quoting. The token shapes have not changed.
+- **The same holds for `git grep` on a revision, context lines without a number, and a path with a
+  blank or a colon.** `REV:PATH:`, `PATH-` and `C:\keys\id_rsa:1:` cannot be told from ordinary text by
+  their shape, so a body line there must start with what the key's own header line starts with, up to
+  a `:` or a `-`. After a header with no END marker, a single word behind that same text goes too.
+  Only the first 1000 bytes in front of the header are compared, and a path that starts with a blank, a
+  `-` or a `+` is not covered. The filter runs one more `sed`, and the output-redaction hook now ends
+  the line it adds to each text in a full stop, so that this rule cannot take it.
 - **The command guard no longer lets commands through where bash cannot write a temporary file.**
   On the same hosts it lost the words of every PowerShell command and the lines of every command
   that holds a heredoc, and without a working Python 3 it could not read any payload. Each was then

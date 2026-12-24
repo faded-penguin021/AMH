@@ -1923,6 +1923,49 @@ else
 	report no "advisory leakage: a long word of escapes is read in bounded time" "two runs took ${al_took}s"
 fi
 
+# --- redact.sh: a private key as grep and git grep really print it --------------
+# The self-test writes each location by hand. These lines come from the commands, so a grep that
+# spells a location another way fails here. The key is generated and its body is known by itself.
+kg="$WORK/key-grep"
+mkdir -p "$kg/my conf" "$kg/conf" && git -C "$kg" init -q
+{
+	printf -- '-----%s RSA PRIVATE KEY-----\n' BEGIN
+	for _ in 1 2 3 4; do head -c 48 /dev/urandom | base64 | tr -d '\n' && echo; done
+	printf 'QUJDREVGR0g=\n'
+	printf -- '-----%s RSA PRIVATE KEY-----\n' END
+} >"$kg/conf/id-rsa"
+cp "$kg/conf/id-rsa" "$kg/my conf/id rsa"
+grep -v -e '-----' "$kg/conf/id-rsa" >"$WORK/key-grep-body"
+git -C "$kg" add . && git -C "$kg" -c user.name=t -c user.email=t@example.invalid \
+	-c commit.gpgsign=false commit -qm key
+kg_case() { # kg_case <body lines the command prints> <command...>
+	local want=$1 name printed left rc in out
+	shift
+	name="a private key's body is redacted in: $*"
+	(cd "$kg" && "$@") >"$WORK/key-grep-out" 2>/dev/null
+	"${BASH:-bash}" "$ROOT/scripts/redact.sh" <"$WORK/key-grep-out" >"$WORK/key-grep-red"
+	rc=$?
+	printed=$(grep -cF -f "$WORK/key-grep-body" "$WORK/key-grep-out")
+	left=$(grep -cF -f "$WORK/key-grep-body" "$WORK/key-grep-red")
+	in=$(($(wc -l <"$WORK/key-grep-out"))) out=$(($(wc -l <"$WORK/key-grep-red"))) # BSD wc pads
+	if [ "$printed" -ne "$want" ]; then
+		report no "$name" "the command printed $printed body lines, expected $want, so the case tests nothing"
+	elif [ "$left" -ne 0 ]; then
+		report no "$name" "$left of $printed body lines left in the clear"
+	elif [ "$rc" -ne 0 ] || [ "$in" -ne "$out" ]; then
+		report no "$name" "exit $rc, $in lines in and $out out"
+	else
+		report ok "$name"
+	fi
+}
+kg_case 5 grep -r -A9 'BEGI[N]' conf
+kg_case 5 grep -r -C9 'QUJDREVGR0g=' conf
+kg_case 10 grep -rn -A9 'BEGI[N]' conf 'my conf'
+kg_case 10 git grep . HEAD
+kg_case 10 git grep -n . HEAD
+kg_case 10 git grep -A9 'BEGI[N]' HEAD
+kg_case 10 git grep -n -A9 'BEGI[N]' HEAD
+
 # --- redact.sh and redact-tool-output.sh: no temporary file can be written -----
 # Bash before 5.1 writes every heredoc and here-string to a temporary file, and a newer one does
 # above a size. Where none can be written the variable read from it stays empty, and a filter with

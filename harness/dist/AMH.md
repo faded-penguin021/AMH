@@ -757,7 +757,7 @@ through. One shape there is not a token and needs saying: a private key's value 
 BODY under its header, so a per-line class matching `-----BEGIN … PRIVATE KEY-----` redacts the
 label and prints the key. Handle a key printed as a BLOCK — anchored between its markers,
 matching only lines that are wholly base64 after an enumerated set of
-tool prefixes (`grep`, `cat -n`, a diff) — and say plainly what that does not reach: a prefix it does not name, and a key embedded in
+tool prefixes (`grep`, `cat -n`, a diff), or after a location its header line carries too — and say plainly what that does not reach: a prefix it does not name, and a key embedded in
 a JSON or logfmt line, which shares that line with other text. Both stay in the clear. An unanchored
 body pattern eats hashes and manifests; a length floor on the body leaks the short last line
 that every real key ends with. A marker over a live value is worse than no class at all, because

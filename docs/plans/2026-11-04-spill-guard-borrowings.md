@@ -9,7 +9,8 @@
 > **S1b is done (2026-12-24).**
 > **S2 is done (2026-12-24).**
 > **S1c is done (2026-12-24).**
-> **S2b is next, then S6a, S1d and S3; all four are approved, and no go-ahead is pending.**
+> **S2b is done (2026-12-24).**
+> **S6a is next, then S1d and S3; all three are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
 > owner, 2026-12-24).** S1c, S2b and S1d are §8's findings F2, F3
 > and F4.
@@ -449,7 +450,7 @@ the one the old script gives.
 **Acceptance.** Those fixtures pass, S1's and S1b's pass unchanged, and the header's accepted-miss
 line about `$'a\tb'` says what is true afterwards.
 
-#### S2b — private-key bodies behind three more grep locations (defect)
+#### S2b — private-key bodies behind three more grep locations (defect): done 2026-12-24
 
 This is §8's finding F3, approved under §2, item 9. S2's grammar leaves a key's body in the clear
 behind three locations.
@@ -689,7 +690,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   its blanks, is therefore not recognised, and a private key typed so, with `\n` for its line ends,
   loses its header only. The advisory record and report (S1b) repeat both, and a refusal (S1), which
   filters the same words, is expected to. The other token shapes hold no blank or line end.
-- **F3 (S2, 2026-12-24), approved as unit S2b (§2, item 9).** Three shapes outside S2's accepted grammar still print a key's body
+- **F3 (S2, 2026-12-24), approved as unit S2b (§2, item 9) and fixed there the same day.** Three shapes outside S2's accepted grammar still print a key's body
   under the marker, measured or read from the pattern: `grep -r -A<n>` without `-n`, whose context
   lines are `PATH-` with no number (5 of 5 lines left); `git grep` on a revision, whose location is
   `REV:PATH:` (5 of 5 left); and a path with a blank or a colon in it. The first two are ordinary

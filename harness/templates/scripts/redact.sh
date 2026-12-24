@@ -230,9 +230,10 @@ PATTERNS='
 # line pattern: git SHAs (40) and sha256 manifest hashes (64) are pure base64 characters, and a
 # bare pattern would redact every one of them.
 #
-# Not collapsed into a single marker per block, deliberately: that needs the hold space and a
-# flag, and a stateful sed inside the repo's entire secret scan buys one line of tidier output
-# for a construct nobody can read six months later. N marker lines say the same thing.
+# Not collapsed into a single marker per block, deliberately: that needs a flag carried from line to
+# line, for one line of tidier output. N marker lines say the same thing, and a caller may rely on
+# getting one line for each line it sent.
+#
 # A block is often printed by a tool that puts something in front of every line, and then no line
 # is wholly base64: a removed key in `git log -p`, `grep -rn` and `cat -n` each printed the whole
 # body under the marker (AMH ledger row DD178). So a body line may carry these, in this order and
@@ -253,9 +254,8 @@ PATTERNS='
 # one of those too, so `host:port` and the context line `k-5-key: value` go. `ERROR:`, a timestamp
 # and `{"key":` in front of the marker read as a location as well: any text may stand between the
 # two, because a key pasted into source code has some, and missing that key is worse. NOT reached,
-# so the body prints under the marker: a path with a blank or a colon in it (a Windows drive path,
-# `git grep <rev>`), grep context lines with no line number (`PATH-`), the `--` and ` -` of a
-# merge diff, mail quoting (`> `), and any other tool's prefix.
+# so the body prints under the marker: the `--` and ` -` of a merge diff, mail quoting (`> `), and any other
+# tool's prefix. The stage below reaches the locations this grammar cannot spell.
 #
 # This stage's sed program is delimited by `#`, because a location needs alternation: no `#` and
 # no `&` in any pattern here. The BEGIN pattern is deliberately the same text as the
@@ -266,6 +266,53 @@ KEY_BLOCK_END='-----END [A-Z ]*PRIVATE KEY-----'
 KEY_BLOCK_LOC='([^[:space:]:]+:([0-9]+:)?|[^[:space:]:]+-[0-9]+-|[0-9]+-)'
 # The tab is a real one: `\t` in a pattern is a GNU extension.
 KEY_BLOCK_BODY='( *[0-9]+'$'\t'')?[-+ ]?[[:space:]]*[A-Za-z0-9+/]+={0,2}[[:space:]]*$'
+
+# Three more locations cannot be told from ordinary text by their shape: `PATH-`, a context line
+# grep prints without a number, reads as a hyphenated word; `REV:PATH:`, from `git grep` on a
+# revision, holds a colon; and a path may hold blanks and colons of its own (`C:\keys\id_rsa`). So
+# this stage asks no shape of them. The header line vouches for the location: a body line may start
+# with any text the header line starts with too, up to a `:` or a `-` in both, and then a line
+# number followed by the same one of the two, and the rest of the grammar above (AMH ledger row DD181).
+#
+#   · On a header line, what stands in front of the marker goes to the hold space. Nothing there, or
+#     something that starts with a blank, a `-` or a `+`, vouches for nothing: a diff marker, a list
+#     bullet and indentation are no location. So the body behind a path that starts with one prints.
+#   · On any later line of the range that ends like a body line behind a `:` or a `-`, the held text
+#     is appended, compared through a back-reference, and cut off again. One line in, one line out.
+#   · Only the first 1000 bytes in front of the marker are held, the `:` or `-` among them. Without
+#     that bound a header line and a later line with tens of thousands of `:` or `-` each, as minified
+#     source can have, took memory until the system killed `sed`. Behind a longer path the body prints.
+#
+# A basic regular expression, unlike every other pattern here, because POSIX defines a back-reference
+# in no other kind. It has no alternation, hence one substitution for `:` and one for `-`.
+# `LC_ALL=C` makes `.` match any byte of a file name; the stages after this one run in the caller's
+# locale, where a `sed` may refuse a byte that is not text.
+#
+# Residue: after an unmatched header, one word goes behind that shared text, which need not be the
+# whole path. Behind a header at `my-conf/id_rsa:1:`, `my-file` and `my-conf/id_rsa-word` go, and so
+# does `my-conf/id_rsa-2026-01`; `well-known`, a date behind other text and `a-b/c` stay. In a log whose
+# lines all start alike, as syslog's do within a second, `<same start>: word` goes, and so does a key
+# logged that way.
+KEY_BLOCK_BODY_BASIC='\( *[0-9]\{1,\}'$'\t''\)\{0,1\}[-+ ]\{0,1\}[[:space:]]*[A-Za-z0-9+/]\{1,\}=\{0,2\}[[:space:]]*'
+KEY_BLOCK_250='.\{250\}'
+
+redact_located_key_blocks() {
+	LC_ALL=C sed -e "\\#$KEY_BLOCK_BEGIN#,\\#$KEY_BLOCK_END#{
+		\\#$KEY_BLOCK_BEGIN#{
+			h
+			s#$KEY_BLOCK_BEGIN.*##
+			s#^\\($KEY_BLOCK_250$KEY_BLOCK_250$KEY_BLOCK_250$KEY_BLOCK_250\\).*#\\1#
+			x
+			b
+		}
+		\\#[:-]$KEY_BLOCK_BODY_BASIC\$#{
+			G
+			s#^\\([^-+[:space:]].*\\):\\([0-9]\\{1,\\}:\\)\\{0,1\\}$KEY_BLOCK_BODY_BASIC\\n\\1[:-].*#[REDACTED:private_key_body]#
+			s#^\\([^-+[:space:]].*\\)-\\([0-9]\\{1,\\}-\\)\\{0,1\\}$KEY_BLOCK_BODY_BASIC\\n\\1[:-].*#[REDACTED:private_key_body]#
+			s#\\n.*##
+		}
+	}"
+}
 
 redact_key_blocks() {
 	sed -E \
@@ -295,10 +342,10 @@ filter() {
 		printf 'redact.sh: the pattern list came out empty or incomplete, so nothing was filtered and no output is passed on\n' >&2
 		return 1
 	fi
-	redact_key_blocks | sed -E -e "$script"
+	redact_located_key_blocks | redact_key_blocks | sed -E -e "$script"
 }
 
-# The filter's own baseline: the SAME two `sed` stages, with a script that holds no commands
+# The filter's own baseline: the SAME three `sed` stages, with a script that holds no commands
 # at all. Output is therefore what an unredacted stream looks like after this platform's sed
 # has copied it — no substitution, no range, nothing this file's patterns could have done.
 #
@@ -315,7 +362,7 @@ filter() {
 # that these same stages do not change on ANY input. Compare against this, and what remains is
 # redaction. That is weaker than byte-exactness with the file on disk, deliberately — a claim
 # that only holds on some platforms is worth less than a smaller one that holds on all of them.
-baseline() { sed -E -f /dev/null | sed -E -f /dev/null; }
+baseline() { LC_ALL=C sed -f /dev/null | sed -E -f /dev/null | sed -E -f /dev/null; }
 
 list_classes() {
 	local class regex
@@ -690,6 +737,110 @@ self_test_key_prefixes() {
 	fi
 }
 
+# A location that only the header line can vouch for: one with a blank or a colon in it, or one
+# with no line number behind it. Each block is written as grep or `git grep` prints it.
+self_test_key_shared_location() {
+	local t=$'\t' sha hash ctl p
+	sha=$(rand_class 'a-f0-9' 40)
+	hash=$(rand_class 'a-f0-9' 64)
+	local controls=('--verbose' "commit $sha" "$hash  scripts/redact.sh"
+		'well-known' 'on 2026-01-02' 'a-b/c' 'warning: key rotated, see docs/RUNBOOK.md')
+	# These five read as `PATH:` or `PATH-N-` and a word, so by themselves they go after any
+	# located header (see the residue cases above). Behind a location they stay.
+	local behind=("${controls[@]}" 'key: value' 'host:port' 'localhost:8080' 'file.go:12: error' '2026-01-02')
+
+	kb_block 'conf/id-rsa:' 'conf/id-rsa-'
+	kb_check 'key block, grep -r -A'
+	kb_block 'conf/id-rsa-' 'conf/id-rsa-'
+	kb_check 'key block, grep -r -C, every line a context line'
+	for p in 'HEAD:conf/id-rsa' 'HEAD~2:id_rsa' 'my conf/id rsa' 'a:b/id-rsa' 'v1-rc:my conf/a:b' \
+		'C:\keys\id_rsa' 'C:/my keys/id-rsa' '(standard input)'; do
+		kb_block "$p:" "$p:"
+		kb_check "key block, behind '$p:'"
+		kb_block "$p:1:" "$p:27:"
+		kb_check "key block, behind '$p:N:'"
+		kb_block "$p:" "$p-"
+		kb_check "key block, behind '$p-'"
+		kb_block "$p:1:" "$p-27-"
+		kb_check "key block, behind '$p-N-'"
+		kb_block "$p-9-" "$p:27:"
+		kb_check "key block, header a numbered context line of '$p'"
+	done
+	# The rest of the grammar follows such a location as it follows any other.
+	kb_block "HEAD:a b.patch:1:     1$t-  " "HEAD:a b.patch-27-    27$t-  "
+	kb_check 'key block, every prefix at once behind a revision'
+	kb_block 'HEAD:a.js:1:const k = "' 'HEAD:a.js-2-'
+	kb_check 'key block, header behind a revision and source text'
+
+	# The last body line: any length, padded or not.
+	kb_begin 'HEAD:a b:1:'
+	kb_body 'HEAD:a b:2:' 1
+	kb_body 'HEAD:a b:3:' 4
+	kb_body 'HEAD:a b-4-' 2 '=='
+	kb_body 'HEAD:a b-' 3 '='
+	kb_end 'HEAD:a b-6-'
+	kb_check 'key block, short last lines behind a shared location'
+
+	# Only the first 1000 bytes of the header line's location are compared; see the stage's comment.
+	p="a b$(printf '/%0249d' 0 0 0)"
+	kb_block "$p:1:" "$p-"
+	kb_check 'key block, behind a location of 750 bytes'
+	p+=$(printf '/%0249d' 0)
+	kb_begin "$p:1:"
+	kb_keep "$p-word"
+	kb_end "$p-"
+	kb_check 'the bound on the length of a shared location'
+	# File names need not be UTF-8. Only this stage is asked: the later ones run in the caller's
+	# locale, where a BSD sed may refuse the byte.
+	p=$'caf\xe9 a:b'
+	kb_begin "$p:1:"
+	kb_body "$p-"
+	kb_body "$p:3:" 22 '=='
+	if [ "$(printf '%s' "$KB_IN" | redact_located_key_blocks | grep -cxF '[REDACTED:private_key_body]')" -ne 2 ]; then
+		printf 'SELF-TEST FAIL: key block, behind a location that is not UTF-8\n' >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
+	KB_IN='' KB_WANT=''
+
+	# The location is the LAST header line's, also where the block before it never closed, and a
+	# header with none leaves none. After an END marker there is no location at all.
+	kb_begin 'HEAD:a b:'
+	kb_body 'HEAD:a b-'
+	kb_begin 'HEAD:c d:'
+	kb_keep 'HEAD:a b-word'
+	kb_body 'HEAD:c d-'
+	kb_end 'HEAD:c d-'
+	kb_keep 'HEAD:a b-word' 'HEAD:c d-word'
+	kb_begin 'HEAD:a b:'
+	kb_begin ''
+	kb_body ''
+	kb_keep 'HEAD:a b-word' '--verbose' '--'
+	kb_check 'the shared location is that of the last header line'
+
+	# No END: ordinary text stays, by itself and behind the header line's own location.
+	kb_begin 'HEAD:my conf/id-rsa:1:'
+	kb_body 'HEAD:my conf/id-rsa:2:'
+	kb_body 'HEAD:my conf/id-rsa-3-'
+	kb_keep "${controls[@]}"
+	for ctl in "${behind[@]}"; do kb_keep "HEAD:my conf/id-rsa:4:$ctl"; done
+	kb_keep 'HEAD:other file-word' 'my conf/id-rsa-word' 'HEAD:my confused' 'HEAD:my con-word'
+	kb_check 'ordinary text after an unmatched header behind a revision'
+	# A header line with no location in front of the marker vouches for nothing.
+	for ctl in '' '-' '+' ' ' "     1$t" '  - ' ' - ' '+- ' '- ' '-- ' 'x '; do
+		kb_begin "$ctl"
+		kb_keep "${behind[@]}" 'a b-word' 'HEAD:a b:word' ' -word' '  - item' '+- item' '+: value' 'x -word'
+		kb_check "ordinary text after an unmatched header behind '$ctl'"
+	done
+
+	# The residue: after an unmatched header, one word goes behind any text that the header line
+	# starts with too, up to a `:` or a `-` in both. That need not be the whole path.
+	kb_begin 'my conf-a/id_rsa:1:'
+	kb_gone 'my conf-a/id_rsa:4:Traceback' 'my conf-a/id_rsa-word' 'my conf-b/file' 'my conf:word'
+	kb_gone 'my conf-a/id_rsa-2026-01'
+	kb_keep 'my conf-b/file.txt' 'my conf/file' 'my conf-two words' 'my conf-a/id_rsa:2026-01' 'my conf-a/id_rsa-12:00'
+	kb_check 'the single-word residue behind a shared location'
+}
+
 self_test() {
 	# Positive cases. Every token is generated here and never written to disk.
 	st_redacted aws_access_key_id "AKIA$(rand_upper 16)"
@@ -738,6 +889,7 @@ self_test() {
 	st_untouched manifest_hash_line "$(rand_class 'a-f0-9' 64)"
 	# The same block as grep, cat -n and git print it.
 	self_test_key_prefixes
+	self_test_key_shared_location
 
 	# Shapes that were live and unmatched. `sk-proj-` is the one that matters most: it is
 	# OpenAI's current format, and the class named after that vendor stopped matching it

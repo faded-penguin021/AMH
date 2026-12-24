@@ -26,8 +26,8 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, four findings, none parked: F1 and F2 fixed as
-  units S1b and S1c, F3 and F4 approved as units S2b and S1d. S1, S1b, S2 and S1c done; S2b, S6a,
+- `2026-11-04-spill-guard-borrowings.md`, adopted, four findings, none parked: F1, F2 and F3 fixed as
+  units S1b, S1c and S2b, F4 approved as unit S1d. S1, S1b, S2, S1c and S2b done; S6a,
   S1d and S3 approved, to run in that order under the plan runner, each with its own review, its
   forks decided by Gemini 4 Carbon; a finding a unit makes is added there as an approved unit (its §2, items 4 to 9;
   **DD-176**, **DD-179**). S4, S5, S6b and S6c deferred.
@@ -92,6 +92,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S2b: `redact.sh` redacts a private key's body behind `git grep` on a
+  revision, context lines without a number, and a path with a blank or a colon, where the key's header
+  line starts with the same text; folded into the unreleased 18.0.2** (**DD-181**).
 - 2026-12-24 — **Spill-guard plan S1c: a credential typed as a `$'…'` word is recognised in a refusal,
   the advisory state and its report, or its name is withheld; no rail judges by the decoded text; an escaped quote in
   such a word hiding the rest of the command is the plan's finding F4, unit S1d; folded into the

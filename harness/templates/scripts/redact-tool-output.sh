@@ -244,7 +244,9 @@ def filter_leaf(leaf):
     # stream that lacked one — which it does — invisible here. The marker is generated per
     # call: a stored one would be a constant an input could carry, and 128 random bits cannot
     # be guessed by output produced before this process started.
-    mark = "AMH-REDACT-" + os.urandom(16).hex()
+    # It ends in a full stop because nothing `redact.sh` takes for a key body does: a bare hex
+    # word is one, after a header that never closed.
+    mark = "AMH-REDACT-" + os.urandom(16).hex() + "."
     sep = "\n" + mark + "\n"
     try:
         done = subprocess.run(
@@ -518,6 +520,19 @@ self_test() {
 		st_fail 'redacts a private key body carried in one JSON string' 'no body marker in the response'
 	else
 		st_pass 'redacts a private key body carried in one JSON string'
+	fi
+
+	# The marker line this hook appends must reach it unchanged whatever the output starts with: the
+	# key-block stages take a word behind text the header line shares, and a marker that is taken
+	# makes the hook stand down and leaves the raw output in place (AMH ledger row DD181).
+	body=$(rand_b64 64)
+	priv=$(printf -- 'AMH-REDACT:%sBEGIN RSA PRIVATE KEY%s\\n%s' "$dash" "$dash" "$body")
+	out=$(st_run "$(st_payload "$(printf '{"stdout":"%s\\n","stderr":""}' "$priv")")")
+	if grep -qF '[REDACTED:private_key_body]' < <(printf '%s' "$out") &&
+		! grep -qF "$body" < <(printf '%s' "$out"); then
+		st_pass 'an unclosed key block does not take the marker line of the hook'
+	else
+		st_fail 'an unclosed key block does not take the marker line of the hook' 'no answer, or the body is in it'
 	fi
 
 	# 3. A bare-string tool_response is a shape too, and it must stay a string.
