@@ -26,9 +26,6 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`: **finished** (2026-12-24), eleven findings, none proposed or
-  parked; the next session that commits on this branch moves it to `docs/history/` and drops this line first,
-  as a checkpoint of its own. S4, S5, S6b and S6c are deferred (**DD-191** to **DD-194**).
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 6 findings, five proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
@@ -90,6 +87,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **The finished spill-guard plan moved to `docs/history/`; its outcomes are ledger rows** (**DD-173** to
+  **DD-194**).
 - 2026-12-24 — **Spill-guard plan S3b, its last unit: `redact.sh` recognises Slack's `xapp-`,
   `xoxe.xapp-` and `xwfp-` tokens, a bare `xapp-` only with a number behind it; the plan is
   finished and its four deferred units are ledger rows** (**DD-190** to **DD-194**).
