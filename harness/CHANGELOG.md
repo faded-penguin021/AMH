@@ -11,8 +11,17 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
-## 18.0.2 — 2026-12-22
+## 18.1.0 — 2026-12-24
 
+- **`redact.sh` recognises four more token shapes.** AWS's service bearer tokens (`ABIA`) and
+  context-specific credentials (`ACCA`), Slack's refresh tokens (`xoxe-`), and an OpenAI key that has a
+  `-` or a `_` in it and none of the three named prefixes, known by the `T3BlbkFJ` in its middle. AWS and
+  Slack document theirs; OpenAI documents no key format, so that one rests on observed keys. The `xoxe.`
+  in front of a rotated Slack access token now goes with the token. The new classes are `aws_bearer_token`,
+  `aws_context_credential` and `openai_marked_key`.
+- **`ACCA` needs more than its length to count,** because it is a run of nucleotides too: a line of
+  DNA or RNA in the letters `A C G T U N` is left alone. One of the six characters behind `ACCA` must be
+  another capital or a digit, with ten more behind it, so a protein sequence may still be redacted.
 - **A command guard refusal no longer repeats a credential it found in the command.** A refusal
   names what it refused, and a path, a ref, a variable or a heredoc delimiter can hold a token,
   which went out again in the refusal, where no output filter sees it. Each such name now goes
@@ -62,7 +71,7 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   order. A location counts only where the key's header line starts with one too, so `key: value` or
   `host:port` after a bare header with no END marker is left alone. After one that starts with a
   path, or with text that reads like one such as `ERROR:`, such a line goes. Still not reached, among
-  others: the two-column markers of a merge diff, and mail quoting. The token shapes have not changed.
+  others: the two-column markers of a merge diff, and mail quoting.
 - **The same holds for `git grep` on a revision, context lines without a number, and a path with a
   blank or a colon.** `REV:PATH:`, `PATH-` and `C:\keys\id_rsa:1:` cannot be told from ordinary text by
   their shape, so a body line there must start with what the key's own header line starts with, up to
@@ -126,10 +135,11 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 
 ### Upgrading
 
-Copy the 18.0.2 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
+Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
 `test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
 directory. If a machine-mode copy of the guard is installed, refresh it
-as `docs/UPGRADING.md` describes. Nothing else is required.
+as `docs/UPGRADING.md` describes. Nothing else is required. The ladder's secret scan uses the same
+filter, so a file that holds one of the four new shapes now fails it.
 
 ## 18.0.1 — 2026-12-06
 

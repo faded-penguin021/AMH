@@ -545,7 +545,7 @@ reason_value() { # reason_value <word of the command> [1 when a scanner cut it] 
 # or nothing: a status other than 0, an answer over the bound, or one whose last line is not the
 # canary REDACTED is a failure, and whatever was captured is dropped. The canary is a made-up token
 # on a line of its own after the text: a filter that stopped early never reached it, and one that
-# ran with no patterns, as releases before 18.0.2 could (AMH ledger row DD174), hands it back
+# ran with no patterns, as releases before 18.1.0 could (AMH ledger row DD174), hands it back
 # as it was. It is spelled in two pieces so that this file holds no token shape. The filter's
 # stderr is discarded, never forwarded. Machine mode has no filter: it runs nothing that happens to sit
 # near the copy, for the reason it reads no `amh.conf`.

@@ -16,11 +16,12 @@
 > **S1e is done (2026-12-24).**
 > **S6e is done (2026-12-24).**
 > **S6f is done (2026-12-24).**
-> **S3 is next and closes the plan; it is approved, and no go-ahead is pending.**
+> **S3 is done (2026-12-24).**
+> **S3b is next and closes the plan; it is approved, and no go-ahead is pending.**
 > **The owner set an end point on 2026-12-24 (§2, item 9): a finding about how the guard reads
 > shell text goes to the command-guard gap plan; only a credential-shape finding still becomes a
 > unit here.** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2 to F8; F9 and F10 moved to
-> the gap plan.
+> the gap plan. S3b is F11, a credential shape.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -287,7 +288,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S3 → S3b**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -638,7 +639,7 @@ the same text quoted as data, and a glued redirection on an operand that names n
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### S3 — four token shapes (rule widening)
+#### S3 — four token shapes (rule widening): done 2026-12-24
 
 - **Vendor verification first (F5).** Check each family against primary vendor documentation
   before calling it a current credential format. AWS publishes its identifier prefixes and Slack
@@ -655,6 +656,25 @@ the same text quoted as data, and a glued redirection on an operand that names n
     punctuation;
   - clean near-matches: one character short, the prefix with no separator, and `ACCA` as an
     acronym in prose. `ACCA` is named as residue in the header, the way `ASIA` already is.
+
+#### S3b — Slack's app-level and workflow tokens (rule widening)
+
+This is §8's finding F11, approved under §2, item 9. Slack documents `xapp-`, `xoxe.xapp-` and `xwfp-`
+beside the types `slack_token` knows (docs.slack.dev, "Tokens" and "Using token rotation", read
+2026-12-24), and `redact.sh` passes all three through.
+
+**Measure first.** Re-take F11's probes, and look the three prefixes up again.
+
+**Scope.** Those three prefixes, in the `slack_token` class. No other vendor and no other class. No row
+may hold a `|`, so this takes more rows of that class, and `--classes` must still name it once.
+
+**What must not change.** Every shape S3 added, and the order of the rows.
+
+**Fixtures.** Seen failing first: each prefix, complete removal, an overlength body, adjacent punctuation.
+Clean near-matches: one character short, and the prefix with no separator.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged. As the last unit it also
+closes the plan (§2, item 8).
 
 ### 4.2 Deferred, each with prerequisites
 
@@ -852,3 +872,8 @@ name denial needs precision evidence first. Rev 1 supplied none.
   after it. They are findings F4 and F5 there, proposed units G15 and G16, and are not run here.
 - **S6f's finding (2026-12-24) went to the gap plan** under §2, item 9: a redirection glued to an
   operand still hides the hook in a PowerShell command. It is finding F6 there.
+- **F11 (S3, 2026-12-24), approved as unit S3b (§2, item 9).** Three more token types that Slack documents
+  pass through `redact.sh`: `xapp-`, `xoxe.xapp-` and `xwfp-`. Measured with generated tokens piped through the
+  filter: all three came out unchanged, before S3 and after it. Replay: pipe `xapp-1-` and 60 random
+  letters through `scripts/redact.sh`. It is none of the four fork kinds: the change is reversible,
+  Slack's documentation is the spec, the version follows S3's, and no process changes.

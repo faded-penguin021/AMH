@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 18.0.2** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 18.1.0** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -26,12 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, ten findings, none parked: F1 to F8 fixed as
-  units S1b, S1c, S2b, S1d, S6d, S1e, S6e and S6f, F9 and F10 moved to the gap plan.
-  S1, S1b, S2, S1c, S2b, S6a, S1d, S6d, S1e, S6e and S6f done; S3, the last, approved, to run under the
-  plan runner, with its own review, its forks decided by Gemini 4 Carbon; a finding about shell
-  parsing goes to the gap plan, one about a credential shape is added there as an approved unit (its
-  §2, items 4 to 9; **DD-176**, **DD-179**, **DD-187**). S4, S5, S6b and S6c deferred.
+- `2026-11-04-spill-guard-borrowings.md`, adopted, eleven findings, none parked: only S3b is left to
+  run, approved, under the plan runner; its Status and §2, items 4 to 9, say how (**DD-176**,
+  **DD-179**, **DD-187**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
   nothing approved; the gap plan lists 6 findings, five proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
@@ -53,8 +50,8 @@ Operational gotchas:
 > as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
 > why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
-**OPEN — tag `amh-v18.0.2` once the train carrying it merges** (Cut a harness release:
-tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.2` — no output means
+**OPEN — tag `amh-v18.1.0` once the train carrying it merges** (Cut a harness release:
+tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
 
 **OPEN (2026-12-06) — continue measuring the constitution's cost, or close the question?**
@@ -93,78 +90,17 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
-- 2026-12-24 — **Spill-guard plan S6f: a redirection behind a command, glued to an operand or between
-  an option and its value, no longer hides the hook file or the deletion from its one-time advisory;
-  in PowerShell it still does, the gap plan's finding F6; folded into the unreleased 18.0.2** (**DD-188**).
-- 2026-12-24 — **The spill-guard plan got an end point: S6f, then S3; its shell-parsing findings F9 and
-  F10 moved to the gap plan as proposed units G15 and G16** (**DD-187**).
-- 2026-12-24 — **Spill-guard plan S6e: `>|x`, `>&log`, `{fd}>log` and an `&>log` inside a command no
-  longer hide the command from every rail of the command guard; an unquoted substitution in front of the
-  subcommand (`git -C $(pwd) push --force`), which still does, is the gap plan's finding F5, unit G16; folded into the unreleased 18.0.2** (**DD-186**).
-- 2026-12-24 — **Spill-guard plan S1e: an escaped blank or quote in an input redirection's target no
-  longer hides a secret file from the command guard; a quote inside the target's name, and an escaped
-  blank in the home directory of an `.npmrc`, which still do, are the gap plan's finding F4, unit G15; folded into the unreleased 18.0.2** (**DD-185**).
-- 2026-12-24 — **Spill-guard plan S6d: a redirection in front of a command no longer hides it from the
-  interpreter and hook-file advisories or from the ladder-`tail` warning; `>|`, `>&file` and `{fd}>` in
-  front of a command and `&>file` inside one, which take it past every rail, and a redirection glued to an operand are the plan's
-  findings F7 and F8, units S6e and S6f; folded into the unreleased 18.0.2** (**DD-184**).
-- 2026-12-24 — **Spill-guard plan S1d: an escaped quote inside a `$'…'` word no longer hides the rest
-  of the command from the command guard; where the guard may misplace such a word it reads the command
-  both ways and the stricter verdict wins; an escaped blank or quote in a redirection's target, which hides
-  a secret file, is the plan's finding F6, unit S1e; folded into the unreleased 18.0.2** (**DD-183**).
-- 2026-12-24 — **Spill-guard plan S6a: the command guard reads past the options of `sudo`, `nice`,
-  `time`, `command`, `exec`, `nohup` and `builtin`, so `sudo -u root rm -rf /` gets the verdict `rm -rf /`
-  gets; a redirection in front of a command, which hides it from two advisories, is the plan's
-  finding F5, unit S6d; folded into the unreleased 18.0.2** (**DD-182**).
-- 2026-12-24 — **Spill-guard plan S2b: `redact.sh` redacts a private key's body behind `git grep` on a
-  revision, context lines without a number, and a path with a blank or a colon, where the key's header
-  line starts with the same text; folded into the unreleased 18.0.2** (**DD-181**).
-- 2026-12-24 — **Spill-guard plan S1c: a credential typed as a `$'…'` word is recognised in a refusal,
-  the advisory state and its report, or its name is withheld; no rail judges by the decoded text; an escaped quote in
-  such a word hiding the rest of the command is the plan's finding F4, unit S1d; folded into the
-  unreleased 18.0.2** (**DD-180**).
-- 2026-12-24 — **The spill-guard plan's findings run as units instead of queueing: F2 and F3 are
-  units S1c and S2b, and later ones are approved in advance** (**DD-179**).
-- 2026-12-24 — **Spill-guard plan S2: `redact.sh` redacts a private key's body when `grep`, `cat -n`,
-  `nl` or a diff puts a prefix on each line, a grep location counting only behind a header line that
-  starts with one; three shapes outside that grammar listed as the plan's finding F3; folded into the
-  unreleased 18.0.2** (**DD-178**).
-- 2026-12-24 — **Spill-guard plan S1b: the destructive advisory's state files, its report and the
-  ladder's repeat of it no longer hold a token from a deletion's target; a line that was filtered
-  is keyed on a digest; folded into the unreleased 18.0.2** (**DD-177**).
-- 2026-12-24 — **The spill-guard plan made ready for the plan runner: S1b approved to run first,
-  forks to Gemini 4 Carbon, each unit's review, done marker and close spelled out** (**DD-176**).
-- 2026-12-22 — **The command guard judges PowerShell commands, commands with a heredoc and hosts
-  with no Python 3 where bash cannot write a temporary file: the gap plan's finding F3, fixed;
-  folded into the unreleased 18.0.2** (**DD-175**).
-- 2026-12-22 — **`redact.sh` and the output-redaction hook keep working where bash cannot write a
-  temporary file, and `redact.sh` refuses when its pattern list is empty or incomplete; folded into the unreleased
-  18.0.2. DD-165 superseded; the same defect in the command guard is the gap
-  plan's finding F3** (**DD-174**).
-- 2026-12-22 — **Spill-guard plan S1: a command guard refusal no longer repeats a token: every
-  name from the command goes whole through `redact.sh` before it is shown, and is withheld when
-  the filter fails; drafted as PATCH 18.0.2. The runbook's Antigravity paragraph names the
-  stand-down exits as the gap plan's finding F2. The `amh-v18.0.1` queue item closed, the tag
-  seen on `origin` at `a67aeae` that day** (**DD-173**).
-- 2026-12-14 — **The shipped suite's no-cap queue-item case stops failing when a fixture's random HEAD
-  hash holds `800`: its needle counts the digits only where no hex digit touches them;
-  folded into the unreleased 18.0.1 at the owner's choice** (**DD-172**).
-- 2026-12-14 — **The scenario-04 arm builder checks scenario 03's world out with git and copies
-  it with `cp`, so its refused link survives a host `tar` that saves outward links as files; a
-  selftest case builds the arm under such a stand-in `tar`. DD-168 superseded; a macOS-only
-  link-target comparison in an older case parked** (**DD-171**).
-- 2026-12-06 — **Two pilot replays of the constitution-cost question: no correctness effect,
-  spend ×1.7 and ×8.1, the ladder catching hygiene only; the queue item now asks whether to
-  continue** (**DD-170**).
-- 2026-12-06 — **The Freehand preprint (arXiv 2612.02442) read against AMH, and a git-only look
-  at a downstream repository's history: overhead measured, correctness not; a controlled replay
-  queued for the owner** (**DD-169**).
-- 2026-12-06 — **The shipped suite's PATH shims no longer loop on a wrapper that runs "the next
-  one on PATH": a shim for a script chains to the next copy through a one-file directory, and a
-  chain of only scripts exits 127; drafted as PATCH 18.0.1, a per-case wall-clock bound and compiled wrappers parked.
-  The `amh-v18.0.0` queue item closed, the tag seen on `origin` at `d0ed26e` that day**
-  (**DD-166**, **DD-167**; the conformance self-test's failure under a host `tar` stand-in parked,
-  **DD-168**).
+- 2026-12-24 — **Spill-guard plan S3: `redact.sh` recognises `ABIA`, `ACCA`, `xoxe-` and the OpenAI key with
+  a marker in it, and leaves DNA alone; Slack's `xapp-` and `xwfp-`, still missed, are the plan's finding
+  F11, unit S3b; the unreleased draft goes from 18.0.2 to MINOR 18.1.0** (**DD-189**).
+- 2026-12-22 through 2026-12-24 — **The 18.0.2 draft, folded: spill-guard plan S1, S1b, S1c, S1d, S1e,
+  S2, S2b, S6a, S6d, S6e and S6f, the two fixes for hosts where bash cannot write a temporary file, the
+  owner's advance approval of finding units and its end point, and the `amh-v18.0.1` queue item
+  closed** (**DD-173** to **DD-188**).
+- 2026-12-06 through 2026-12-14 — **The 18.0.1 train, folded: PATH shims that loop on a wrapper, a
+  flaking queue-item case, scenario 04 under a host `tar` stand-in, the Freehand preprint and the two
+  replays behind the open queue item on the constitution's cost, and the `amh-v18.0.0` queue item
+  closed** (**DD-166** to **DD-172**).
 - 2026-11-26 through 2026-12-05 — **The 18.0.0 train, folded, and the descriptive prose brought
   up to it afterwards: the queue-cycle plan rev 2 to M8c (a finding's default triage, a plan
   retiring on its own trigger, bounded Owner-queue items, checks that never end in silence, CRLF

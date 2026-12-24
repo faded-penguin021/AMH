@@ -48,18 +48,26 @@ set -euo pipefail
 # both to a temporary file, so with no writable temporary directory the list came out EMPTY and
 # the filter passed every token through with exit 0 (AMH ledger row DD174). A `'` inside a row is
 # written `'\''`.
+#
+# `slack_webhook` comes first, because its URL may hold any other token, whose marker would keep the
+# row from matching. The `sk-` rows whose body holds `-` and `_` come next: such a body can hold text
+# another row matches by itself, and that row, run first, would leave the rest in the clear. The three
+# named OpenAI families stand before `openai_marked_key`, so that they keep their names.
 PATTERNS='
-		aws_access_key_id	AKIA[0-9A-Z]{16,}
-		aws_temp_key	ASIA[0-9A-Z]{16,}
-		github_pat	github_pat_[A-Za-z0-9_]{20,}
-		github_token	gh[pousr]_[A-Za-z0-9]{20,}
-		gitlab_pat	glpat-[A-Za-z0-9_-]{20,}
-		slack_token	xox[abprs]-[A-Za-z0-9-]{10,}
 		slack_webhook	https://([^]/?#@[:space:]"'\''`,;<>{}()]*@)?hooks\.slack\.com/services/[A-Za-z0-9/_-]{20,}
 		anthropic_key	sk-ant-[A-Za-z0-9_-]{20,}
 		openai_project_key	sk-proj-[A-Za-z0-9_-]{20,}
 		openai_service_key	sk-svcacct-[A-Za-z0-9_-]{20,}
 		openai_admin_key	sk-admin-[A-Za-z0-9_-]{20,}
+		openai_marked_key	sk-[A-Za-z0-9_-]{20,}T3BlbkFJ[A-Za-z0-9_-]{20,}
+		aws_access_key_id	AKIA[0-9A-Z]{16,}
+		aws_temp_key	ASIA[0-9A-Z]{16,}
+		aws_bearer_token	ABIA[0-9A-Z]{16,}
+		aws_context_credential	ACCA[ACGNTU]{0,5}[0-9BD-FH-MO-SV-Z][0-9A-Z]{10,}
+		github_pat	github_pat_[A-Za-z0-9_]{20,}
+		github_token	gh[pousr]_[A-Za-z0-9]{20,}
+		gitlab_pat	glpat-[A-Za-z0-9_-]{20,}
+		slack_token	(xoxe\.)?xox[abeprs]-[A-Za-z0-9-]{10,}
 		openai_key	sk-[A-Za-z0-9]{32,}
 		google_api_key	AIza[0-9A-Za-z_-]{35,}
 		npm_token	npm_[A-Za-z0-9]{36,}
@@ -75,7 +83,7 @@ PATTERNS='
 
 # No regex here may contain `|` or `&`: the generated substitution is `s|regex|repl|g`,
 # so a `|` would terminate the command and a `&` in a replacement would re-insert the
-# match. That is why the OpenAI families are four rows rather than one alternation.
+# match. That is why the OpenAI families are five rows rather than one alternation.
 #
 # Notes on the two shapes that are not a bare token — both are far more able to eat
 # ordinary build output than a prefixed token is, and a filter that mangles ordinary
@@ -182,6 +190,21 @@ PATTERNS='
 # run-together region identifier). AWS STS keys are worth the class, and the exposure is
 # the same shape `AKIA` has carried since the beginning — but if this ever fires on real
 # output, tighten it here rather than deleting the class.
+#
+# `ACCA` is an acronym too, and beyond that a run of nucleotides: with the plain form the other AWS
+# rows have, about one 60-letter line of DNA in seven was redacted, and a FASTA file in the tree
+# failed the secret scan. So one of the first six characters behind it must be no nucleotide letter
+# (`A C G T U`, and `N` for an unknown one). Residue: any other unbroken run of capitals and digits
+# that holds `ACCA`, such a character and ten more behind it goes, 15 in all at the least: a protein
+# sequence, or DNA with another ambiguity code. And about one real identifier in 23,000 is missed, the
+# one whose first six are all such letters.
+#
+# What the vendors document, looked up on 2026-12-24 (AMH ledger row DD189). AWS: `ABIA`, a service
+# bearer token, and `ACCA`, a context-specific credential, both with no length. Slack: `xoxe-`, a
+# refresh token, and `xoxe.` in front of a rotated access token. OpenAI documents no key format:
+# the `T3BlbkFJ` in the middle of its keys, and the 20 characters on each side of it, are OBSERVED.
+# An `sk-` key with neither the marker nor a name of its own, and a `-` or `_` in it, is missed, or
+# loses only the part in front of that character.
 
 # --- the one shape that is not a token --------------------------------------
 # Every class above is a per-LINE substitution, which is all a token needs: a token is one
@@ -841,6 +864,80 @@ self_test_key_shared_location() {
 	kb_check 'the single-word residue behind a shared location'
 }
 
+# The families of AMH ledger row DD189. Every token is generated, and the OpenAI marker is put
+# together from two pieces, so that this file stays clean under its own filter.
+self_test_newer_families() {
+	local marker
+	marker="T3Blbk"
+	marker="${marker}FJ"
+
+	# An overlength body is digits, because 40 random capitals now and then hold another row's prefix.
+	st_redacted aws_bearer_token "ABIA$(rand_upper 16)"
+	st_redacted aws_bearer_token "ABIA$(rand_class '0-9' 40)"
+	st_redacted aws_bearer_token "\"ABIA$(rand_upper 16)\"," '"[REDACTED:aws_bearer_token]",'
+	st_untouched aws_bearer_short "id ABIA$(rand_upper 15) end"
+	st_untouched aws_bearer_separator "id ABIA-$(rand_upper 16) end"
+
+	# A character that is no nucleotide stands early in each body, so that the row matches by
+	# construction and not on most draws.
+	st_redacted aws_context_credential "ACCAQ$(rand_class '0-9' 40)"
+	st_redacted aws_context_credential "(ACCAQ$(rand_upper 15))." '([REDACTED:aws_context_credential]).'
+	# On one line, a body of 16 for each such character in the first place, then for each nucleotide
+	# letter in front of one, then for each place the first such character may take.
+	local c tokens='' want=''
+	for c in 0 1 2 3 4 5 6 7 8 9 B D E F H I J K L M O P Q R S V W X Y Z \
+		A7 C7 G7 N7 T7 U7 GG7 GGG7 GGGG7 GGGGG7; do
+		tokens+="ACCA$c$(rand_upper $((16 - ${#c}))) "
+		want+='[REDACTED:aws_context_credential] '
+	done
+	st_redacted aws_context_credential "$tokens" "$want"
+	st_untouched aws_context_short "id ACCAGTGAC7$(rand_upper 9) end"
+	st_untouched aws_context_short_first "id ACCAQ$(rand_upper 9) end"
+	st_untouched aws_context_separator "id ACCA-$(rand_upper 16) end"
+	st_untouched aws_context_acronym "The ACCA qualification, ACCA2024 and ACCAMEMBERS are prose"
+	# ACCA is a nucleotide sequence too, and a filter that eats a FASTA line fails the ladder's scan.
+	st_untouched nucleotides_dna "seq GGTACCA$(rand_class ACGT 60) end"
+	st_untouched nucleotides_masked "seq GGTACCANNNNNNNNNNNNNNNNNNNN$(rand_class ACGTN 40) end"
+	st_untouched nucleotides_rna "seq GGUACCA$(rand_class ACGU 60) end"
+
+	st_redacted slack_token "xoxe-1-$(rand_alnum 146)"
+	st_redacted slack_token "xoxe-$(rand_alnum 10)"
+	st_redacted slack_token "refresh_token='xoxe-1-$(rand_alnum 146)';" "refresh_token='[REDACTED:slack_token]';"
+	# A rotated access token: the prefix goes with the rest.
+	st_redacted slack_token "xoxe.xoxb-1-$(rand_alnum 160)"
+	st_redacted slack_token "xoxe.xoxp-1-$(rand_alnum 160)"
+	st_redacted slack_token "xoxe/xoxb-1-$(rand_alnum 40)" 'xoxe/[REDACTED:slack_token]'
+	st_untouched slack_refresh_short "id xoxe-$(rand_alnum 9) end"
+	st_untouched slack_refresh_separator "id xoxe$(rand_alnum 30) end"
+
+	st_redacted openai_marked_key "sk-None-$(rand_alnum 20)$marker$(rand_alnum 20)"
+	st_redacted openai_marked_key "sk-$(rand_alnum 9)_$(rand_alnum 30)-$marker$(rand_alnum 9)_$(rand_alnum 60)"
+	st_redacted openai_marked_key "key=\"sk-$(rand_alnum 9)_$(rand_alnum 10)$marker$(rand_alnum 9)-$(rand_alnum 10)\"," \
+		'key="[REDACTED:openai_marked_key]",'
+	# A longer body in one unbroken run, which the generic `sk-` row takes the front of.
+	st_redacted openai_marked_key "sk-$(rand_alnum 40)_$(rand_alnum 9)$marker$(rand_alnum 9)_$(rand_alnum 30)"
+	# Each body below holds text another row matches by itself. With that row first, its marker goes
+	# in the middle, and one end or both print.
+	st_redacted openai_marked_key "sk-a_$(rand_alnum 9)_AKIA$(rand_upper 16)_$(rand_alnum 9)$marker$(rand_alnum 20)"
+	st_redacted openai_marked_key "sk-a_$(rand_alnum 9)-ghp_$(rand_alnum 20)-$(rand_alnum 9)$marker$(rand_alnum 20)"
+	st_redacted openai_marked_key "sk-a_$(rand_alnum 9)-xoxb-$(rand_alnum 20)_$(rand_alnum 9)$marker$(rand_alnum 20)"
+	st_redacted openai_marked_key "sk-a_$(rand_alnum 20)$marker$(rand_alnum 20)_hf_$(rand_alnum 30)-z"
+	st_redacted openai_marked_key "sk-a_$(rand_alnum 20)$marker$(rand_alnum 20)_ABIA$(rand_upper 16)-z"
+	# The families with a name of their own keep it, marker or not.
+	st_redacted openai_project_key "sk-proj-$(rand_alnum 40)_$(rand_alnum 20)$marker$(rand_alnum 40)-$(rand_alnum 9)"
+	st_redacted openai_service_key "sk-svcacct-$(rand_alnum 40)_$(rand_alnum 20)$marker$(rand_alnum 40)"
+	st_redacted openai_admin_key "sk-admin-$(rand_alnum 40)_$(rand_alnum 20)$marker$(rand_alnum 40)"
+	st_redacted openai_project_key "sk-proj-$(rand_alnum 9)_AKIA$(rand_upper 16)_$(rand_alnum 9)$marker$(rand_alnum 20)"
+	# A webhook URL that carries such a key goes whole: with the key's row first, the brackets of its
+	# marker kept the webhook row from matching, and the webhook's own secret printed.
+	st_redacted slack_webhook "https://amh:sk-proj-$(rand_alnum 30)@hooks.slack.com/services/$(rand_alnum 30)"
+	st_redacted slack_webhook "https://hooks.slack.com/services/$(rand_alnum 9)/sk-proj-$(rand_alnum 30)"
+	st_untouched openai_marked_short_front "id sk-$(rand_alnum 8)X_$(rand_alnum 9)$marker$(rand_alnum 9)-$(rand_alnum 10) end"
+	st_untouched openai_marked_short_back "id sk-$(rand_alnum 8)X_$(rand_alnum 10)$marker$(rand_alnum 9)-$(rand_alnum 9) end"
+	st_untouched openai_marked_separator "id sk$(rand_alnum 8)X_$(rand_alnum 20)$marker$(rand_alnum 30) end"
+	st_untouched openai_marker_alone "the marker $marker by itself"
+}
+
 self_test() {
 	# Positive cases. Every token is generated here and never written to disk.
 	st_redacted aws_access_key_id "AKIA$(rand_upper 16)"
@@ -900,6 +997,7 @@ self_test() {
 	st_redacted aws_temp_key "ASIA$(rand_upper 16)"
 	st_redacted gitlab_pat "glpat-$(rand_alnum 20)"
 	st_redacted huggingface_token "hf_$(rand_alnum 34)"
+	self_test_newer_families
 	# Both are assembled in pieces for the same reason as the private-key block above:
 	# written out whole, the fixture line would itself match the pattern it tests and
 	# this file would stop being clean under its own filter.
