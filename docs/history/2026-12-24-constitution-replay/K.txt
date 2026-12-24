@@ -1,0 +1,7 @@
+Fix this bug report.
+
+"I switched on Night Light, Follow circadian scaling and the extended temperature range together and pressed Apply once, in daylight. The screen stayed at about 4082 K, the device's own maximum, when the circadian schedule asked for 7308 K. It stayed there for as long as I waited. Switching the extended range off and on again made it take hold."
+
+What is known: the Night Light temperature key on the device was found back at 4082 after the Apply. Two causes are possible and neither is confirmed: the OS acting on the Night Light switch-on after the app's own temperature write, or a Shizuku bind that did not answer in time, so the write was clamped to the device's range. The fix must cover both.
+
+Wanted: the circadian temperature takes hold after a single Apply, and a key that has been moved off it is corrected by the regular one-minute tick. The first correction must not wait for that tick: check once, 5 seconds after each circadian apply, with the delay exposed as `DisplayTogglesCoordinator.RECHECK_DELAY_MS`.

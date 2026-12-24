@@ -51,12 +51,11 @@ Operational gotchas:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
 
-**OPEN (2026-12-06) — continue measuring the constitution's cost, or close the question?**
-(**DD-169**, **DD-170**). Two pilot replays found no correctness effect, spend ×1.7 and ×8.1, and
-the ledger's value unmeasured. Options: (a) a middle arm (minimal rule file plus the guard rung)
-and units whose right answer rests on a ledger row; (b) close at DD-170. Recommendation: (a),
-the middle arm first, because it is cheapest and could keep the hygiene without most of the spend.
-
+**OPEN (2026-12-24) — constitution cost: is the fresh-context review what earns the spend?** (**DD-195**).
+The middle arm cost 10% and 16% of the full arm's extra spend, but only the full arm, whose reviewer
+caught one of the cases, met one unit's requirement. Options: (a) three runs each of the middle arm,
+the middle arm plus one review, and the full arm on that unit, about $50 at list price (estimated);
+(b) close at DD-195 and change nothing. Recommendation: (a), because one run per arm proves neither.
 
 ## Decided non-items (don't re-litigate without new evidence)
 
@@ -87,6 +86,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Constitution replay, middle arm: 10% and 16% of the extra spend, guards green, the claim
+  not shown; the kit and results are in `docs/history/2026-12-24-constitution-replay/`** (**DD-195**).
 - 2026-12-24 — **The finished spill-guard plan moved to `docs/history/`; its outcomes are ledger rows** (**DD-173** to
   **DD-194**).
 - 2026-12-24 — **Spill-guard plan S3b, its last unit: `redact.sh` recognises Slack's `xapp-`,
