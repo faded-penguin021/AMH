@@ -113,6 +113,13 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   longer read as naming a second ref. A shell without `&>`, such as `dash`, runs that text as a
   command. A substitution without double quotes, as in `git -C $(pwd) push --force`, still
   hides the words after it.
+- **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
+  .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
+  read the redirection as part of the hook's name, or as the program. They now get the one-time
+  advisory. So does an `rm`, `mv` or `chmod` whose glued redirection writes to the hook or reads
+  it, as in `rm x >.git/hooks/pre-push`; with a blank behind the `>` it already did. An option no
+  longer takes a redirection for its value, so `chmod --reference >log .git/hooks/pre-push f`,
+  which only reads the hook's mode, is not advised.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

@@ -15,7 +15,8 @@
 > **S6d is done (2026-12-24).**
 > **S1e is done (2026-12-24).**
 > **S6e is done (2026-12-24).**
-> **S6f is next, then S3, which closes the plan; both are approved, and no go-ahead is pending.**
+> **S6f is done (2026-12-24).**
+> **S3 is next and closes the plan; it is approved, and no go-ahead is pending.**
 > **The owner set an end point on 2026-12-24 (§2, item 9): a finding about how the guard reads
 > shell text goes to the command-guard gap plan; only a credential-shape finding still becomes a
 > unit here.** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2 to F8; F9 and F10 moved to
@@ -616,7 +617,7 @@ a pipe directly behind a redirection's target, and `echo {fd} >file`.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### S6f — a redirection glued to an operand does not hide the hook from its advisory (defect)
+#### S6f — a redirection glued to an operand does not hide the hook from its advisory (defect): done 2026-12-24
 
 This is §8's finding F8, approved under §2, item 9. Behind the command `leading_command` leaves
 redirections as `split_words` yields them, because the target of one may be the hook (**DD-184**).
@@ -840,7 +841,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   `>file`, `2>&1`, `<>file` and an `&>file` in front of everything do not hide it. Bash runs all of them, and the script's
   header does not name the miss. It is none of the four fork kinds: the change is reversible, bash's own
   grammar is the spec, the version would be a PATCH like S6d's, and no process changes.
-- **F8 (S6d, 2026-12-24), approved as unit S6f (§2, item 9).** A redirection glued to an operand hides it
+- **F8 (S6d, 2026-12-24), approved as unit S6f (§2, item 9) and fixed there the same day.** A redirection glued to an operand hides it
   from the hook-file advisory. Measured with `--command`: `rm .git/hooks/pre-push` is stopped once, and
   `rm .git/hooks/pre-push>/dev/null` exits 0, before S6d and after it, as does
   `python3 -c 2>/dev/null "shutil.rmtree(d)"`, where the redirection stands between `-c` and its value.
@@ -849,3 +850,5 @@ name denial needs precision evidence first. Rev 1 supplied none.
 - **F9 (S1e, 2026-12-24) and F10 (S6e, 2026-12-24), moved to the command-guard gap plan** by the end
   point of §2, item 9: a quote inside a file's name, and an unquoted substitution that hides the words
   after it. They are findings F4 and F5 there, proposed units G15 and G16, and are not run here.
+- **S6f's finding (2026-12-24) went to the gap plan** under §2, item 9: a redirection glued to an
+  operand still hides the hook in a PowerShell command. It is finding F6 there.

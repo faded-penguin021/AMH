@@ -395,7 +395,8 @@
 #     incident: an agent rewrote the hook that guarded it, to weaken it — a Claude Code hook,
 #     not this file, so this rail rests on the class (AMH ledger row DD051). Not read, and
 #     passing: any other way to reach the file — `cp`, `ln`, `tee`, `truncate`, a `>`
-#     redirect, an interpreter, a `..` component, `hooks/pre-push` from inside `.git`, a path built by
+#     redirect other than one behind `rm`, `mv` or `chmod` in bash, an interpreter, a `..`
+#     component, `hooks/pre-push` from inside `.git`, a path built by
 #     `$(git rev-parse --git-path hooks)` or a variable — and any hook directory named by
 #     `core.hooksPath`. The file-editing tools are the adapter's to deny, not this script's.
 #   * THE SUBAGENT RAIL SEES ONE SPAWN, NEVER THE FLEET. `--pre-task` fires per spawn and holds
@@ -3051,12 +3052,13 @@ SPLIT_WORDS=()
 #
 # Slices, never accumulates: the copy is one append per redirection removed, not one per
 # character (see `split_segments` on the quadratic shape this avoids).
-strip_redirections() { # strip_redirections <segment> [how many, from the front; all without it] -> STRIPPED, and STRIPPED_CUTS: where in it each one stood
-	local s=$1 left=${2:--1}
+strip_redirections() { # strip_redirections <segment> -> STRIPPED, and for each one removed STRIPPED_CUTS, where in it that stood, and STRIPPED_TARGETS, its target as typed
+	local s=$1
 	STRIPPED=$s
 	STRIPPED_CUTS=()
+	STRIPPED_TARGETS=()
 	case $s in *'<'* | *'>'*) ;; *) return 0 ;; esac
-	local i=0 n=${#s} c q='' ansi=0 pair=-1 kept='' keep=0 wstart=0 cut w dash
+	local i=0 n=${#s} c q='' ansi=0 pair=-1 kept='' keep=0 wstart=0 cut w dash target
 	while [ "$i" -lt "$n" ]; do
 		c=${s:i:1}
 		if [ -n "$q" ]; then
@@ -3098,8 +3100,6 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 			fi
 			;;
 		esac
-		[ "$left" -ne 0 ] || break
-		left=$((left - 1))
 		# A redirection starts here. Cut from the fd number or the `{name}` when the whole word so
 		# far is one, and from the operator otherwise.
 		cut=$i
@@ -3125,6 +3125,7 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 		# `>&-` ends at its `-`, whatever is glued behind it: `>&-git push` runs `git push`.
 		if [ "$dash" -eq 1 ] && [ "${s:i:1}" = - ]; then i=$((i + 1)); else dash=0; fi
 		# The target word, quotes respected — a redirection to `my file` is one word.
+		target=$i
 		while [ "$dash" -eq 0 ] && [ "$i" -lt "$n" ]; do
 			c=${s:i:1}
 			if [ -n "$q" ]; then
@@ -3145,11 +3146,13 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 			'$') ansi_quote_opens "$i" "${s:i+1:1}" && q="'" && ansi=1 && i=$((i + 1)) ;;
 			\\) i=$((i + 1)) ;;
 			' ' | $'\t' | '<' | '>') break ;;
+			'&') [ "${s:i+1:1}" != '>' ] || break ;;
 			esac
 			i=$((i + 1))
 		done
 		kept+=${s:keep:cut-keep}
 		STRIPPED_CUTS+=("${#kept}")
+		STRIPPED_TARGETS+=("${s:target:i-target}")
 		[ "$dash" -eq 0 ] || kept+=' '
 		keep=$i
 		wstart=$i
@@ -3159,6 +3162,7 @@ strip_redirections() { # strip_redirections <segment> [how many, from the front;
 }
 STRIPPED=''
 STRIPPED_CUTS=()
+STRIPPED_TARGETS=()
 
 # TRUE when TEXT holds a non-space character but the parser handed back COUNT of nothing.
 # That combination is a defect in this script, never a property of the command: a blank
@@ -4286,18 +4290,20 @@ check_segment() {
 }
 
 # Finds the command a segment runs, past the prefixes and their options. Sets LEADING_COMMAND,
-# LEADING_WORDS, the segment's words as the callers judge them, and LEADING_INDEX, the command's
-# place among those, so a caller that reads its operands starts behind it: an option's value can
-# be spelled like the command or like an operand of it (`sudo -u rm rm x`). Returns 1 when there
-# is no command.
+# LEADING_WORDS, the segment's words, LEADING_INDEX, the command's place among those, so a caller
+# that reads its operands starts behind it: an option's value can be spelled like the command or
+# like an operand of it (`sudo -u rm rm x`), and LEADING_TARGETS. Returns 1 when there is no command.
 #
-# A redirection in front of the command is no word of it, nor one between a prefix and its command
-# or between an option and its value (AMH ledger row DD184). Only those are dropped from
-# LEADING_WORDS: what stands behind the command stays as `split_words` yields it, so
+# A redirection is no word of the command, wherever it stands: in front of it (AMH ledger row
+# DD184), glued to an operand, or between an option and its value (AMH ledger row DD188). The
+# targets of those behind the command, or glued to it, are LEADING_TARGETS, so that
 # `rm x > .git/hooks/pre-push`, which empties the hook, still names it to the hook-file advisory.
+# An input redirection's target or a here-string is among them: `rm x < .git/hooks/pre-push`
+# only reads the hook, and is advised all the same.
 leading_command() {
 	local raw=$1 w i=0 k=0 hi mid text cuts=()
 	local words=()
+	LEADING_TARGETS=()
 	strip_redirections "$raw"
 	split_words "$STRIPPED"
 	words=(${SPLIT_WORDS[@]+"${SPLIT_WORDS[@]}"})
@@ -4332,11 +4338,10 @@ leading_command() {
 	LEADING_COMMAND=$COMMAND_WORD
 	LEADING_INDEX=$i
 	LEADING_WORDS=("${words[@]}")
-	[ "$STRIPPED" != "$raw" ] || return 0
-	# Put back the redirections behind the command: strip the first K only, K being how many of the
-	# cuts stand before the command word begins, which is where the text in front of the cut holds
-	# no more words than precede the command. One glued to the command stays (`rm> hook` empties the
-	# hook); it is part of the command's word there, and the callers start behind that. The number of
+	[ "${#STRIPPED_CUTS[@]}" -gt 0 ] || return 0
+	# Skip the redirections in front of the command, the first K: those whose cut stands before the
+	# command word begins, which is where the text in front of the cut holds no more words than
+	# precede the command. One glued to the command is behind it (`rm> hook` empties the hook). The number of
 	# words never falls from one cut to the next, so K is halved into. One pass for each redirection was quadratic.
 	text=$STRIPPED
 	cuts=(${STRIPPED_CUTS[@]+"${STRIPPED_CUTS[@]}"})
@@ -4346,13 +4351,14 @@ leading_command() {
 		split_words "${text:0:cuts[mid]}"
 		if [ "${#SPLIT_WORDS[@]}" -le "$i" ]; then k=$((mid + 1)); else hi=$mid; fi
 	done
-	strip_redirections "$raw" "$k"
-	split_words "$STRIPPED"
-	LEADING_WORDS=("${SPLIT_WORDS[@]}")
+	for w in "${STRIPPED_TARGETS[@]:k}"; do
+		LEADING_TARGETS+=("${w//[\'\"]/}")
+	done
 }
 LEADING_COMMAND=''
 LEADING_INDEX=0
 LEADING_WORDS=()
+LEADING_TARGETS=()
 
 # Normalise ONE operand for the signature. `$d`, `${d}` and `${d:?}` name the same target,
 # and after 8.0.0 they must produce the same signature, because the advisory now ASKS for the
@@ -6378,7 +6384,8 @@ names_prepush_hook_file() { # names_prepush_hook_file <word>
 # that names the hook. `mv x .git/hooks/pre-push` replaces the hook as surely as
 # `mv .git/hooks/pre-push x` removes it, and `mv`'s target directory, glued to `-t` or to
 # `--target-directory=`, is an operand too. Options are not: `chmod --reference=<hook> f` only
-# READS the hook's mode. Every word after `--` is an operand.
+# READS the hook's mode. Every word after `--` is an operand. A redirection's target is neither, so
+# no option takes it for its value, and it is judged on its own.
 is_hook_file_command() {
 	local cmd=$1 seg lead w i start skip end_of_options
 	local words=()
@@ -6389,6 +6396,9 @@ is_hook_file_command() {
 		leading_command "$seg" || continue
 		lead=$LEADING_COMMAND
 		case $lead in rm | mv | chmod) ;; *) continue ;; esac
+		for w in ${LEADING_TARGETS[@]+"${LEADING_TARGETS[@]}"}; do
+			names_prepush_hook_file "$w" && return 0
+		done
 		words=("${LEADING_WORDS[@]}")
 		start=$((LEADING_INDEX + 1))
 		skip=0 end_of_options=0
@@ -9316,6 +9326,52 @@ self_test() {
 	st_hookfile_advisory fires 'rm>/dev/null .git/hooks/pre-push'
 	st_interpreter_advisory_once 'python3>log -c "import shutil; shutil.rmtree(d)"' 'rmtree'
 	st_interpreter_advisory_once 'python3 2>/dev/null -c "import shutil; shutil.rmtree(d)"' 'rmtree'
+	# Behind the command a redirection is no word either: glued to an operand it hid the hook, and
+	# between an option and its value it hid the value (AMH ledger row DD188).
+	for st_prefix in '>/dev/null' '>log' '>>log' '<in' '&>log' '>&2' '>|log' '>"my log"' "<'my in'" '>log 2>&1' \
+		'>a>b' ' 2>/dev/null' ' 2>"my log"' '>&-'; do
+		st_hookfile_advisory fires "rm .git/hooks/pre-push$st_prefix"
+		st_hookfile_advisory fires "rm '.git/hooks/pre-push'$st_prefix"
+		st_hookfile_advisory fires "mv .git/hooks/pre-push$st_prefix /tmp/x"
+		st_hookfile_advisory fires "mv x .git/hooks$st_prefix"
+		st_hookfile_advisory fires "mv -t .git/hooks$st_prefix x"
+		st_hookfile_advisory fires "chmod -x .git/hooks/pre-push$st_prefix"
+		st_hookfile_advisory fires ">a rm -f x .git/hooks/pre-push$st_prefix y"
+		st_hookfile_advisory silent "rm .git/hooks/pre-commit$st_prefix"
+		st_hookfile_advisory silent "chmod --reference .git/hooks/pre-push$st_prefix foo"
+		st_hookfile_advisory silent "chmod --reference$st_prefix .git/hooks/pre-push foo"
+		st_hookfile_advisory silent "cat .git/hooks/pre-push$st_prefix"
+	done
+	for st_prefix in '>log' '> log' ' >log' ' 2>/dev/null' ' 2> /dev/null' '<in' ' < in' '>"my log"' " 2>'my log'" '&>log' ' >&2'; do
+		st_interpreter_advisory_once "python3 -c$st_prefix \"import shutil; shutil.rmtree(d)\"" 'rmtree'
+		st_interpreter_advisory_once "sudo -u root node --eval$st_prefix \"fs.rmSync(d)\"" 'rmSync'
+		st_allowed "python3 -c$st_prefix \"print(1)\" \"shutil.rmtree(d)\""
+	done
+	# The target behind the command is still read, attached or apart, and is no option or operand.
+	for st_prefix in '>' '> ' '>>' '2>' '2> ' '>|' '&>' '>&' '{fd}>'; do
+		st_hookfile_advisory fires "rm x $st_prefix.git/hooks/pre-push"
+		st_hookfile_advisory fires "chmod --reference y $st_prefix\".git/hooks/pre-push\" x"
+		st_hookfile_advisory fires "rm -- x >a $st_prefix'.git/hooks/pre-push'"
+		st_hookfile_advisory silent "cat x $st_prefix.git/hooks/pre-push"
+		st_hookfile_advisory silent "rm x $st_prefix.git/hooks/pre-commit"
+	done
+	st_hookfile_advisory fires 'rm x>.git/hooks/pre-push'
+	st_hookfile_advisory fires 'rm > -- -f .git/hooks/pre-push'
+	st_hookfile_advisory silent 'chmod > -- --reference .git/hooks/pre-push f'
+	# A target ends at an `&>` glued to it, and `>&` with a word starting in `-` closes: bash passes `c`.
+	st_hookfile_advisory fires 'rm x >.git/hooks/pre-push&>log'
+	st_hookfile_advisory fires 'rm x > ".git/hooks/pre-push"&> log'
+	st_hookfile_advisory silent 'rm x >.git/hooks/pre-commit&>log'
+	st_allowed 'python3 -c >& -c "shutil.rmtree(d)"'
+	st_hookfile_advisory silent '>.git/hooks/pre-push rm x'
+	st_allowed 'python3 x.py > -c "shutil.rmtree(d)"'
+	# Quoted or escaped, the operator is part of a word, which names no hook.
+	st_hookfile_advisory silent "echo 'rm .git/hooks/pre-push>/dev/null'"
+	st_hookfile_advisory silent 'git commit -m "rm .git/hooks/pre-push>/dev/null"'
+	st_hookfile_advisory silent "rm '.git/hooks/pre-push>log'"
+	st_hookfile_advisory silent 'rm .git/hooks/pre-push\>log'
+	st_allowed "echo 'python3 -c >log \"shutil.rmtree(d)\"'"
+	st_allowed "python3 -c '>log' \"shutil.rmtree(d)\""
 	# The target is no command, whatever its name, and quoted text is no redirection.
 	st_hookfile_advisory silent '> rm echo .git/hooks/pre-push'
 	st_hookfile_advisory silent '2>rm cat .git/hooks/pre-push'

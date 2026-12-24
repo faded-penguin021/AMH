@@ -26,14 +26,14 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, ten findings, none parked: F1 to F7 fixed as
-  units S1b, S1c, S2b, S1d, S6d, S1e and S6e, F8 approved as unit S6f, F9 and F10 moved to the gap plan.
-  S1, S1b, S2, S1c, S2b, S6a, S1d, S6d, S1e and S6e done; S6f and then S3 approved, to run under the
-  plan runner, each with its own review, its forks decided by Gemini 4 Carbon; a finding about shell
+- `2026-11-04-spill-guard-borrowings.md`, adopted, ten findings, none parked: F1 to F8 fixed as
+  units S1b, S1c, S2b, S1d, S6d, S1e, S6e and S6f, F9 and F10 moved to the gap plan.
+  S1, S1b, S2, S1c, S2b, S6a, S1d, S6d, S1e, S6e and S6f done; S3, the last, approved, to run under the
+  plan runner, with its own review, its forks decided by Gemini 4 Carbon; a finding about shell
   parsing goes to the gap plan, one about a credential shape is added there as an approved unit (its
   §2, items 4 to 9; **DD-176**, **DD-179**, **DD-187**). S4, S5, S6b and S6c deferred.
 - `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; the gap plan lists 5 findings, four proposed units and one fixed, and the cc-safety-net plan
+  nothing approved; the gap plan lists 6 findings, five proposed units and one fixed, and the cc-safety-net plan
   none; G1, one review of both, comes first, and the gap plan's Status carries it.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -93,6 +93,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-24 — **Spill-guard plan S6f: a redirection behind a command, glued to an operand or between
+  an option and its value, no longer hides the hook file or the deletion from its one-time advisory;
+  in PowerShell it still does, the gap plan's finding F6; folded into the unreleased 18.0.2** (**DD-188**).
 - 2026-12-24 — **The spill-guard plan got an end point: S6f, then S3; its shell-parsing findings F9 and
   F10 moved to the gap plan as proposed units G15 and G16** (**DD-187**).
 - 2026-12-24 — **Spill-guard plan S6e: `>|x`, `>&log`, `{fd}>log` and an `&>log` inside a command no

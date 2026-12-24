@@ -690,9 +690,9 @@ this plan's own.
 ## 8. Findings
 
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
-citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4 and F5
-came from the spill-guard plan on 2026-12-24 (**DD-187**), which sends later ones here too. Five
-findings: four proposed units, one fixed, none parked.
+citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
+and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), which sends later ones here too. Six
+findings: five proposed units, one fixed, none parked.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -732,3 +732,12 @@ findings: four proposed units, one fixed, none parked.
   command, and the script's header names only the substitution inside double quotes. It is none of the
   four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH
   like S6e's, and no process changes.
+- **F6 — a redirection glued to an operand in PowerShell (2026-12-24; found by the spill-guard plan's unit S6f), a proposed unit.** A
+  redirection glued to the hook's name hides it from the hook-file advisory in the PowerShell scan,
+  as it did in bash before S6f. Measured with `--powershell`: `Remove-Item .git/hooks/pre-push` is
+  stopped once, and `Remove-Item .git/hooks/pre-push>$null` and `Remove-Item x >.git/hooks/pre-push`
+  exit 0, before S6f and after it; with a blank in front of the operator and behind it both are
+  stopped. Check: `scripts/command-guard.sh --powershell 'Remove-Item .git/hooks/pre-push>$null'`,
+  exit 0 means open. **Disposition:** a proposed unit, which G1 scopes. It is none of the four fork
+  kinds: the change is reversible, **DD-188** is the precedent, the version would be a PATCH like
+  S6f's, and no process changes.
