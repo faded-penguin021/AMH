@@ -92,6 +92,11 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   command. A command that also holds a double quote, a backtick, `(`, `{`, `$$` or a line
   continuation is read both ways and the stricter verdict wins, because the guard cannot always
   place a quote there.
+- **A redirection in front of a command no longer hides it from two advisories.** `rm
+  .git/hooks/pre-push` and `python3 -c "shutil.rmtree(d)"` are stopped once, and with `2>/dev/null`
+  or `< file` in front, behind `sudo -u root` too, they passed, because the guard took the
+  redirection for the command. They now get the same one-time advisory, and
+  `2>/dev/null scripts/ladder.sh | tail` gets the warning it gets without the redirection.
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.

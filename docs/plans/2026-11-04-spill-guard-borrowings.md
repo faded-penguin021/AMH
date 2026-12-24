@@ -12,10 +12,11 @@
 > **S2b is done (2026-12-24).**
 > **S6a is done (2026-12-24).**
 > **S1d is done (2026-12-24).**
-> **S6d is next, then S1e and S3; all three are approved, and no go-ahead is pending.**
+> **S6d is done (2026-12-24).**
+> **S1e is next, then S6e, S6f and S3; all four are approved, and no go-ahead is pending.**
 > **A finding a unit makes becomes an approved unit of this plan and runs before S3 (§2, item 9;
-> owner, 2026-12-24).** S1c, S2b, S1d, S6d and S1e are §8's findings F2, F3, F4,
-> F5 and F6.
+> owner, 2026-12-24).** S1c, S2b, S1d, S6d, S1e, S6e and S6f are §8's findings F2, F3, F4,
+> F5, F6, F7 and F8.
 > The plan runner runs them on `session/spill-guard-s1` while the owner is away, under §2, items
 > 6 to 9. **Do not archive or delete this file in any unit**: the runner reads each unit's done
 > marker here. S4, S5, S6b and S6c are deferred and are not run; once every other unit in §4.1 is
@@ -272,7 +273,7 @@ Every code unit follows `docs/RUNBOOK.md` → **Change a shipped script**:
 
 Fixture tokens are built at runtime, as `redact.sh`'s self-test already builds them.
 
-Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S3**, all in the next untagged release. Each is a
+Execution order: **S0 → S1 → S1b → S2 → S1c → S2b → S6a → S1d → S6d → S1e → S6e → S6f → S3**, all in the next untagged release. Each is a
 separate unit with its own review, and each is approved (Status). Neither S4 nor S5 is a prerequisite for any of them.
 
 ### 4.1 Selected
@@ -528,7 +529,7 @@ quoted as data, and an apostrophe in a commit message with nothing after it, sti
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged, and the comments that
 call this a known misread say what is true afterwards.
 
-#### S6d — a redirection in front of the command does not hide it from two advisories (defect)
+#### S6d — a redirection in front of the command does not hide it from two advisories (defect): done 2026-12-24
 
 This is §8's finding F5, approved under §2, item 9. `leading_command` reads a segment's words with
 its redirections still in them, so `2>/dev/null` in front of the command is taken for the command.
@@ -572,6 +573,54 @@ opens a string, inside `"…"` too.
 
 **Fixtures.** Seen failing first: F6's commands, and an escaped blank before a `;`. Controls: the same
 text quoted as data, and an escaped blank in a target that names no secret file.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### S6e — `>|`, `>&file`, `{fd}>` and a later `&>file` do not hide the command (defect)
+
+This is §8's finding F7, approved under §2, item 9. `split_segments` splits at the `|` of `>|` and at
+the `&` of `>&` where no digit or `-` follows, so the target's name begins the next segment and is
+taken for the command. Of `{fd}>file` only `>file` is dropped, and `{fd}` is taken for the command.
+It splits at the `&` of `&>file` too, which does no harm in front of everything, and behind a word cuts the
+command in two (`sudo -u &>log root rm -rf /`).
+
+**Measure first.** Re-take F7's probes, on each rail and through the hook, and list every place that
+relies on the split: `warn_ladder_tail`, the comment and heredoc walkers, `strip_redirections` and
+`redirect_targets`, and the PowerShell and `cmd.exe` walkers, which have their own.
+
+**Scope.** Those four spellings, in front of the command, between a prefix and its command, and
+between a command and its subcommand (`git >|x push --force`), on every rail that reads segments.
+
+**What must not change.**
+- `>&2`, `2>&1` and `<&0` are read as they are, `&>file` in front of everything too, and `cmd & next`, `a | b`,
+  `a |& b` and `a||b` still split.
+- The verdict, the advisory key and the text for a command with none of the four.
+- `{a,b}` and `{ cmd; }` stay a brace expansion and a command group.
+
+**Fixtures.** Seen failing first: F7's commands, a permanent denial, a push and a secret-file read
+behind each spelling, with the target attached and separate. Controls: the same text quoted as data,
+a pipe directly behind a redirection's target, and `echo {fd} >file`.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### S6f — a redirection glued to an operand does not hide the hook from its advisory (defect)
+
+This is §8's finding F8, approved under §2, item 9. Behind the command `leading_command` leaves
+redirections as `split_words` yields them, because the target of one may be the hook (**DD-184**).
+`.git/hooks/pre-push>/dev/null` is therefore one word that names no hook.
+
+**Measure first.** Re-take F8's probes, for `rm`, `mv` and `chmod`, and for `python3 -c >log "…"`, whose
+program text is not the word behind `-c`.
+
+**Scope.** `is_hook_file_command` and `is_interpreter_deletion`, for a redirection behind the command.
+
+**What must not change.**
+- `rm x > .git/hooks/pre-push` is still advised, and each advisory stays one-time.
+- The advisories' lists. `cat x >.git/hooks/pre-push` stays outside them: `cat` is not on the list.
+- S6d's fixtures.
+
+**Fixtures.** Seen failing first: F8's commands, with `>`, `2>`, `<` and a target in quotes. Controls:
+the same text quoted as data, and a glued redirection on an operand that names no hook.
 
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
@@ -756,7 +805,7 @@ name denial needs precision evidence first. Rev 1 supplied none.
   an ordinary command. It is none of the four fork kinds: the change is reversible, bash's own
   quoting is the spec, the version would be a PATCH as for the rail misses before it, and no process
   changes.
-- **F5 (S6a, 2026-12-24), approved as unit S6d (§2, item 9).** A redirection in front of the command hides
+- **F5 (S6a, 2026-12-24), approved as unit S6d (§2, item 9) and fixed there the same day.** A redirection in front of the command hides
   it from the interpreter and hook-file advisories. Measured with `--command`:
   `python3 -c "shutil.rmtree(d)"` and `rm .git/hooks/pre-push` are each stopped once, and with
   `2>/dev/null` or `>/dev/null` in front exit 0, behind `sudo -u root` too. **DD-067** closed the same
@@ -770,3 +819,17 @@ name denial needs precision evidence first. Rev 1 supplied none.
   `cat < "a\" b/id_rsa" x` are allowed, before S1d and after it. A path with a blank in it is ordinary.
   It is none of the four fork kinds: the change is reversible, the backslash rule the other walkers
   follow is the precedent, the version would be a PATCH like S1d's, and no process changes.
+- **F7 (S6d, 2026-12-24), approved as unit S6e (§2, item 9).** Four spellings of a redirection in
+  front of a command or inside it take it past every rail. Measured with `--command`: `git push --force origin main`
+  and `rm -rf /`, a permanent denial, are refused, and `>|x git push --force origin main`, `>|x rm -rf /`,
+  `>&log rm -rf /`, `>& log rm -rf /`, `{fd}>log rm -rf /`, `git >|x push --force origin main`,
+  `git &>log push --force origin main` and `sudo -u &>log root rm -rf /` exit 0.
+  `>file`, `2>&1`, `<>file` and an `&>file` in front of everything do not hide it. Bash runs all of them, and the script's
+  header does not name the miss. It is none of the four fork kinds: the change is reversible, bash's own
+  grammar is the spec, the version would be a PATCH like S6d's, and no process changes.
+- **F8 (S6d, 2026-12-24), approved as unit S6f (§2, item 9).** A redirection glued to an operand hides it
+  from the hook-file advisory. Measured with `--command`: `rm .git/hooks/pre-push` is stopped once, and
+  `rm .git/hooks/pre-push>/dev/null` exits 0, before S6d and after it, as does
+  `python3 -c 2>/dev/null "shutil.rmtree(d)"`, where the redirection stands between `-c` and its value.
+  It is none of the four fork kinds: the change is reversible, DD-067 and DD-184 are the precedent, the
+  version would be a PATCH like S6d's, and no process changes.
