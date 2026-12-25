@@ -28,7 +28,7 @@ that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-09-cc-safety-net-borrowings.md`: adopted, no findings listed; G1, N2, N6a, N3, N4, N5, N7a and
   N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon (its §2,
-  items 1 and 6 to 9; **DD-196**); G1 is one review of this plan and the next.
+  items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**); G1 is one Neon review of this plan and the next.
 - `2026-11-10-command-guard-gap-review.md`: a draft, nothing approved but its review G1, which the plan above
   runs; 6 findings listed, five proposed units and one fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -83,7 +83,8 @@ One line per shipped change or completed unit (newest first). Details live in th
 rows — this section is a pointer index, not a narrative.
 
 - 2026-12-25 — **The cc-safety-net plan adopted and made ready for the plan runner: G1 first, then N2 to
-  N7b, forks to Gemini 4 Carbon; the command-guard gap plan stays a draft** (**DD-196**).
+  N7b, forks to Gemini 4 Carbon; Neon reviews and Codex is not used; the command-guard gap plan stays
+  a draft** (**DD-196**, **DD-197**).
 - 2026-12-24 — **Constitution-cost queue item closed on the owner's answer: the next replay round is not
   run and the full constitution stays; what the replay left unsettled stays unsettled** (**DD-195**).
 - 2026-12-24 — **Constitution replay, middle arm: 10% and 16% of the extra spend, guards green, the claim

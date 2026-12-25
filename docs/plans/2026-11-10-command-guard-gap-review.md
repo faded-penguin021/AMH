@@ -1,8 +1,8 @@
 # PLAN — close the command-guard gaps two reviews found
 
 > **Status: rev 1, committed 2026-11-10 (G0) as an open draft. Nothing in it is approved.**
-> Unit G1 is a review of this plan by gpt-6-astra at `-e high`, on the owner's instruction of
-> 2026-11-10. No code unit starts before its findings are folded in as rev 2, and each code unit
+> Unit G1 is a review of this plan by Gemini 4 Neon at `-e high`, which the owner put in place of
+> gpt-6-astra on 2026-12-25 (**DD-197**), as the instruction of 2026-11-10 first had it. No code unit starts before its findings are folded in as rev 2, and each code unit
 > then starts only on the owner's explicit approval of that unit.
 > One decision is already answered (§2, item 3): **the incident bar does not gate a
 > command-guard gap.** What gates a unit here is what it would newly refuse, not whether the
@@ -63,9 +63,9 @@ something another plan declined, and say so where they do it (G9, G10).
    options. Adopting the plan approves no unit. **Answered in part by the owner, 2026-11-10:
    adoption is decided for this plan and the cc-safety-net plan together.** On 2026-12-25 the owner
    started the cc-safety-net plan on its own; this plan's adoption stays open.
-2. **G1's reviewer and mandate.** The reviewer is answered: gpt-6-astra at `-e high`. This
-   session cannot launch it (no `codex` on its `PATH`), so the owner launches it or a session
-   that can. **Mandate answered by the owner, 2026-11-10: one review covers this plan and the
+2. **G1's reviewer and mandate.** The reviewer is answered: Gemini 4 Neon at `-e high`
+   (owner, 2026-12-25, no Codex; it was gpt-6-astra before).
+   **Mandate answered by the owner, 2026-11-10: one review covers this plan and the
    cc-safety-net plan, with the mandate N1 had.** Read for two plans, that is authority to
    overturn either plan's decisions and to add, rewrite, delete or move units between them,
    with the ledger's decided rows, the `AGENTS.md` hard boundaries and the other three live
@@ -385,7 +385,7 @@ Commits this file, with an Owner-queue item to run G1 and a Changelog line. It i
 its acceptance is `scripts/ladder.sh --guards-only`. It approves nothing. **Review owed:** none
 of its own; G1 is its review.
 
-#### G1 — review of this plan by gpt-6-astra at `-e high`
+#### G1 — review of this plan by Gemini 4 Neon at `-e high`
 
 - **Give the reviewer:** this file, `scripts/command-guard.sh`, `scripts/session-start.sh`,
   both adapters, and the other plans in `docs/plans/`, so that it can test §1's "left out" list

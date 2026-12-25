@@ -519,19 +519,20 @@ read back first; §8 says which. Recommendations outside the mandate went to the
 - the N1 Owner-queue item has become "decide whether to adopt rev 2, and which units";
 - `scripts/ladder.sh --guards-only` passes.
 
-#### G1 — one gpt-6-astra review of this plan and the command-guard gap plan, folded into both (docs-only)
+#### G1 — one Gemini 4 Neon review of this plan and the command-guard gap plan, folded into both (docs-only)
 
 **What it is.** The gap plan's unit G1, run here because the owner set it before any code unit of
 either plan (2026-11-10). That plan's G1 section says what to give the reviewer and what to ask; this
 section adds how it runs and wins where the two differ.
 
 **The review.** One call, in the foreground, with the prompt on stdin:
-`bash .orch/codex.sh ask -m gpt-6-astra -e high --tag g1-two-plans`. The runner was started with
-`--allow-astra G1:high`, which allows exactly that call once. It is the review the owner named, not a
-way round a Neon refusal. The reviewer's sandbox is read-only and offline: it reads the pinned
-upstream source at `.orch/n1/src/cc-safety-net/`, and the session replays the §3 tables of both plans
-on today's guard first and hands it the output. If the call is refused or dies with no answer, the
-unit retries once when the refusal allows it, and otherwise ends parked, saying why.
+`bash .orch/neon.sh ask -e high --tag g1-two-plans`. The owner replaced gpt-6-astra with Neon on
+2026-12-25 and ruled out Codex: **no unit of this plan calls `.orch/codex.sh`** (**DD-197**). Neon
+runs no command, cannot search, and reads a snapshot that leaves out the ignored upstream clone. So
+the session first replays the §3 tables of both plans on today's guard, and puts into the prompt that
+output and the upstream excerpts the questions need, from `.orch/n1/src/cc-safety-net/`; `--grep`
+runs the searches it will need. If the call dies with no answer, the unit retries once; if it is
+refused for quota, the unit stops as the runner's brief says.
 
 **Its mandate** is §2, item 2, read for both plans (owner, 2026-11-10): it may overturn, add, rewrite,
 merge, split, reorder or delete units of either plan. Outside it: the ledger's decided rows, the
@@ -544,7 +545,8 @@ and whether N3 to N7b are each small enough for one session.
 **The fold.** The session re-checks each finding against the tree before accepting it, and applies what
 the mandate covers: rev 3 here, rev 2 there. A finding outside the mandate is a fork for Carbon
 (§2, items 6 and 7) or, where it is reserved, an Owner-queue item. Every finding gets a row: §8 here, a
-new review section there. The unit's Neon pass checks that the fold matches the findings.
+new review section there. Before the commit, one
+`bash .orch/neon.sh ask -e medium` call checks that the fold matches the findings.
 
 **Acceptance (binary).** Both revisions are committed; every finding has a row; this plan's §4 order
 and Status name exactly the units that remain; the gap plan's G1 heading says done and its Status says
