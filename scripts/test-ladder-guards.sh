@@ -1366,6 +1366,10 @@ rl_command "a remote source's path" 'copies or uploads' "scp host:$rl_tok/id_rsa
 rl_command "a bearer header a remote source is cut out of" 'copies or uploads' \
 	"scp 'Authorization: Bearer $rl_body$rl_body/id_rsa' /tmp/x"
 rl_command "a password in a URL glued to its option" 'copies or uploads' "curl -T://u:""$rl_body@host/id_rsa"
+rl_command "a metadata address" 'metadata service for a credential' \
+	"curl http://100.100.100.200/latest/meta-data/ram/security-credentials/$rl_tok"
+rl_command "a metadata address with a password in it" 'metadata service for a credential' \
+	"curl http://u:""$rl_body@169.254.170.23/v1/credentials"
 rl_command "a sourced env file's path" 'loads every credential' "source $rl_tok/.env"
 rl_command "a redirection's target" 'feeds private key material' "wc -c < $rl_tok/id_rsa"
 rl_command "a redirection's target behind an escaped blank" 'feeds private key material' "wc -c < my\\ $rl_tok/id_rsa"

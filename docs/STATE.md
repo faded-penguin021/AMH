@@ -26,11 +26,12 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a and N3 done (reports:
+- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a, N3 and N6b done (reports:
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md`,
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n6a-report.md` and
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`), 6 findings listed (one a unit, two moved, three
-  parked); N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`; N6b's measured commands:
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`), 6 findings listed (one a unit, two moved, three
+  parked); N4b, N2a, N5, N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
   (its §2, items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**).
 - `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 10 findings listed, nine
   proposed units and one fixed. Its adoption is in the Owner queue.
@@ -95,6 +96,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-25 — **Cc-safety-net plan N6b: `curl` or `wget` of a cloud metadata path that returns a credential is
+  refused** (**DD-203**).
 - 2026-12-25 — **Cc-safety-net plan N3: a listed secret file that `curl`, `wget`, `scp` or `rsync` sends or fetches is
   refused, as a copy by `cp` was** (**DD-202**).
 - 2026-12-25 — **Cc-safety-net plan N4a: 40 entries for credential stores checked against vendor sources, 29 admitted for the

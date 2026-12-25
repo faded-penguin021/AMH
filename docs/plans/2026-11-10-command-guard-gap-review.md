@@ -814,7 +814,7 @@ this plan's own.
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
-the cc-safety-net plan's N2 the same day. Nine findings: eight proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
+the cc-safety-net plan's N2 the same day, F10 from its N3. Ten findings: nine proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -852,7 +852,9 @@ the cc-safety-net plan's N2 the same day. Nine findings: eight proposed units, o
   `git > >(tee log) push --force origin main` exit 0, before S6e and after it. The first is an ordinary
   command, and the script's header names only the substitution inside double quotes. It is none of the
   four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH
-  like S6e's, and no process changes.
+  like S6e's, and no process changes. The cc-safety-net plan's N6b met the same miss (2026-12-25): with the role
+  name from an unquoted `$(cat role)` or from backticks, `curl` of the metadata service's `security-credentials/`
+  path exits 0, because the word ends before the name; in double quotes it is refused.
 - **F6 — a redirection glued to an operand in PowerShell (2026-12-24; found by the spill-guard plan's unit S6f), a proposed unit.** A
   redirection glued to the hook's name hides it from the hook-file advisory in the PowerShell scan,
   as it did in bash before S6f. Measured with `--powershell`: `Remove-Item .git/hooks/pre-push` is

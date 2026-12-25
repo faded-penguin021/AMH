@@ -145,6 +145,14 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   and `.key` files keep their one-time advisory. If you deploy a `.env` with `scp`, that command is now
   refused for the agent. The script's header names what is still not read, `sftp`, `rclone` and `curl`'s
   `file://` URLs among them.
+- **The command guard refuses to fetch a credential from a cloud's metadata service.** On a cloud machine,
+  `curl http://169.254.169.254/latest/meta-data/iam/security-credentials/<role>` prints the machine's own
+  keys, and nothing stopped it. `curl` and `wget` are now refused at the paths where AWS (EC2, ECS, EKS),
+  Google Cloud, Azure and Alibaba Cloud document a credential, in machine mode too. Every other path there
+  passes: instance ids, regions, user data, the session token, and the listing that only names the role.
+  A script line that fetches such a token into a variable is refused for the agent as well; let the cloud's
+  own tool or SDK fetch it. Other programs are not read, nor most addresses built from a variable; the
+  script's header says which.
 
 ### Upgrading
 

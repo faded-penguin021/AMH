@@ -10,7 +10,8 @@
 > **N6a is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n6a-report.md`.
 > **N4a is done (2026-12-25).** Its table is `2026-11-09-cc-safety-net-borrowings-n4a-table.md`.
 > **N3 is done (2026-12-25).** It added findings N3-F1 and N3-F2 (§9).
-> **N6b is next, then N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N6b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`.
+> **N4b is next, then N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -737,6 +738,16 @@ through; ECS v1 selects the credential in its query string; AWS takes a dated ve
 account sits raw in Google's path; and only a third party shows Google's `?recursive=true` returning a token. This unit
 settles each before it writes a fixture, and that settlement wins over the sentences around this paragraph.
 
+**Settled (2026-12-25).**
+- ECS: `/v2/credentials/<id>` and `/v1/credentials?id=<id>` are refused, and neither path without its ID, which no source
+  shows returning a credential. An ID that `curl -G -d` sends is a named miss. `$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` behind the literal host is refused, because its name says what it holds;
+  no other variable is.
+- Google: `[fd20:ce::254]` and `metadata` count as hosts. The account is whatever stands between `service-accounts/` and the
+  last component, so a `spiffe://` one is covered. `identity` is refused without an `audience` in the URL, since `curl -G`
+  can send it in `-d`. `?recursive=true` is dropped as unverified and passes.
+- AWS: a dated version counts as `latest` does. The listing with no role passes there and on Alibaba.
+- A host counts only with its own cloud's paths, on port 80, 443 or none.
+
 A path N6a could not verify is dropped. Whether the AWS listing with no role after it, which is documented to
 name the role only, is refused too follows from what N6a records.
 
@@ -1154,6 +1165,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N6a done; it added no unit and no finding, and a paragraph to N6b's scope.
 - **Rev 3, amended (2026-12-25):** N4a done; it added no unit and no finding, and a pointer to its table in N4b's scope.
 - **Rev 3, amended (2026-12-25):** N3 done; it added no unit and two findings, one parked and one moved (§9).
+- **Rev 3, amended (2026-12-25):** N6b done; it added no unit and no finding, settled its scope's open points, and left N3-F1 parked.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -1232,7 +1244,9 @@ from N3.
 - **N3-F1 — `curl` reads a listed file through a `file://` URL, parked.** `curl file:///root/.aws/credentials` prints the
   file and is ALLOW, before N3 and after it. It is a read, not a file sent off the machine, so it is outside N3's scope; the
   guard's header names it. It reopens when a session is seen reading a listed file that way, or when a unit reads
-  curl's URL operands for another reason, as N6b does, and can judge this one at no extra cost. It is none of the four
+  curl's URL operands for another reason, as N6b does, and can judge this one at no extra cost. N6b tried it
+  and took it out (2026-12-25): its review showed a widening of its own, whose refusal can show a token that stood in the
+  address. So only the first condition still stands. It is none of the four
   fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
   means open.
 - **N3-F2 — a key or `.env` behind a backslashed Windows path.** Moved to the command-guard gap plan's §8 as F10.

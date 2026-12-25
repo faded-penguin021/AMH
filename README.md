@@ -194,7 +194,8 @@ It keeps three things and nothing else:
   and a `cmd /c` recursive delete written with `\"` nested quotes, the spelling behind the
   reported drive wipes;
 - **the credential blocks:** reading, copying or uploading `.env`, private keys and tools' stored
-  logins, dumping the environment, `gh auth token`, `git credential fill`;
+  logins, dumping the environment, `gh auth token`, `git credential fill`, fetching a credential from
+  a cloud's metadata service with `curl` or `wget`;
 - **the guard's refusal to pass a command it could not read.**
 
 It leaves out everything that is AMH's own process: the push rules, the forge rule, the hook-file
