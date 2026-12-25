@@ -8,10 +8,9 @@
 > command-guard gap.** What gates a unit here is what it would newly refuse, not whether the
 > loss has happened yet.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.**
-> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run G1, one gpt-6-astra
-> `-e high` review of this plan and the cc-safety-net plan, then decide adoption of both together
-> and which units (owner, 2026-11-10, with N1's mandate, §2, item 2); the owner launches it or a
-> session that can. Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap
+> **G1 runs as the first unit of the cc-safety-net plan's runner run** (owner, 2026-12-25, **DD-196**),
+> under that plan's G1 section. The owner adopted that plan alone; this one stays a draft, and
+> whether to adopt its rev 2, and which units, is the owner's decision after G1. Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap
 > is still open. The queue's backtick-quote and stand-down-exit decisions are findings F1 and F2
 > (§8).
 
@@ -62,7 +61,8 @@ something another plan declined, and say so where they do it (G9, G10).
 
 1. **Whether to adopt this plan, and which units.** Open. G1 comes first and may change the
    options. Adopting the plan approves no unit. **Answered in part by the owner, 2026-11-10:
-   adoption is decided for this plan and the cc-safety-net plan together.**
+   adoption is decided for this plan and the cc-safety-net plan together.** On 2026-12-25 the owner
+   started the cc-safety-net plan on its own; this plan's adoption stays open.
 2. **G1's reviewer and mandate.** The reviewer is answered: gpt-6-astra at `-e high`. This
    session cannot launch it (no `codex` on its `PATH`), so the owner launches it or a session
    that can. **Mandate answered by the owner, 2026-11-10: one review covers this plan and the

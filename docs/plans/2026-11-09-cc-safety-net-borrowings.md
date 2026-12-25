@@ -1,24 +1,27 @@
 # PLAN — command-guard gaps that comparing AMH with cc-safety-net exposed
 
-> **Status: rev 2, written 2026-11-09 (N1's fold). This is a draft: nothing in it is adopted, and
-> no unit is approved.**
+> **Status: rev 2 (N1's fold, 2026-11-09), adopted by the owner on 2026-12-25 and run by the plan
+> runner on `session/spill-guard-s1` under §2, items 6 to 9.** G1, N2, N6a, N3, N4, N5, N7a and N7b
+> are approved, to run in §4's order, as G1's fold leaves them (§2, item 1).
+> **N0 is done (2026-11-09).**
+> **N1 is done (2026-11-09).**
+> **G1 is next, then N2, N6a, N3, N4, N5, N7a and N7b; all are approved and none waits for a go-ahead.**
+> N6b, N8, N9 and N10 are deferred or declined (§4.2) and are not run, unless G1 promotes N6b or N9.
+> Once every unit in §4.1 is done, no unit is left to run.
+> **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > N1, a fresh-context review by gpt-6-astra at `-e high` with authority to overturn this plan's
-> decisions (§2, decision 2), has run. Its decisions are applied here and each finding has a row in
-> §8. Each later unit starts only on the owner's explicit approval of that unit, and N1 approves
-> none. **Every measurement in §3 is re-taken when the unit that acts on it starts.**
-> **Owner, 2026-11-10:** this plan is reviewed again, together with the command-guard gap plan, in
-> that plan's G1, with N1's mandate read for both; adoption is decided for the two together.
+> decisions (§2, item 2), has run; each of its findings has a row in §8.
+> **Every measurement in §3 is re-taken when the unit that acts on it starts.** The guard has changed
+> since they were taken (**DD-173** to **DD-190**).
 > **Amended 2026-11-13 without a new revision:** the incident bar no longer gates the command
-> guard (P13, **DD-074**), so N9's and N6b's deferrals have lost that basis. Neither is promoted
-> here; G1 decides both (owner, 2026-11-13).
-> **Carried here from the Owner queue since 2026-12-04** (**DD-137**): run G1, one gpt-6-astra
-> `-e high` review of this plan and the command-guard gap plan, then decide adoption of both
-> together and which units; the gap plan's Status carries the item in full, with its `Check:`.
+> guard (P13, **DD-074**), so N9's and N6b's deferrals have lost that basis. G1 decides both
+> (owner, 2026-11-13).
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
-When the work is done, archive this file to `docs/history/` or delete it (`docs/RUNBOOK.md` →
-**Session discipline** 5).
+When the work is done, this file goes to `docs/history/` or is deleted, as `docs/PROTOCOLS.md` →
+**Session discipline** 5 says for a plan a runner drives: never in the last unit's own commit
+(§2, item 8).
 
 Unit names carry an `N` prefix (for safety *net*). That keeps them distinct from the
 owner-queue-closure plan's Units 0–4, the research-gaps plan's `H` units and the spill-guard
@@ -83,8 +86,14 @@ call.
 
 ## 2. Owner decisions
 
-1. **Whether to adopt the plan, and which units.** Open. N1 comes first and may change the
-   options.
+1. **Whether to adopt the plan, and which units.** **Answered by the owner on 2026-12-25: start the
+   plan under the plan runner, forks to Carbon, and keep it going if it gets stuck** (**DD-196**).
+   The session's reading of that, not the owner's words:
+   - It approves every unit §4.1 lists. G1 still runs first, as the owner set on 2026-11-10, and what
+     its fold rewrites, splits, reorders, adds to §4.1 or promotes from §4.2 is approved as folded.
+   - It adopts this plan only. The command-guard gap plan stays a draft: G1 reviews it, and its
+     units wait for the owner's own word. G1 may not move one of its units here to run it.
+   - N8 stays declined (**DD-106**).
 2. **N1's mandate.** **Answered by the owner on 2026-11-09:** N1 "gets a pass to overturn
    decisions, add or rewrite units". This plan reads that grant as follows.
    - **Inside the grant:** every decision this plan makes. That covers:
@@ -102,7 +111,8 @@ call.
      recommend moving an item between the two plans. That recommendation also goes to the Owner
      queue.
    - **Not granted:** approval to execute any unit. The per-unit approval rule stands.
-3. **Release placement.** Open.
+3. **Release placement.** **Settled by item 5:** each unit joins the changelog's top version while
+   that has no tag on `origin`. What follows is the reasoning of 2026-11-09, kept as history.
    - Recommendation: not the open 16.1.0 draft, whose units are done and whose merge is queued.
      Use the next draft after it.
    - How these units interleave with the spill-guard units is the owner's call. Those are S1, S2,
@@ -114,11 +124,70 @@ call.
      N1 fold → S1 → S2 → S6a → S3 → N2 → N6a → H1 → H4a → H4b → N3 → N4 → N5 → N7a → N7b → H2 → H3 →
      H5 → H6a → optional H6b → H7 → H8. Unadopted or blocked H units do not stall the independent
      N sequence. Dropped by the owner on 2026-12-03: G1 proposes the order (**DD-132**).
-4. **One fresh-context reviewer per code unit.** Open. N3, N4, N5 and N7b each change a shipped
+4. **One fresh-context reviewer per unit.** **Answered: approved, for every unit** (the owner's
+   standing go-ahead of 2026-11-09), one pass each, run as item 8 says. N3, N4, N5 and N7b each change a shipped
    script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a if it
-   changes a shipped script, and N6b if it is promoted. Recommendation: one pass each, as the spill-guard plan's decision 4 granted.
+   changes a shipped script, and N6b if it is promoted.
 5. **Version semantics** stay provisional until each unit's final behavioural change is known
-   (**Session discipline** 7(c)). Every proposed unit adds refusals and removes none.
+   (**Session discipline** 7(c)). Every proposed unit adds refusals and removes none. The unit then
+   follows `CONTRIBUTING.md`, folds its entry into the changelog's top version while that has no tag
+   on `origin`, and raises that version when its own change calls for more. An ambiguous call is a
+   fork (item 6).
+6. **Forks go to Gemini 4 Carbon, not to the owner** (owner, 2026-12-25), as **DD-176** arranged for
+   an earlier plan. This covers the four fork kinds of `docs/PROTOCOLS.md` → **Session discipline** 7,
+   for the units item 1 approves and those item 9 adds, only.
+   - The unit puts all its forks to Carbon in one `neon-advisor` call, each with its options and
+     the session's recommendation, applies the choice, and records it with Carbon's reason in the
+     unit's ledger row. At most one call per unit; above about 80% of the Gemini 5-hour window,
+     ask Neon at `-e high` instead.
+   - Routine engineering judgement inside a unit's scope is not a fork and needs no call.
+   - Not Carbon's: what a binding procedure or a standing decision reserves to the owner. That is
+     a leaked credential (**Incident: leaked credential**), a second review pass or a unit whose
+     pass could not run (**Rule-review protocol**), a blocker that survives two retries
+     (**Session discipline** 6), and a guard that opens a file to classify it (**DB-027**). The
+     unit follows that procedure and the run stops there.
+   - The hard boundaries in `AGENTS.md` are not forks and still bind. A finding outside a unit's
+     scope is placed by item 9, never put to Carbon for approval.
+7. **What §4 used to send to the owner.** Where a unit's text says that a selection, a promotion or a
+   choice goes to the Owner queue or is the owner's call, and item 6 does not reserve it, it is a
+   fork for Carbon. An action only the owner can take still goes to the Owner queue.
+8. **How a unit runs under the plan runner.**
+   - **Reviewer:** item 4's one pass is Gemini 4 Neon at `-e high` through `.orch/neon.sh`, with
+     the rule-review mandate where the diff is in its scope, run by the unit's own session, and it
+     blocks. It is also the review the runner asks for before a commit: one pass, not two, and the
+     corrected diff is not reviewed again. With no Neon quota the unit does not commit unreviewed
+     work; it stops as the runner's brief says.
+   - **Commit, never push.** The runner runs the full ladder itself and pushes only on green.
+     The unit still runs the ladder before its commit (`--guards-only` for a docs-only unit) and
+     `--guards-only` after it.
+   - **Done marker:** in the unit's commit, append `: done <date>` to the unit's heading, and add
+     a line `> **<unit> is done (<date>).**` to the Status block, moving "next" along. Neither
+     line may use the words the runner reads as waiting: parked, blocked, unreviewed, Owner
+     queue, needs the owner, waits for or on the owner. A unit that did not finish says so
+     with one of them, and why.
+   - **The last unit's commit also closes the plan**, as **Session discipline** 5 says: triage the
+     findings, write one ledger row per deferred unit with its reopening condition from §4.2, and mark
+     the plan finished on its `docs/STATE.md` line. The next session on the branch moves this file
+     and the reports beside it. The last unit is the last in §4's order when it runs.
+9. **Findings become units; they do not queue, up to an end point** (the owner's standing rule of
+   2026-12-24, both halves; **DD-179**). This is the approval in advance that **Session
+   discipline** 5, step 3 allows, for this plan only.
+   - **The end point comes first.** A finding about how the guard reads a command (its words, quotes,
+     redirections, substitutions, wrappers or operators) is no unit here, unless it is a defect in
+     N7a's or N7b's own extraction. The unit that makes it writes it to §8 of
+     `docs/plans/2026-11-10-command-guard-gap-review.md`, with its measurement, a `Check:` and the
+     disposition "a proposed unit", which that plan's own approval decides. It leaves one line in §9
+     here naming where it went, and updates both plans' counts in `docs/STATE.md`.
+   - A finding on what §4.1's units cover (a listed secret leaving the machine, a credential store at
+     a fixed path, a `git checkout` spelling, the string after `bash -c`) becomes a unit: the unit
+     writes it to §9 and, in the same commit, adds it to §4.1 as a `####` heading named after the
+     unit that found it with the next free letter, with its scope, what must not change, fixtures and
+     acceptance; places it in §4's order before N7a, or last if N7a has run; moves the Status block's
+     "next" line; and updates the count in `docs/STATE.md`. That unit is approved as written there.
+   - Any other finding is parked in §9 with a condition a session could observe that reopens it. So is
+     one that restates residue a unit documented and accepted, unless a new measurement shows an
+     ordinary command reaching it.
+   - A finding does not reopen a deferred unit. Step 1 of **Session discipline** 5 stands.
 
 ## 3. What was measured
 
@@ -408,7 +477,7 @@ keeps the credential block tier whole, so N3 and N4 widen it too. It keeps only 
 denials of the destructive rail, so N5 does not reach it. N7b's reading reaches whatever machine
 mode keeps.
 
-**Order: N0 → N1 → N2 → N6a → N3 → N4 → N5 → N7a → N7b.** N6b, N8, N9 and N10 stay conditional or
+**Execution order: N0 → N1 → G1 → N2 → N6a → N3 → N4 → N5 → N7a → N7b.** N6b, N8, N9 and N10 stay conditional or
 deferred (§4.2).
 - N2 may change the selection; its runtime remains unmeasured. N6a is evidence only and needs no
   code.
@@ -420,14 +489,14 @@ deferred (§4.2).
 
 ### 4.1 Proposed
 
-#### N0 — commit this plan (administrative; this session)
+#### N0 — commit this plan (administrative): done 2026-11-09
 
 **What it does.** Commits this file, with an Owner-queue item to run N1 and a Changelog line. It
 is docs-only, so its acceptance is `scripts/ladder.sh --guards-only`. It approves nothing.
 
 **Review owed.** None of its own: N1 is its review.
 
-#### N1 — review by gpt-6-astra at `-e high`, with authority over this plan (run; folded here)
+#### N1 — review by gpt-6-astra at `-e high`, with authority over this plan: done 2026-11-09
 
 **What ran.** One fresh-context reviewer, gpt-6-astra at `-e high`, in a read-only sandbox, on
 2026-11-09 at `b31e589`; 268 seconds. Its authority is §2, decision 2.
@@ -450,11 +519,44 @@ read back first; §8 says which. Recommendations outside the mandate went to the
 - the N1 Owner-queue item has become "decide whether to adopt rev 2, and which units";
 - `scripts/ladder.sh --guards-only` passes.
 
+#### G1 — one gpt-6-astra review of this plan and the command-guard gap plan, folded into both (docs-only)
+
+**What it is.** The gap plan's unit G1, run here because the owner set it before any code unit of
+either plan (2026-11-10). That plan's G1 section says what to give the reviewer and what to ask; this
+section adds how it runs and wins where the two differ.
+
+**The review.** One call, in the foreground, with the prompt on stdin:
+`bash .orch/codex.sh ask -m gpt-6-astra -e high --tag g1-two-plans`. The runner was started with
+`--allow-astra G1:high`, which allows exactly that call once. It is the review the owner named, not a
+way round a Neon refusal. The reviewer's sandbox is read-only and offline: it reads the pinned
+upstream source at `.orch/n1/src/cc-safety-net/`, and the session replays the §3 tables of both plans
+on today's guard first and hands it the output. If the call is refused or dies with no answer, the
+unit retries once when the refusal allows it, and otherwise ends parked, saying why.
+
+**Its mandate** is §2, item 2, read for both plans (owner, 2026-11-10): it may overturn, add, rewrite,
+merge, split, reorder or delete units of either plan. Outside it: the ledger's decided rows, the
+`AGENTS.md` hard boundaries and the build-output plan. It approves nothing in the gap plan.
+
+**It must answer,** besides that plan's own questions: whether N9 (row by row) and N6b become units now
+that **DD-074** replaced their bar; which measurements no longer hold after **DD-173** to **DD-190**;
+and whether N3 to N7b are each small enough for one session.
+
+**The fold.** The session re-checks each finding against the tree before accepting it, and applies what
+the mandate covers: rev 3 here, rev 2 there. A finding outside the mandate is a fork for Carbon
+(§2, items 6 and 7) or, where it is reserved, an Owner-queue item. Every finding gets a row: §8 here, a
+new review section there. The unit's Neon pass checks that the fold matches the findings.
+
+**Acceptance (binary).** Both revisions are committed; every finding has a row; this plan's §4 order
+and Status name exactly the units that remain; the gap plan's G1 heading says done and its Status says
+"decide whether to adopt rev 2, and which units"; that decision is an Owner-queue item;
+`--guards-only` passes.
+
 #### N2 — run cc-safety-net's verdict table against the command guard (measurement; docs-only)
 
 **What it does.**
 - Feeds every `literal` in `harvested-verdicts.jsonl` at `aaee001` through the §3 replay. The table
-  is read from a pinned clone outside the tree; nothing of it is copied here.
+  is read from a pinned clone outside the tree; nothing of it is copied here. The clone N1 used is at
+  `.orch/n1/src/cc-safety-net/`, ignored by git; check its table against the row counts in §1.
 - Partitions **every** input row into exactly one of: compared, excluded as not a command, withheld
   as sensitive, or error. A row holding a credential-shaped string is withheld and counted, and
   never printed.
@@ -480,7 +582,8 @@ costs up to eight guard runs.
 - Its adversarial rows cannot establish how often a rule would misfire in an ordinary session.
 
 **Where the output goes.** The report goes beside this plan in `docs/plans/` and retires with it.
-A proposed change to the selection goes to the Owner queue. N2 does not have N1's authority.
+A proposed change to the selection is a finding, placed by §2, item 9, or a fork for Carbon (§2,
+item 7). N2 does not have N1's authority.
 
 **Acceptance.** All three hold:
 - the report exists;
@@ -901,6 +1004,8 @@ until the owner adopts a concrete scope.
 - **Rev 2 (2026-11-09):** N1's review folded (§8). It rewrites N2, N3, N4, N5 and N10, splits N6 into
   N6a and N6b and N7 into N7a and N7b, reorders the units, and corrects §3's replay script, its
   shape count and its git claim.
+- **Rev 2, amended (2026-12-25):** adopted and made ready for the plan runner: §2, items 1 and 3 to 9,
+  the Status block, G1 as this plan's next unit, and §9. No unit's scope changed.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -927,3 +1032,7 @@ None of this was replayed by the reviewer, whose sandbox could not.
 
 **N1's verdict:** "REWRITE rev2 before adoption; approve no execution. Certainty: HIGH for source
 contradictions, MODERATE overall."
+
+## 9. Findings
+
+What the units find outside their scope, placed by §2, item 9. None yet.
