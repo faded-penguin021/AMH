@@ -14,7 +14,8 @@
 > **N4b is done (2026-12-25).** It added no finding.
 > **N2a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`; it added finding N2a-F1 (§9).
 > **N5 is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`; it added no finding.
-> **N9a is next, then N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N9a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`; it added no finding.
+> **N9b is next, then N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -881,7 +882,7 @@ recognised at all", and the "Accepted miss" comment in the guard's `checkout | s
 - §3's scratch repositories show the discard, for the index as well as the worktree.
 - cc-safety-net's table has a matching deny for `git checkout -- .` and for `git checkout -f`.
 
-#### N9a — a disk device, and a mirroring `rsync`, as deletion targets (rule widening; one-time advisory)
+#### N9a — a disk device, and a mirroring `rsync`, as deletion targets (rule widening; one-time advisory): done 2026-12-25
 
 **Why it is here.** G1 promoted these §3.6 rows under **DD-074**: `dd` and `mkfs` on a device destroy a disk, and
 `rsync --delete` from an empty source empties its destination.
@@ -904,6 +905,15 @@ the deletion spellings it has. It is an item for the owner, and this unit does n
 Controls stay ALLOW: `dd if=/dev/zero of=./disk.img`, `dd if=/dev/sda of=./backup.img`, `dd … of=/dev/null`,
 `mkfs.ext4 disk.img`, `mkfs -t ext4 ./fs.img`, `rsync -a src/ ~/`, `rsync -an --delete src/ ~/`,
 `rsync -a --delete src/ dst/`, `rsync --exclude='--delete' src/ dst/` and the `dd` text inside `echo "…"`.
+
+**As built (2026-12-25).** Settled inside that scope:
+- A remote destination is judged by the path behind its host: `host:/` and `host:`, the login's home there, get ADV.
+- `mkfs` options differ by file system, so only the value of `-d`, `-l`, `-p` or `-L` is skipped, and `newfs -l` has none.
+- The record holds the sources beside the destination, so the same two directories the other way round are advised again.
+- A comment behind the command is not read, or `rsync … "$DST" # deploy` would have `deploy` for its destination.
+- A device in a variable (`dd of="$DISK"`, `mkfs.ext4 "$PART"`) or from `xargs` passes, as does `rsync --delete` onto a literal `.`;
+  the header names them. An unquoted `$(…)` in front of the device or destination hides it, which is the gap plan's G16.
+- `mkfs.ext4 -n` and `rsync --list-only` change nothing and are advised all the same.
 
 #### N9b — git's recovery net: the whole stash, the reflog and unreachable objects (rule widening; one-time advisory)
 
@@ -1194,6 +1204,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N4b done; it added no unit and no finding, and settled what the table's part 3 left to it.
 - **Rev 3, amended (2026-12-25):** N2a done; it added no unit and one finding, parked (§9).
 - **Rev 3, amended (2026-12-25):** N5 done; it added no unit and no finding, and notes under its scope what it settled.
+- **Rev 3, amended (2026-12-25):** N9a done; it added no unit and no finding, and notes under its scope what it settled.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 

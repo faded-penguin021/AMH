@@ -1,0 +1,760 @@
+# The 754 commands unit N9a measured (2026-12-25): the distinct lines that run dd, mkfs or its kin, or rsync in the shell
+# scripts, makefiles and documentation of 54 public projects, as their default branches stood that day: tldr-pages, rsync,
+# coreutils, systemd, moby, kubernetes, armbian, OpenWrt, LibreELEC, pi-gen, Relax-and-Recover, deployment actions and others.
+# They were picked by a pattern, with continued lines joined, so some are prose. Judge them as text with
+# scripts/command-guard.sh --command, each with a new DESTRUCTIVE_ADVISORY_STATE; never run them. First column: exit
+# before and after the unit.
+0>0	$(if $(PAGESIZE), size="$$(stat -c%s $@)"; pad="$(call exp_units,$(PAGESIZE))"; offset="256"; pad="$$(( (pad - ((size + offset) % pad)) % pad ))"; [ "$$pad" -eq 0 ] || dd if=/dev/zero bs=$$pad count=1 | tr '\000' '\377' >> $@)
+0>0	$BLOCKCLONE_COMPRESSION_PROGRAM --decompress $backuparchive | dd bs=1M $BLOCKCLONE_PROG_OPTS of=$BLOCKCLONE_SOURCE_DEV
+0>0	( dd if=$@.relocate/loader.bin bs=32 conv=sync && perl -e '@s = stat("$@"); print pack("N", @s[7])' && cat "$@" ) > "$@.new"
+0>0	( echo "if ! mkfs.xfs -f -m uuid=$uuid $xfs_opts $device >&2; then"
+0>0	( echo -n "ELECOM $(product) v$(version)" | dd bs=32 count=1 conv=sync iflag=fullblock; dd if=$@; ) > $@.new
+0>0	( echo -n -e "# Airstation Public Fmt1" | dd bs=32 count=1 conv=sync iflag=fullblock; dd if=$@; ) > $@.new
+0>0	( echo -n -e "$(1)" | dd bs=16 count=1 conv=sync iflag=fullblock; echo -n "0.0.00" | dd bs=16 count=1 conv=sync iflag=fullblock; dd if=$@; ) > $@.net existing benchmarks and run them. Add a benchmark if coverage is missing.
+0>0	( echo -n -e "YUNCOREsetenv bootcmd \"bootm 0x9f050000 || bootm 0x9fe80000\"" "&& saveenv" "&& erase 0x9f050000 +0xfa0000" "&& cp.b 0x800600c0 0x9f050000 0xfa0000" | dd bs=192 count=1 conv=sync iflag=fullblock; dd if=$@; ) > $@.new
+0>0	( echo -ne "\x00\x00\x00\x00\x00\x00\x00\x03" | dd bs=42 count=1 conv=sync iflag=fullblock; hw_id="$(hw_id)"; echo -ne "\x$${hw_id:0:2}\x$${hw_id:2:2}\x$${hw_id:4:2}\x$${hw_id:6:2}" | dd bs=20 count=1 conv=sync iflag=fullblock; echo -ne "$$(printf '%08x' $$(stat -c%s $@) | fold -w2 | xargs -I {} echo \\x{} | tr -d '\n')" | dd bs=8 count=1 conv=sync iflag=fullblock; echo -ne "$$($(MKHASH) md5 $@ | fold -w2 | xargs -I {} echo \\x{} | tr -d '\n')" | dd bs=58 count=1 conv=sync iflag=fullblock; ) > $(KDIR)/tmp/$(DEVICE_NAME).header
+0>0	( exec 3>&2; get_image "$from" 2>&1 1>&3 | grep -v -F ' Broken pipe' ) 2>&1 1>&3 | ( exec 3>&2; dd "$@" 2>&1 1>&3 | grep -v -E ' records (in|out)') 2>&1 1>&3
+0>0	( printf "CI%08x%08x%32s" $(stat -c "%s" "$kern") $(stat -c "%s" "$root") "${md5%% *}" | dd bs=$BLKSZ conv=sync;
+0>0	( stat -c%s $@ | tr -d "\n" | dd bs=16 count=1 conv=sync iflag=fullblock; ) >> $@
+0>0	(! dd if=/dev/zero count=2M | systemd-creds --with-key=tpm2-absent decrypt - /dev/null)
+0>0	(! dd if=/dev/zero count=2M | systemd-creds --with-key=tpm2-absent encrypt - /dev/null)
+0>0	($2 < "$1" | dd bs=4 "skip=${3:-0}" count=1 | hexdump -v -n 4 -e '1/1 "%02x"') 2> /dev/null
+0>0	($2 < "$1" | tar xOf - "$3" | dd bs=4 count=1 | hexdump -v -n 4 -e '1/1 "%02x"') 2> /dev/null
+0>0	(cd /foo; rsync -avR bar/baz.c remote:/tmp/)
+0>0	(dd bs=1 iseek=$(($size - $woes not
+0>0	(dd bs=1 skip=1 count=0 2>/dev/null &&
+0>0	(dd bs=1 skip=1 count=0 status=none && head -c-4) < in1 > out1 || fail=1
+0>0	(dd bs=1 skip=3 count=0 && dd bs=5 count=2) < in > out 2> /dev/null || fail=1
+0>0	(dd bs=1 skip=3 count=0 && dd bs=5) < in > out 2> /dev/null || fail=1
+0>0	(dd skip=1 count=1 bs=1; dd skip=1 bs=1) < in > out 2> /dev/null || fail=1
+0>0	(echo a; sleep .1; echo b) | dd bs=4 status=noxfer iflag=fullblock >out 2>err || fail=1
+0>0	(get_image "$@" | dd bs=1 count=5 skip=82) 2>/dev/null
+0>0	(get_image "$@" | dd bs=2 count=1 | hexdump -v -n 2 -e '1/1 "%02x"') 2>/dev/null
+0>0	(get_image "$@" | dd bs=3 count=1 skip=18) 2>/dev/null
+0>0	(get_image "$@" | dd bs=4 count=1 | hexdump -v -n 4 -e '1/1 "%02x"') 2>/dev/null
+0>0	(get_image "$@" | dd bs=8 count=1 skip=64) 2>/dev/null
+0>0	(ulimit -v $vm && dd bs=36M count=0) || fail=1
+0>0	(ulimit -v $vm && dd ibs=36M count=0) || fail=1
+0>0	(ulimit -v $vm && dd obs=36M count=0) || fail=1
+0>0	-( echo -n -e "ELECOM\x00\x00$(product)" | dd bs=40 count=1 conv=sync iflag=fullblock; echo -n "0.00" | dd bs=16 count=1 conv=sync iflag=fullblock; dd if=$(fw); ) > $(fw).new && mv $(fw).new $(fw) || rm -f $(fw)
+0>0	-[ -f $@ ] && ( dd if=$@ of=$@.old1 bs=1024k count=1; dd if=$@ of=$@.old2 bs=1024k skip=1; $(STAGING_DIR_HOST)/bin/mkfwimage -B $(UBNT_BOARD) -v $(UBNT_TYPE).$(UBNT_CHIP).v$(UBNT_VERSION)-$(UBNT_REVISION) -k $@.old1 -r $@.old2 -o $@; rm $@.old1 $@.old2 )
+0>0	/* Pack rsync ACL -> system AC && rsync -r --delete empty/ some-dir && rmdir some-dir
+0>0	@. ./$(REMOTE_PREVIEW_CONFIG) && rsync -e ssh -a --exclude "$(BUILD_DIR)/jekyll/.jekyll-cache" "$(BUILD_DIR)" _config.yml Gemfile Gemfile.lock "$${PREVIEW_USERNAME}@$${PREVIEW_HOST}:$(REMOTE_PREVIEW_ROOT)/$${PREVIEW_NAME}/"
+0>0	Decide if mkfs.xfs or xfs_admin will set uuid.
+0>0	Example cmd: cd /home; rsync -a --relative me/foo you/ /dest
+0>0	IMGID="$(dd if="${IMG_FILE}" skip=440 bs=1 count=4 2>/dev/null | xxd -e | cut -f 2 -d' ')"
+0>0	If the user specified USER@HOSTNAME::module, then rsync passes us
+0>0	It will produce `prism-include-languages.js` in your `src/theme` foldLL} mid-transfer; rsync exit "
+0>0	KUBE_BEARER_TOKEN=$(dd if=/dev/urandom bs=128 count=1 2>/dev/null | base64 | tr -d "=+/" | dd bs=32 count=1 2>/dev/null)
+0>0	KUBE_PROXY_TOKEN=$(dd if=/dev/urandom bs=128 count=1 2>/dev/null | base64 | tr -d "=+/" | dd bs=32 count=1 2>/dev/null)
+0>0	LARGE_DATA="$(dd if=/dev/urandom bs=1024 count=64 status=none | base64)"
+0>0	MAC=$(echo -n 1c:1b; dd bs=1 count=4 if=/dev/random 2>/dev/null | hexdump -v -e '/1 ":%02X"')
+0>0	OTFS_FILE | dd bs=4k count=$rootfs_blocks iflag=fullblock | md5sum | cut -d ' ' -f1)
+0>0	ROOTFS_MD5=$(dd if=$ROOTFS_PATH bs=$CHECK_BS count=$ROOTFS_CHECK_BLOCKS 2>&- | $MKHASH md5)
+0>0	SIGNATURE_OFFSET=$(dd if=$1/u-boot-rk322x-with-spl.bin bs=128k count=1 2> /dev/null | od -A o -w4 -tx4 | grep 'a7866565' | cut -d " " -f 1)
+0>0	SIGNATURE_OFFSET=$(dd if=$2 bs=128k count=1 2> /dev/null | od -A o -w4 -tx4 | grep 'a7866565' | cut -d " " -f 1)
+0>0	TAPE_LABEL=$(dd if=$TAPE_DEVICE count=1)
+0>0	[ -n "$PADDING" ] && dd if=/dev/zero of="$OUTPUT" bs=512 seek="$((ROOTFSOFFSET + ROOTFSSIZE))" conv=notrunc count="$sect"
+0>0	[ -n "$PADDING" ] && dd if=/dev/zero of="$OUTPUT" bs=512 seek="$ROOTFSOFFSET" conv=notrunc count="$ROOTFSSIZE"
+0>0	[ -z "$UPGRADE_BACKUP" ] && dd if=/dev/zero of="$EMMC_KERN_DEV" bs=512 seek=$EMMC_KERNEL_BLOCKS count=8
+0>0	[[ -f "${bl2_dtb_bin}" ]] && dd if="${bl2_dtb_bin}" of="${target_dev}" bs=1024 seek=128 conv=notrunc status=none
+0>0	blkid -p -s TYPE -o value "${loop}" | grep -q vfat || mkfs.vfat -n BPI-BOOT "${loop}" > /dev/null || rc=1
+0>0	borg extract --stdout --repo repo $x | dd of=$(echo "$PARTITION" | cut -d' ' -f1)
+0>0	borg extract --stdout --repo repo hostname-disk | dd of=$DISK
+0>0	borg extract --stdout --repo repo hostname-partinfo | dd of=$DISK && partprobe
+0>2	borg extract --stdout my-sdx | dd of=/dev/sdx bs=10M
+2>2	cat <<EOT | rsync -avC --filter='. -' a/ b
+0>0	cat file | dd bs=1 skip=5 count=0 status=noxfer 2> err || fail=1
+0>0	cat file | dd bs=3 skip=2 count=0 status=noxfer 2> err || fail=1
+0>0	cleanup_command="wipefs --all --force $device || wipefs --all $device || dd if=/dev/zero of=$device bs=512 count=1 || true"
+0>2	cmd=(dd if="${plain}" of="/dev/mapper/${map}" bs=16M conv=fsync status=none) && run_host_command_logged "${cmd[*]@Q}" || rc=$?
+0>0	cmd=(dd if=/dev/zero of="${efi_img}" bs=1024 count="${efi_blocks}" status=none) && run_host_command_logged "${cmd[*]@Q}"
+0>0	cmd=(mkfs.btrfs -q -m single -L "${ROOT_FS_LABEL:-armbi_root}" "${plain}") && run_host_command_logged "${cmd[*]@Q}" || return
+0>0	cmd=(mkfs.vfat -n EFIBOOT "${efi_img}") && run_host_command_logged "${cmd[*]@Q}"
+0>0	cmd=(rsync -aHAX --numeric-ids
+0>0	cmd=(rsync -av --no-owner --no-group --remove-source-files "${tarball}" "${tarball}.sha256" "${FINALDEST}/")
+0>0	data=$(dd if="$1" bs=$2 count=1 iflag=skip_bytes skip=${3:-0} status=none 2>/dev/null | sed 's/\x00/\x1a/g' 2>/dev/null)
+0>0	data_2bin $data | dd of=$target conv=notrunc bs=1 seek=$data_offset count=$data_count || caldata_die "failed to write data to eeprom file"
+0>0	data_2bin $fw_chksum | dd of=$target conv=notrunc bs=1 seek=$chksum_offset count=2 || caldata_die "failed to write chksum to eeprom file"
+0>0	dd "$1" to 'out' using Direct I/O with the current defined $block_size
+0>0	dd "$@"
+0>0	dd $operands < in > out 2> /dev/null || fail=1
+0>0	dd $operands bs=2 > out 2> /dev/null || fail=1
+0>0	dd $operands bs=5 > out 2> /dev/null || fail=1
+0>0	dd $operands bs=5 of=out2 count=0 2> /dev/null || fail=1
+0>0	dd $operands conv=swab < in > out 2> /dev/null || fail=1
+0>0	dd bs=1 seek=$size of=sparse < /dev/null 2> /dev/null || framework_failure_
+0>0	dd bs=1 seek=4294967288 if=tmp of=big 2> err || dd_failed=1
+0>0	dd bs=1 seek=5 count=0 status=noxfer > file 2> err || fail=1
+0>0	dd bs=1 skip="$1" count="$(($2 - $1))" < out > actual 2>/dev/null || framework_failure_
+0>0	dd bs=1 skip=$OFF_T_MAX count=0 status=none < file 2> err && lseek_ok=yes || lseek_ok=no
+0>0	dd bs=1 skip=$OFF_T_OFLOW count=0 status=noxfer < file 2> err && fail=1
+0>0	dd bs=1 skip=${OFF_T_OFLOW}x$OFF_T_OFLOW count=0 status=noxfer < file 2> err &&
+0>0	dd bs=1 skip=4 status=noxfer 2> err) < file || fail=1
+0>0	dd bs=1 skip=5 count=0 status=noxfer < file 2> err || fail=1
+0>0	dd bs=100 count=1 if=/dev/urandom of=path/to/random_file
+0>0	dd bs=100K count=1 if=/dev/zero | tr '\0' 'U' > Us || framework_failure_
+0>0	dd bs=1024 count=1000000 if=/dev/zero of=path/to/1GB_file
+0>0	dd bs=1024 count=1000000 if=/dev/zero of=path/to/file_1GB
+0>0	dd bs=1M $BLOCKCLONE_PROG_OPTS if=$BLOCKCLONE_SOURCE_DEV of=$backuparchive
+0>0	dd bs=1M $BLOCKCLONE_PROG_OPTS if=$BLOCKCLONE_SOURCE_DEV | $BLOCKCLONE_COMPRESSION_PROGRAM $BLOCKCLONE_COMPRESSION_PROGRAM_OPTIONS > $backuparchive
+0>0	dd bs=1M $BLOCKCLONE_PROG_OPTS of=$BLOCKCLONE_SOURCE_DEV if=$backuparchive
+0>0	dd bs=1M count=1024 if=/dev/zero of=path/to/file_1GB
+0>0	dd bs=1k seek=1 of=k count=255 < /dev/zero || framework_failure_
+0>0	dd bs=1k seek=128 of=k < /dev/null || framework_failure_
+0>0	dd bs=2 skip=2 status=noxfer 2> err) < file || fail=1
+0>0	dd bs=3 ibs=1 obs=1 if=dd.fifo > out 2> err&
+0>0	dd bs=3 skip=2 count=0 status=noxfer < file 2> err || fail=1
+0>0	dd bs=32K if=sparse of=sparse.dd conv=sparse
+0>2	dd bs=4194304 conv=fsync if=/dev/source_drive of=/dev/dest_drive
+0>0	dd bs=440 count=1 conv=notrunc if=/usr/lib/syslinux/bios/mbr.bin of=<DEV-TARGET>
+0>0	dd bs=4M if=archlinux-YYYY.MM.DD-x86_64.iso of=<DEV-TARGET> conv=fsync oflange will trigger a configuration reload and add the local directory to the watch list. Alternatively, configure replacements with the [`replacements`][] setting in your project configuration.
+0>2	dd bs=4m conv=noerror if=/dev/source_drive of=/dev/dest_drive status=progress
+0>0	dd bs=512 count=4 if=/dev/urandom of="$keyfile"
+0>0	dd bs=512 if="$BOOTFS" of="$OUTPUT" seek="$BOOTOFFSET" conv=notrunc
+0>0	dd bs=512 if="$ROOTFS" of="$OUTPUT" seek="$ROOTFSOFFSET" conv=notrunc
+0>0	dd bs=512 if="$ROOTFS" of="$OUTPUT" seek="$ROOTFSOFFSET" conv=notrunc,sync
+0>0	dd bs=512 if=/dev/zero of="$OUTPUT" seek="$ROOTFSPADDINGOFFSET" count="$ROOTFSPADDINGSIZE" conv=notrunc
+0>0	dd cbs=4 ibs=4 conv=unblock,sync < in > out 2> /dev/null || fail=1
+0>0	dd conv=notrunc,fsync status=none if="${SCRIPT_DIR}/boot0_sdcard.fex" of="${DEVICE}" bs=1k seek=8 ||
+0>0	dd conv=notrunc,fsync status=none if="${SCRIPT_DIR}/boot_package.fex" of="${DEVICE}" bs=1k seek=16400 ||
+0>0	dd conv=notrunc,fsync status=none if="${SCRIPT_DIR}/u-boot-sunxi-with-spl.bin" of="${DEVICE}" bs=1k seek=8 ||
+0>0	dd conv=notrunc,fsync status=none if="${SCRIPT_DIR}/u-boot.bin" of="${DEVICE}" bs=1k seek=40 ||
+0>0	dd conv=sync bs=$((sizem*1024*1024)) >file${sizem}M || framework_failure_
+0>0	dd count=0 oflag=nonblock status=none
+0>0	dd count=0 | dd iflag=nocache oflag=nocache || fail=1
+0>0	dd count=0 | returns_ 1 dd iflag=nocache count=0 || fail=1
+0>0	dd count=1 if=fifo > /dev/null 2> err &
+0>0	dd count=1 if=fifo > out & pid=$!
+0>0	dd count=1 if=fifo > out 2> err &
+0>0	dd count=1 if=fifo > out 2> err & pid=$!
+0>0	dd count=10 if=/dev/urandom iflag=fullblock of=unwritten.withdata
+0>0	dd count=20 bs=100K if=/dev/zero status=none |
+0>0	dd ibs=3 obs=3 if=dd.fifo > out 2> err&
+0>0	dd if="$(find_syslinux_file gptmbr.bin)" of="$disk_device" bs=440 count=1 oflag=sync
+0>0	dd if="$1" bs=1 skip="$rootfs_length" 2>/dev/null | od -A n -N 4 -t x1 | tr -d ' '
+0>0	dd if="$1" of="$kern" bs=$BLKSZ conv=sync 2>/dev/null
+0>0	dd if="$1" of=out ibs=$block_size obs=$block_size iflag=direct oflag=direct
+0>0	dd if="$1/${file}" of="$2" bs=512 seek="${seek}" conv=notrunc status=noxfer > /dev/null 2>&1 || return 1
+0>0	dd if="$1/FSBL.bin" of="$2" bs=512 seek=1 conv=notrunc
+0>2	dd if="$1/FSBL.bin" of="/dev/${DEVICE}" bs=512 seek=1 conv=notrunc
+0>2	dd if="$1/bootinfo_emmc.bin" of="/dev/${DEVICE}" bs=512 conv=notrunc
+0>0	dd if="$1/bootinfo_emmc.bin" of=$2 bs=512 conv=notrunc
+0>0	dd if="$1/flash.bin" of="$2" bs=1K seek=32 status=noxfer conv=fsync > /dev/null 2>&1 || return 1
+0>0	dd if="$1/fw_dynamic.itb" of="$2" bs=512 seek=1280 conv=notrunc
+0>0	dd if="$1/rtd129x-emmc-boot.bin" of="$2" bs=512 seek=256 conv=notrunc,fsync status=none
+0>0	dd if="$1/u-boot.bin" of="$2" bs=1 count=442 conv=fsync > /dev/null 2>&1
+0>0	dd if="$1/u-boot.bin" of="$2" bs=1024 seek=40 conv=notrunc,fsync status=none
+0>0	dd if="$1/u-boot.bin" of="$2" bs=512 seek=1 conv=fsync,notrunc 2>&1
+0>0	dd if="$1/u-boot.bin" of="$2" bs=512 skip=1 seek=1 conv=fsync > /dev/null 2>&1
+0>0	dd if="$1/u-boot.bin" of="$of_boot0" bs=512 skip=1 conv=fsync > /dev/null 2>&1
+0>0	dd if="$1/u-boot.bin" of="$of_boot1" bs=512 skip=1 conv=fsync > /dev/null 2>&1
+0>0	dd if="$1/u-boot.bin.sd.bin.signed" of="$2" conv=fsync,notrunc bs=442 count=1 #> /dev/null 2>&1
+0>0	dd if="$1/u-boot.bin.sd.bin.signed" of="$2" conv=fsync,notrunc bs=512 skip=1 seek=1 #> /dev/null 2>&1
+0>0	dd if="$1/u-boot.itb" of="$2" bs=512 seek=2048 conv=notrunc
+0>0	dd if="$2" of="$root" bs=$BLKSZ conv=sync 2>/dev/null
+0>0	dd if="$@.stripmeta" >> "$@"
+0>0	dd if="$@.stripmeta" of="$(STAGING_DIR_IMAGE)/$(BOARD)-$(SUBTARGET)-$(DEVICE_NAME)-$(1)"
+0>0	dd if="$COMPDIR/payload.raw" of="$COMPDIR/end.raw" iflag=skip_bytes skip=$((PAYLOAD_SIZE - 10)) status=none
+0>0	dd if="$COMPDIR/payload.raw" of="$COMPDIR/head.raw" iflag=count_bytes count=5000 status=none
+0>0	dd if="$COMPDIR/payload.raw" of="$COMPDIR/slice.raw" iflag=skip_bytes,count_bytes skip=1000 count=5000 status=none
+0>0	dd if="$COMPDIR/payload.raw" of="$COMPDIR/tail.raw" iflag=skip_bytes skip=1000 status=none
+0>0	dd if="$IMAGE_DIR/verity-forged.squashfs" of="$IMAGble_configuration_settings>`:
+0>0	dd if="$NVME_DEVICE" bs=1024 | cmp /var/tmp/storagetm.test -
+0>0	dd if="$OUTPUT.kernel" of="$OUTPUT" bs=512 seek="$KERNELOFFSET" conv=notrunc
+0>0	dd if="$ROOTFSIMAGE" of="$OUTPUT" bs=512 seek="$ROOTFSOFFSET" conv=notrunc
+0>0	dd if="$UPGRADE_BACKUP" of="$EMMC_DATA_DEV" bs=512
+0>0	dd if="$UPGRADE_BACKUP" of="$EMMC_KERN_DEV" bs=512 seek=$EMMC_KERNEL_BLOCKS
+0>0	dd if="$UPGRADE_BACKUP" of="$EMMC_ROOT_DEV" bs=512 seek=$EMMC_ROOTFS_BLOCKS
+0>0	dd if="$backup_file_path" of="$FIFO" bs=1M
+0>0	dd if="$block_device" bs="$sector_size" skip="$part1_offset" count=2048 | cmp "$WORKDIR/source/part1-$version.raw"
+0>0	dd if="$block_device" bs="$sector_size" skip="$part2_offset" count=2048 | cmp "$WORKDIR/source/part2-$version.raw"
+0>0	dd if="$blockdev" of="$dump" bs=512 skip="$start" count=64 status=none
+0>0	dd if="$boot_partition" bs=1024 of="$install_partition" 2>>"$RUNTIME_LOGFILE" || Error "Could not copy the EFI rescue system to partition '$install_partition'"
+0>0	dd if="$chosen_file" of="$2" conv=notrunc status=none > /dev/null 2>&1
+0>0	dd if="$eeprom_blob" of="$blob" bs=512 conv=notrunc 2>/dev/null &&
+0>0	dd if="$f" bs=1 skip=4 status=none | iconv -f UTF-16LE -t UTF-8 | tr '\0' '\n' | sed '/^$/d'
+0>0	dd if="$first_file" of="$2" conv=notrunc status=none > /dev/null 2>&1
+0>0	dd if="$gpt_image" of="$tmpdir/gpt.bin" bs=512 count=34 status=none || exit_with_error "Cannot extract J310 GPT"
+0>0	dd if="$img_path" bs=1 skip=$((data_offset + cfg_length + kernel_length)) count=$rootfs_length 2>&- | mtd -n -p $kernel_length $restore_backup write - $PART_NAME
+0>0	dd if="$img_path" bs=1024 skip=$((data_offset + cfg_length)) count=$kernel_kbs iflag=skip_bytes 2>&- | mtd -n write - $PART_NAME
+0>0	dd if="$imgs/fixed.img" bs=512 skip=64 count=6144 status=none | cmp - "$imgs/blob"
+0>0	dd if="$imgs/join-source" iflag=skip_bytes,count_bytes skip="$join_sig_start" count="$join_sig_size" status=none |
+0>0	dd if="$input_img" of="$tmpdir/part-${partition_count}.img" bs=512 skip="$start" count="$size" status=none || exit_with_error "dd failed for partition ${partition_count}"
+0>0	dd if="$src_dir/bl1.HardKernel" of="$device" bs=512 seek=$bl1 conv=fsync status=none &&
+0>0	dd if="$src_dir/bl2.HardKernel" of="$device" bs=512 seek=$bl2 conv=fsync status=none &&
+0>0	dd if="$src_dir/tzsw.HardKernel" of="$device" bs=512 seek=$tzsw conv=fsync status=none || rc=1
+0>0	dd if="$src_dir/u-boot-dtb.bin" of="$device" bs=512 seek=$uboot conv=fsync status=none &&
+0>0	dd if="$uncompressed_image_file.raw" of="$disk_device" bs=1M
+0>2	dd if="${1}/FSBL.bin" of=/dev/mtdblock2 bs=65536 status=none
+0>2	dd if="${1}/bootinfo_spinor.bin" of=/dev/mtdblock0 bs=65536 status=none
+0>2	dd if="${1}/fw_dynamic.itb" of=/dev/mtdblock4 bs=65536 status=none
+0>2	dd if="${1}/u-boot-env-default.bin" of=/dev/mtdblock3 bs=65536 status=none
+0>2	dd if="${1}/u-boot.itb" of=/dev/mtdblock5 bs=65536 status=none
+0>0	dd if="${DEV_EMMC}" of=/root/u-boot-default-aml.img bs=1M count=4
+0>2	dd if="${DIR}/rtd1619b_emmc_bind_4gb.bin" of="/dev/mmcblk0boot0" bs=4096 status=none conv=fsync
+0>2	dd if="${DIR}/rtd1619b_emmc_bind_4gb.bin" of="/dev/mmcblk0boot1" bs=4096 status=none conv=fsync
+0>0	dd if="${IMG_TMP_OUT}.tmp" of="${IMG_TMP_OUT}" bs=65536 conv=sync 2>/dev/null
+0>0	dd if="${ROOTFS}/boot/u-boot-sunxi-with-spl.bin" of="${LOOPDEV}" bs=1024 seek=8 conv=notrunc,fsync >/dev/null 2>&1
+0>0	dd if="${SRC}/packages/blobs/filogic/gpt" of="$2" conv=notrunc
+0>0	dd if="${SRC}/packages/blobs/phytiumpi/fip-all-sd-boot.bin" of="$2" conv=notrunc # Write non-free u-boot file
+0>0	dd if="${bl2_bin}" of="${target_dev}" bs=1024 seek=192 conv=notrunc status=none
+0>2	dd if="${bootinfo_emmc}" of="/dev/${dev}" bs=512 conv=notrunc
+0>0	dd if="${dir}/idbloader.img" of="${dev}" seek=64 conv=notrunc,fsync >/dev/null 2>&1
+0>0	dd if="${dir}/u-boot.itb" of="${dev}" seek=16384 conv=notrunc,fsync >/dev/null 2>&1
+0>0	dd if="${edk2_img_path}" of="${LOOP}" bs=512 conv=notrunc skip=64 seek=64
+0>0	dd if="${fip_bin}" of="${target_dev}" bs=1024 seek=768 conv=notrunc status=none
+0>0	dd if="${fip}" of="${boot0}" bs=512 seek=0 conv=fsync status=none || rc=1
+0>0	dd if="${fip}" of="${boot0}" bs=512 seek=2048 conv=fsync status=none || rc=1
+0>0	dd if="${fip}" of="${lun0}" bs=1M conv=fsync status=none || return 1
+0>0	dd if="${header_bin}" of="${target_dev}" bs=512 seek=2 conv=notrunc status=none
+0>0	dd if="${header_bin}" of="${target_dev}" bs=512 seek=3 conv=notrunc status=none
+0>0	dd if="${input}" of="${stage}/efi.img" bs=4M iflag=skip_bytes,count_bytes skip="${efi_offset_bytes}" count="${efi_size_bytes}" conv=sparse,fsync status=none || {
+0>0	dd if="${input}" of="${stage}/rootfs.img" bs=4M iflag=skip_bytes,count_bytes skip="${rootfs_offset_bytes}" count="${rootfs_size_bytes}" conv=sparse,fsync status=none || {
+0>0	dd if="${ptuboot_cache_dir}/env.bin" of="$2" bs=1k seek=1472 conv=notrunc
+0>0	dd if="${rootfs}" of="${tmpdir}/sysupgrade-${board}/root" bs=1024 conv=sync
+0>2	dd if="${stage1}" of="/dev/${dev}" bs=512 seek=1 conv=notrunc
+0>0	dd if="${syterkit_cache_dir}/${SYTERKIT_BOARD_ID}/extlinux_boot/extlinux_boot_bin_card.bin" of="${LOOP}" bs=1k conv=notrunc seek=8
+0>2	dd if="/sdcard/rocknix_abl/SM8750/abl_a.img" of=/dev/block/by-name/abl_a bs=1M
+0>2	dd if="/sdcard/rocknix_abl/SM8750/abl_signed-SM8750.elf" of=/dev/block/by-name/abl_a bs=1M
+0>2	dd if="/sdcard/rocknix_abl/SM8750/abl_signed-SM8750.elf" of=/dev/block/by-name/abl_b bs=1M
+0>0	dd if="/sdcard/rocknix_abl/SM8750nternationalization support to your Astro site.
+0>0	dd if=$(1) of=$(1).new bs=$(2) conv=sync
+0>0	dd if=$(@D)/u-boot.img of=$(@D)/u-boot.gxbb bs=512 skip=96
+0>0	dd if=$(IMAGE_KERNEL) >> $@
+0>0	dd if=$(IMAGE_ROOTFS) >> $@
+0>0	dd if=$(PKG_BUILD_DIR)/binary/dfboot.bin of=$(PKG_BUILD_DIR)/binary/dfboot.block bs=32k count=1 conv=sync
+0>0	dd if=$(STAGING_DIR_IMAGE)/$(BOARD)-$(SUBTARGET)-$(DEVICE_NAME)-$(1) >> $@
+0>0	dd if=$(STAGING_DIR_IMAGE)/an7581_$1-bl31-u-boot.fip of=$@ bs=1 seek=$$((0x20000)) conv=notrunc
+0>0	dd if=$(UBOOT_PATH) >> $@
+0>0	dd if=$1 bs=4 count=1 2>/dev/null | od -A n -N 4 -t x1 | tr -d ' '
+0>0	dd if=$1/$UBOOT_SRC of=$2 bs=32k seek=1 conv=notrunc
+0>0	dd if=$1/BPI-R2-EMMC-boot0-0K-0905.img of=$2boot0 bs=1024 seek=0 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/SPL.sdhc of=$2 bs=1K seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/bl1.bin.hardkernel of=$2 bs=1 count=442 conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/bl1.bin.hardkernel of=$2 bs=512 skip=1 seek=1 conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/bl1.bin.hardkernel of=$device seek=$signed_bl1_position conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/bl2.bin.hardkernel.720k_uboot of=$device seek=$bl2_position conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/bl2.img of=$2 bs=512 seek=34 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/boot.img of=$2 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/bootemmc.img of=$2 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/flash-image.bin of=$2 bs=512 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/flash.bin of=$2 bs=1K seek=32 status=noxfer conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/flash.bin of=$2 bs=512 seek=${IMX8ULP_UBOOT_FLASH_SECTOR} status=noxfer conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/tzsw.bin.hardkernel of=$device seek=$tzsw_position conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/u-boot-dtb.bin of=$device bs=512 seek=$uboot_position conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/u-boot-dtb.imx of=$2 bs=1K seek=1 status=noxfer conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/u-boot-rockchip.bin of=$2 seek=64 conv=notrunc status=none
+0>0	dd if=$1/u-boot-sunxi-with-spl.bin of=$2 bs=1024 seek=8 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot-sunxi-with-spl.bin of=$2 conv=fsync bs=1024 seek=8
+0>0	dd if=$1/u-boot.bin of=$2 bs=1 count=442 conv=fsync 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 bs=1k seek=320 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 bs=32k seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 bs=512 seek=64 conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 bs=512 seek=97 conv=fsync > /dev/null 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 bs=512 skip=1 seek=1 conv=fsync 2>&1
+0>0	dd if=$1/u-boot.bin of=$2 conv=fsync bs=512 seek=1
+0>0	dd if=$1/u-boot.flash of=$2 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot.img.sdhc of=$2 bs=1K seek=69 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot.mmc of=$2 bs=512 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$1/u-boot_sdmmc.fip of=$2 bs=512 seek=13312 status=noxfer > /dev/null 2>&1
+0>2	dd if=$2.img of=/dev/mmcblkX bs=1M
+0>0	dd if=$< bs=512K conv=sync | libdeflate-gzip -12 -n -c > $(LOADER_GZ)
+0>0	dd if=$BLOCKCLONE_SAVE_MBR_DEV of=$VAR_DIR/layout/$BLOCKCLONE_MBR_FILE bs=446 count=1
+0>0	dd if=$DISK count=$HEADER_SIZE | borg create --repo repo hostname-partinfo -
+0>0	dd if=$ISO_DIR/$ISO_PREFIX.iso of=$TAPE_DEVICE ${OBDR_BLOCKSIZE:+bs=$OBDR_BLOCKSIZE}
+0>0	dd if=$SRC/packages/blobs/mt7623n/BPI-R2-HEAD1-512b.img of=$2 bs=512 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$SRC/packages/blobs/mt7623n/BPI-R2-HEAD440-0k.img of=$2 bs=440 seek=0 count=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=$SRC/packages/blobs/mt7623n/BPI-R2-preloader-2k.img of=$2 bs=1k seek=2 status=noxfer > /dev/null 2>&1
+0>0	dd if=$SRC/packages/blobs/riscv64/nezha/boot0_sdcard_sun20iw1p1.bin of=$2 bs=8192 seek=16 conv=notrunc
+0>0	dd if=$SRC/packages/blobs/riscv64/nezha/u-boot.toc1 of=$2 bs=512 s https://github.com/grafana/grafana-ansible-collection/pull/249
+0>0	dd if=$SRC/packages/blobs/riscv64/nezha/u-boot.toc1 of=$2 bs=512 seek=24576 conv=notrunc
+0>0	dd if=$SYSLINUX_MBR_BIN of=$RAW_USB_DEVICE bs=440 count=1 oflag=sync || Error "Failed to write syslinux MBR to $RAW_USB_DEVICE"
+0>0	dd if=$SYSLINUX_MBR_BIN of=$RAW_USB_DEVICE bs=440 count=1 || Error "Writing syslinux MBR to $RAW_USB_DEVICE failed"
+0>0	dd if=$backuparchive bs=1M | $BACKUP_PROG --acls --preserve-permissions --same-owner --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C $tmp_dir -x -f - $passwd_group_shadow_files
+0>0	dd if=$backuparchive bs=1M | { $BACKUP_PROG_DECRYPT_OPTIONS "$BACKUP_PROG_CRYPT_KEY" ; } 2>>/dev/$SECRET_OUTPUT_DEV | $BACKUP_PROG --acls --preserve-permissions --same-owner --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C $tmp_dir -x -f - $passwd_group_shadow_files
+0>0	dd if=$base_dir/$blockd of=$disk_device bs=1024 seek=8
+0>0	dd if=$disk_device bs=$block_size count=4 | strings >$bootloader_area_strings_file
+0>0	dd if=$disk_device bs=1024 skip=8 count=$((1024-8)) of=$base_dir/$blockd
+0>0	dd if=$opath/$BLOCKCLONE_MBR_FILE of=$BLOCKCLONE_SAVE_MBR_DEV bs=446 count=1
+0>0	dd if=$restore_input bs=1M | $BACKUP_PROG --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C $TARGET_FS_ROOT/ -x -f -
+0>0	dd if=$restore_input bs=1M | chroot $TARGET_FS_ROOT/ $BACKUP_PROG --acls --preserve-permissions --same-owner --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C / -x -f -
+0>0	dd if=$restore_input bs=1M | { $BACKUP_PROG_DECRYPT_OPTIONS "$BACKUP_PROG_CRYPT_KEY" ; } 2>>/dev/$SECRET_OUTPUT_DEV | $BACKUP_PROG --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C $TARGET_FS_ROOT/ -x -f -
+0>0	dd if=$restore_input bs=1M | { $BACKUP_PROG_DECRYPT_OPTIONS "$BACKUP_PROG_CRYPT_KEY" ; } 2>>/dev/$SECRET_OUTPUT_DEV | chroot $TARGET_FS_ROOT/ $BACKUP_PROG --acls --preserve-permissions --same-owner --block-number --totals --verbose "${BACKUP_PROG_OPTIONS[@]}" "${BACKUP_PROG_COMPRESS_OPTIONS[@]}" -C / -x -f -
+0>0	dd if=$source of=$target iflag=skip_bytes,fullblock bs=$count skip=$offset count=1 2>/dev/null
+0>0	dd if=$tmp_in of=$tmp_out 2> /dev/null || fail=1
+0>0	dd if=$tmp_in of=$tmp_out count=00x$big status=noxfer 2>err || fail=1
+0>0	dd if=${1}/u-boot-rockchip.bin of=${2} bs=32k seek=1 conv=fsync
+0>0	dd if=${1}from harness.rsync import run_rsync
+0>0	dd if=.
+0>0	dd if=/dev/block/by-name/abl_a of="/sdcard/rocknix_abl/SM8750/abl_a.img" bs=1M
+0>0	dd if=/dev/block/by-name/abl_b of="/sdcard/rocknix_abl/SM8750/abl_b.img" bs=1M
+0>0	dd if=/dev/drive_device of=path/to/file.img status=progress
+0>0	dd if=/dev/mtd$index of=/tmp/uEnv.data bs=1 skip=4 >/dev/null 2>/dev/null || return
+0>0	dd if=/dev/null count=0x1 seek=0x1 skip=0x1 status=none 2>err || fail=1
+0>0	dd if=/dev/null of=$(PKG_BUILD_DIR)/bl21.bin bs=1 count=0 seek=14336
+0>0	dd if=/dev/null of=$tmp_in seek=2000; }
+0>0	dd if=/dev/null of=/dev/tty || fail=1
+0>0	dd if=/dev/stdin of=$tmp_out <$tmp_in || fail=1
+0>0	dd if=/dev/urandom bs=1M count=1 | base64 | systemd-cat
+0>0	dd if=/dev/urandom bs=1M count=2 | base64 | systemd-cat -t "$SYSLOG_ID"
+0>0	dd if=/dev/urandom bs=32 count=1 2>/dev/null > "${tmp_dir}/salt.bin"
+0>0	dd if=/dev/urandom bs=4 count=1 2>/dev/null > "${tmp_dir}/salt.bin"
+0>0	dd if=/dev/urandom of="$CFDIR/data.manifest" bs=1024 count=4 status=none
+0>0	dd if=/dev/urandom of="$DISKSPACE_WORK/ext4/fill" bs=1M count=8
+0>0	dd if=/dev/urandom of="$IMAGE_DETACHED_KEYFILE" count=64 bs=1
+0>0	dd if=/dev/urandom of="$IMAGE_DETACHED_KEYFILE2" count=32 bs=1
+0>0	dd if=/dev/urandom of="$RES/blob.raw" bs=1024 count=64 status=none
+0>0	dd if=/dev/urandom of="$RES/pool/res-$v.bin" bs=1024 count=4 status=none
+0>0	dd if=/dev/urandom of="$RES/pool/res-v4.bin" bs=1024 count=4 status=none
+0>0	dd if=/dev/urandom of="$WORK/binary" bs=1024 count=64
+0>0	dd if=/dev/urandom of="$WORKDIR/source/part1-$version.raw" bs="$sector_size" count=2047 conv=notrunc oflag=append
+0>0	dd if=/dev/urandom of="$WORKDIR/source/part2-$version.raw" bs="$sector_size" count=2048
+0>0	dd if=/dev/urandom of="$imgs/block-copy" bs=4096 count=10240
+0>0	dd if=/dev/urandom of="$key" bs=32 count=1 status=none
+0>0	dd if=/dev/urandom of="$sigdir/payload-v1.raw" bs=1024 count=8 status=none
+0>0	dd if=/dev/urandom of="$sigdir/payload-v2.raw" bs=1024 count=8 status=none
+0>0	dd if=/dev/urandom of="$sigdir/payload-v3.raw" bs=1024 count=8 status=none
+0>0	dd if=/dev/urandom of="$sigdir/payload-v4.raw" bs=1024 count=8 status=none
+0>0	dd if=/dev/urandom of="${loop}p1" bs=4096 count=1 seek=$(( part_size / 2 / 4096 )) oflag=direct conv=notrunc
+0>0	dd if=/dev/urandom of=/etc/btrfs_keyfile bs=64 count=1 iflag=fullblock
+0>0	dd if=/dev/urandom of=/etc/lvm_keyfile bs=64 count=1 iflag=fullblock
+0>0	dd if=/dev/urandom of=/path/to/files/you/are/backing/up/randomtestfile
+0>0	dd if=/dev/urandom of=/tmp/brummbaer.data bs=4096 count=1
+0>0	dd if=/dev/urandom of=/tmp/cred-huge bs=600K count=1
+0>0	dd if=/dev/urandom of=/tmp/external-barely-fits bs=1M count=64
+0>0	dd if=/dev/urandom of=/tmp/external-toobig bs=1M count=65
+0>0	dd if=/dev/urandom of=/tmp/passphrase bs=32 count=1
+0>0	dd if=/dev/urandom of=/tmp/pcrtestdata bs=1024 count=64
+0>0	dd if=/dev/urandom of=/tmp/usertest.data bs=4096 count=1
+0>0	dd if=/dev/urandom of=/var/tmp/importd-polkit-test bs=4096 count=10
+0>0	dd if=/dev/urandom of=/var/tmp/importtest bs=4096 count=10
+0>0	dd if=/dev/urandom of=/var/tmp/storagetm.test bs=1024 count=10240
+0>0	dd if=/dev/urandom of=/var/tmp/testimage.raw bs=$((1024*1024+7)) count=5
+0>0	dd if=/dev/urandom of=file.in bs=1M count=3 iflag=fullblock || fail=1
+0>0	dd if=/dev/zero
+0>0	dd if=/dev/zero bs=$(1) count=1 >> $@
+0>0	dd if=/dev/zero bs=$hole_size count=$maxn of=zeros || framework_failure_
+0>0	dd if=/dev/zero bs=1 count=$1 2>/dev/null
+0>0	dd if=/dev/zero bs=192 count=1 >> $@
+0>0	dd if=/dev/zero bs=1M count=$size >> $image
+0>0	dd if=/dev/zero bs=1k count=1 >> $@.squashfs
+0>0	dd if=/dev/zero bs=4096 count=1 2> /dev/null | mtd write - "$CI_KERNPART"
+0>0	dd if=/dev/zero of="$EMMC_DATA_DEV" bs=512 count=8
+0>0	dd if=/dev/zero of="$EMMC_KERN_DEV" bs=512 count=8
+0>0	dd if=/dev/zero of="$EMMC_KERN_DEV" bs=512 seek=$EMMC_KERNEL_BLOCKS count=8
+0>0	dd if=/dev/zero of="$EMMC_ROOT_DEV" bs=512 seek=$EMMC_ROOTFS_BLOCKS count=8
+0>0	dd if=/dev/zero of="$WORKDIR/source/part1-$version.raw" bs="$sector_size" count=1
+0>0	dd if=/dev/zero of="$WORK_DIR/owner-vfat.img" bs=1M count=16
+0>0	dd if=/dev/zero of="$blob" bs=4096 count=16 2>/dev/null &&
+0>0	dd if=/dev/zero of="$disk_image" bs=1M count="$disk_image_size_MiB"
+0>0	dd if=/dev/zero of="$filler" bs=1M count="$fill_mbytes"
+0>0	dd if=/dev/zero of="$fs" bs=8192 count=200 > /dev/null 2>&1 || skip=1
+0>0	dd if=/dev/zero of="$imgfile" bs=1M count=$((1+( image_size > $MIN_IMG_SIZE ? image_size : $MIN_IMG_SIZE ))) # Min size +1MB for partition table
+0>0	dd if=/dev/zero of=$2 bs=1k count=1023 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=/dev/zero of=$2 bs=32k count=63 seek=1 status=noxfer > /dev/null 2>&1
+0>0	dd if=/dev/zero of=$2 seek=1024 count=32 bs=512 conv=fsync > /dev/null 2>&1
+0>0	dd if=/dev/zero of=$@.fakerd bs=32 count=1 conv=sync
+0>0	dd if=/dev/zero of=$TMP_DIR/efiboot.img count=$efi_img_sz bs=32M
+0>0	dd if=/dev/zero of=$device bs=512 count=1
+0>0	dd if=/dev/zero of=$device seek=$env_position bs=512 count=32 conv=fsync > /dev/null 2>&1
+0>0	dd if=/dev/zero of=$disk bs=512 count=1
+0>0	dd if=/dev/zero of=$f conv=fdatasync count=100 || framework_failure_
+0>0	dd if=/dev/zero of=$part
+0>2	dd if=/dev/zero of=/dev/mmcblk0boot0 bs=4096 seek=256 count=32 status=none conv=fsync
+0>2	dd if=/dev/zero of=/dev/mmcblk0boot1 bs=4096 seek=256 count=32 status=none conv=fsync
+0>0	dd if=/dev/zero of=/path/to/repo/reserve_file bs=1M count=2048
+0>0	dd if=/dev/zero of=/tmp/restrict-fsaccess-test/testfile bs=4096 count=1 2>/dev/null
+0>0	dd if=/dev/zero of=1 bs=8192 count=50 &&
+0>0	dd if=/dev/zero of=2 bs=8192 count=50 &&
+0>0	dd if=/dev/zero of=blob bs=32k count=1000 || skip=1
+0>0	dd if=/dev/zero of=blob bs=8192 count=200 &&
+0>0	dd if=/dev/zero of=blob bs=8192 count=200 > /dev/null 2>&1 || skip=1
+0>0	dd if=/dev/zero of=blob bs=8192 count=200 || skip=1
+0>0	dd if=/dev/zero of=blob$i bs=8192 count=200 > /dev/null 2>&1 || skip=1
+0>0	dd if=/dev/zero of=block seek=120 count=1 bs=1M
+0>0	dd if=/dev/zero of=f bs=768K count=2 2>err
+0>0	dd if=/dev/zero of=file.in bs=1M count=1 seek=1 conv=notrunc || fail=1
+0>0	dd if=/dev/zero of=rkspi_loader_sata.img bs=1M count=0 seek=16
+0>0	dd if=/root/u-boot-default-aml.img of="${DEV_EMMC}" conv=fsync bs=1 count=442
+0>0	dd if=/root/u-boot-default-aml.img of="${DEV_EMMC}" conv=fsync bs=512 skip=1 seek=1
+0>0	dd if=/var/tmp/validatefs-test.pristine.raw of=/var/tmp/validatefs-test.bare.raw bs=512 skip="$start" count="$size" conv=sparse
+0>0	dd if=<path_to_rear.iso> of=/dev/<USB_block_device> bs=1M
+0>0	dd if=file.in bs=1 conv=sparse oflag=append > out
+0>0	dd if=file.in bs=1 conv=sparse | cat > file.out
+0>0	dd if=file.in bs=1 conv=sparse,notrunc of=out
+0>0	dd if=file.in of=file.out ibs=1M obs=2M conv=sparse || fail=1
+0>0	dd if=file.in of=file.out ibs=2M obs=1M conv=sparse,notrunc
+0>0	dd if=file.in of=manual.out bs=1M count=1 seek=2 conv=notrunc || fail=1
+0>0	dd if=file.in of=manual.out bs=1M count=1 || fail=1
+0>0	dd if=idbloader.img of=rkspi_loader_sata.img seek=64 conv=notrunc
+0>0	dd if=ifile iflag=nocache skip=10 count=10 of=/dev/null || fail=1
+0>0	dd if=ifile of=ofile iflag=nocache oflag=nocache || fail=1
+0>0	dd if=in of=out $bs_arg $seek_arg status=none || fail=1
+0>0	dd if=in of=out conv=ascii cbs=4 || fail=1
+0>0	dd if=in.f iflag=nocache count=0 ||
+0>0	dd if=input-lower of=output-lower conv=lcase || fail=1
+0>0	dd if=input-lower of=output-upper conv=ucase || fail=1
+0>0	dd if=input-upper of=output-lower conv=lcase || fail=1
+0>0	dd if=input-upper of=output-upper conv=ucase || fail=1
+0>2	dd if=path/to/file.iso of=/dev/usb_drive status=progress
+0>0	dd if=u-boot.itb of=rkspi_loader_sata.img seek=16384 conv=notrunc
+0>2	dd if=wandboard/SPL of=/dev/mmcblk0 bs=1k seek=1
+0>2	dd if=wandboard/u-boot.img of=/dev/mmcblk0 bs=1k seek=69
+0>0	dd iflag=directory count=0 <. 2> /dev/null || fail=1
+0>0	dd iflag=fullblock if=$i of=file.in conv=notrunc oflag=append bs=$hole_size count=$n status=none || framework_failure_
+0>0	dd iflag=fullblock if=/dev/zero of=fifo count=50 bs=5000000 2>err & pid=$!
+0>0	dd iflag=nocache oflag=nocache if=/dev/null of=/dev/null || fail=1
+0>0	dd of=ofile oflag=nocache conv=notrunc,fdatasync count=0 || fail=1
+0>0	dd oflag=nolinks < $tmp_in > $tmp_out 2>&1 || fail=1
+0>0	dd oseek=$oseek bs=5 > out 2> /dev/null || fail=1
+0>0	dd status=none if=$tmp_in of=/dev/null 2> err || fail=1
+0>0	dd status=none if=$tmp_in skip=2 of=/dev/null 2> err || fail=1
+0>0	dd status=none if=foo
+0>0	dd status=none status=noxfer if=$tmp_in of=/dev/null 2> err || fail=1
+0>0	dd status=noxfer status=none if=$tmp_in of=/dev/null 2> err || fail=1
+0>0	display_alert "MaaXBoard 8ULP SD bootloader" "sudo dd if=${out_flash} of=/dev/sdX bs=512 seek=${IMX8ULP_UBOOT_FLASH_SECTOR} conv=fsync" "info"
+0>0	dsd="$(dd if="$mtd" bs=4096 skip=$((0x400000 / 4096)) count=1 2>/dev/null | tr -c ' -~' '\n')"
+0>0	echo " if ! mkfs -t $fstype -U $uuid -f ${nodesize}${sectorsize}${features} $device >&2 ; then"
+0>0	echo "if ! mkfs -t ${fstype}${blocksize}${fragmentsize}${bytes_per_inode} -U $uuid -F $device >&2 ; then"
+0>0	echo "if ! mkfs.vfat -i "$(echo $uuid | sed s/-//)" $device >&2 ; then"
+0>0	echo "if ! mkfs.vfat -n "$label" -i "$(echo $uuid | sed s/-//)" $device >&2 ; then"
+0>0	echo "string" | dd of=filename
+0>0	echo $required_mkfs_tools | grep -q 'mkfs.ext' && REQUIRED_PROGS+=( mke2fs )
+0>0	echo -e $HEX_CR | dd of=$1/u-boot-rk322x-with-spl.bin bs=1 seek=$CMD_RATE_OFFSET count=1 conv=notrunc > /dev/null 2>&1
+0>0	echo -n -e "\x9e\x10\x00\x00\x9e\x10\x00\x00" | dd of=$(find_mtd_part BootupA) bs=1 seek=$((0x254)) conv=notrunc
+0>0	echo -n -e "\x9e\x10\x00\x00\x9e\x10\x00\x00" | dd of=$(find_mtd_part BootupB) bs=1 seek=$((0x254)) conv=notrunc
+0>0	echo foo | dd conv=sync bs=$size >file$size || framework_failure_
+0>0	entry to reconcile against that symlink (rsync -K tried this and hit ELOOP on a populated
+0>0	error=$(dd of="$2" bs=$lenwr count=1 oflag=seek_bytes seek=${3:-0} conv=notrunc,fsync status=none <<< "$1" 2>&1)
+0>0	export EMMC_DTB_BLOCKS=$(($(tar x${gz}f "$tar_file" ${board_dir}/dtb -O | dd of="$EMMC_DTB_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
+0>0	export EMMC_KERNEL_BLOCKS=$(($(get_image "$fit_file" | fwtool -i /dev/null -T - | dd of="$EMMC_KERN_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
+0>0	export EMMC_KERNEL_BLOCKS=$(($(tar x${gz}f "$tar_file" ${board_dir}/kernel -O | dd of="$EMMC_KERN_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
+0>0	export EMMC_ROOTFS_BLOCKS=$(($(tar x${gz}f "$tar_file" ${board_dir}/root -O | dd of="$EMMC_ROOT_DEV" bs=512 2>&1 | grep "records out" | cut -d' ' -f1)))
+0>0	fdt_magic="$(dd if="$img" bs=4 count=1 2>"$null" | b2d)"
+0>0	find /path/to/files -type l -print | rsync -av --files-from=- /path/to/files user@targethost:/dest_path
+0>0	fn_log_error "Rsync reported an error. Run this command for more details: grep -E 'rsync:|rsync error:' '$LOG_FILE'"
+0>0	fn_log_warn "Rsync reported a warning. Run this command for more details: grep -E 'rsync:|rsync error:' '$LOG_FILE'"
+0>0	garbage=$(dd if="${3:-/dev/urandom}" bs=$1 count=1 status=none 2>/dev/null | base64 --wrap=0 2>/dev/null)
+0>0	gemtek_mac_bytes "$lan" | dd of="$blob" bs=4096 seek=6 conv=notrunc 2>/dev/null &&
+0>0	gemtek_mac_bytes "$wan" | dd of="$blob" bs=4096 seek=5 conv=notrunc 2>/dev/null &&
+0>0	get_data() ( dd if="$1" bs="$3" count=$(( ( $2 / $3 ) + 1 )) skip=1 2>"$null" | dd bs=1 count="$2" 2>"$null"; )
+0>0	grep -q '^fs ' $DISKLAYOUT_FILE && REQUIRED_PROGS+=( mkfs )
+0>0	grub_string=$(dd if=${device} bs=512 count=1 2>/dev/null | hexdump -C | egrep "$regex")
+0>2	gzip -dc /volume1/RearSpace/$BACKUP_PROG_ARCHIVE/$BACKUP_PROG_ARCHIVE.dd.img.gz | dd bs=4k of=/dev/sdq
+0>0	if ! buffer="$(mkfs.btrfs -O list-all 2>&1)"; then
+0>0	if ! buffer="$(mkfs.btrfs -R list-all 2>&1)"; then
+0>0	if ! cmp -s -n "${size}" "${work}/${file}" <(dd if="${mtd}" bs=4096 skip="${start}" count="$(((size + 4095) / 4096))" status=none); then
+0>0	if ! dd bs=1M if=/dev/zero of=$device_to_be_wiped count=$bytes_to_be_wiped conv=notrunc,fsync iflag=count_bytes ; then
+0>0	if ! dd bs=1M if=/dev/zero of=$device_to_be_wiped count=$bytes_to_be_wiped seek=$dd_seek_byte conv=notrunc,fsync iflag=count_bytes oflag=seek_bytes ; then
+0>0	if ! dd if="$mtd" of="$eeprom_blob" bs=512 skip=$((eeprom / 512)) count=15 2>/dev/null ||
+0>0	if ! dd if="${image}" of="${device}" conv=fsync status=none || ! cmp -s -n "${size}" "${image}" "/dev/${mtd##*/}"; then
+0>0	if ! dd if="${mtd}" of="${backup}" bs=64k status=none; then
+0>0	if ! dd if=/proc/1/mem of=/dev/null bs=1 count=1 skip="$PID1_OFFSET" iflag=skip_bytes 2>/dev/null; then
+0>0	if ! dd if=ifile iflag=nocache count=0 2>err; then
+0>0	if ! mkfs.ext2 -L "$USB_DEVICE_BOOT_LABEL" $rear_boot_partition_device ; then
+0>0	if ! mkfs.ext4 -q -O encrypt "$IMAGE"; then
+0>0	if ! mkfs.fat -F32 -n "$fwboot_type" "$fwboot_part" ; then
+0>0	if ! mkfs.vfat $v -n REAR-EFI $rear_efi_partition_device ; then
+0>0	if ! { truncate -s 256M "$BTRFS_MEMBER1" "$BTRFS_MEMBER2" && mkfs.btrfs -draid1 -mraid1 "$BTRFS_MEMBER1" "$BTRFS_MEMBER2"; }; then
+0>0	if dd if="$img" bs=$(( 1024 * 1024 )) 2>"$null"; then
+0>0	if dd if="$img" bs=4 skip=1 count=1 2>"$null" | sbo; then
+0>0	if dd if="$zeros" bs=64 count=1 2>"$null"; then
+0>0	if dd if="$zeros" bs=8 count=1 2>"$null"; then
+0>0	if dd if=$1 bs=1024 count=10 2>/dev/null | strings | grep -q "${LABEL}" ; then
+0>0	if dd iflag=directory if=. count=0 2> /dev/null; then
+0>0	if dd iflag=noatime if=$tmp_in of=$tmp_out 2> /dev/null; then
+0>0	if dd iflag=nofollow if=$tmp_in count=0 2> /dev/null; then
+0>0	if dd oflag=append if=$tmp_in of=$tmp_out 2> /dev/null; then
+0>0	if dd oflag=nolinks if=$tmp_in of=$tmp_out 2> /dev/null; then
+0>0	if grep -q 'eGON.BT0' <(dd if=$dev bs=32 skip=256 count=1 status=none); then
+0>0	key=$(dd if=$mtdname bs=1 skip=16 count=8 2>/dev/null | uencrypt -n -d -k $tplink_key -c des-ecb | hexdump -v -n 8 -e '1/1 "%02x"')
+0>0	let offs="$$(stat -c%s $@) - $(1)"; dd if=$@ bs=1 count=16 skip=76 | dd of=$@ bs=1 count=16 seek=$$offs conv=notrunc
+0>0	let size="$$(stat -c%s $@)" pad="$(call exp_units,$(word 1, $(1)))" offset="$(call exp_units,$(word 2, $(1)))" pad="(pad - ((size + offset) % pad)) % pad" newsize='size + pad'; dd if=$@ of=$@.new bs=$$newsize count=1 conv=sync
+0>0	local bootentry="$(dd bs=10 skip=1 count=1 if="$1" 2>/dev/null | xargs)"
+0>0	local cfg_content=$(dd if="$img_path" bs=$cfg_length skip=$data_offset count=1 iflag=skip_bytes 2>/dev/null)
+0>0	local cfg_size=$(dd if="$img_path" bs=8 skip=70 count=1 iflag=skip_bytes 2>/dev/null)
+0>0	local json_data=$(dd if=$mtd_blk bs=1 skip=8 count=$json_size 2>/dev/null)
+0>0	local json_size=$(dd if=$mtd_blk bs=1 count=8 2>/dev/null)
+0>0	local kernel_size=$(dd if="$img_path" bs=8 skip=142 count=1 iflag=skip_bytes 2>/dev/null)
+0>0	local mac_base=$(macaddr_canonicalize "$(echo "${sd_hash}" | dd bs=1 count=12 2>/dev/null)")
+0>0	local magic="$(dd if="$from" bs=2 count=1 2>/dev/null | hexdump -n 2 -e '1/1 "%02x"')"
+0>0	local magic=$(dd if="$disk" bs=2 count=1 skip=255 2>/dev/null)
+0>0	local rootfs_md5=$($IMAGE_CMD $ROOTFS_FILE | dd bs=4k count=$rootfs_blocks iflag=fullblock | md5sum | cut -d ' ' -f1)
+0>0	local rootfs_md5=$(tar xf $tar_file ${board_dir}/root -O | dd bs=1 count=$rootfs_length | md5sum); rootfs_md5="${rootfs_md5%% *}"
+0>0	local rootfs_size=$(dd if="$img_path" bs=8 skip=214 count=1 iflag=skip_bytes 2>/dev/null)
+0>0	mac_dirty=$(dd if=$part bs=1 count=$size skip=$((0x100)) 2>/dev/null | openssl aes-128-cbc -d -nopad -K $key -iv $iv | grep mac | cut -c 5-)
+0>0	mac_dirty=$(dd if=$part bs=1 count=$size skip=$((0x100)) 2>/dev/null | uencrypt -d -n -k $key -i $iv | grep mac | cut -c 5-)
+0>0	macaddr=$(dd if=$mtdname bs=1 skip=32 count=8 2>/dev/null | uencrypt -n -d -k $key -c des-ecb | hexdump -v -n 6 -e '5/1 "%02x:" 1/1 "%02x"')
+0>0	macaddr_canonicalize $(dd bs=1 if="$part" skip="$offset" count="$length" 2>/dev/null)
+0>0	mkdir -p mnt-ro && mkfs -t ext2 1 && mkfs -t ext2 2 &&
+0>0	mkdir empty && rsync -r --delete empty/ some-dir && rmdir some-dir
+0>0	mkdir leeres-verzeichnis && rsync -r --delete leeres-verzeichnis/ verzeichnis && rmdir verzeichnis
+0>0	mkdir prazdny && rsync -r --delete prazdny/ nejaky-adr && rmdir nejaky-adr
+0>0	mkdir pusty && rsync -r --delete pusty/ jakis-katalog && rmdir jakis-katalog
+0>0	mke2fs -F -q -t ext4 -L ROOT_EMMC -m 0 $PART_ROOT
+0>0	mke2fs -q -t ext4 -L rootfs -O "$ROOT_FEATURES" -d "${STAGING}" "$ROOT_DEV" > /dev/null
+0>0	mke2fs -t ext4 -q -d "$WORKDIR/rootfs" "$WORKDIR/root.raw"
+0>0	mke2fs is also required in the recovery system if any 'mkfs.ext*' filesystem creating tool is required
+0>0	mkfs $ocase case.img &&
+0>0	mkfs -t ext2 -F "$fs" || skip_ "failed to create ext2 file system"
+0>0	mkfs -t ext2 -F blob &&
+0>0	mkfs -t ext2 -F blob ||
+0>0	mkfs -t ext2 -F blob || skip_ "failed to create ext2 file system"
+0>0	mkfs -t ext2 -F blob$i || skip_ "failed to create ext2 file system"
+0>0	mkfs -t ext4 -F blob ||
+0>2	mkfs -t ext4 -b 4096 /dev/mapper/system-home >&2
+0>0	mkfs -t ext4 fs.img || skip_ 'failed to create ext4 file system'
+0>0	mkfs is required in the recovery system if disklayout.conf contains at least one 'fs' entry
+0>0	mkfs on the filesystem as it may be referenced in fstab and mounted
+0>0	mkfs.btrfs "${imgs}/btrfs-encrypted"
+0>0	mkfs.btrfs "${imgs}/btrfs-plain"
+0>0	mkfs.btrfs -f -M -d raid1 -m raid1 -L "raid-boot" "${LOOPDEV1}p3" "${LOOPDEV2}p3"
+0>0	mkfs.btrfs btrfs.raw
+0>0	mkfs.btrfs is known to be flaky in this environment (see above), so under 'set -e' tolerate a setup
+0>0	mkfs.erofs --all-root image.erofs root/
+0>0	mkfs.erofs -U uuid image.erofs root/
+0>0	mkfs.erofs -zlz4hc image.erofs root/
+0>0	mkfs.erofs image.erofs root/
+0>0	mkfs.ext2 block
+0>0	mkfs.ext3 -F -m1 "$BUILDDIR/tmp/LiveOS/rootfs.img" >/dev/null 2>&1
+0>0	mkfs.ext4 "$TMPDIR"/foo.raw
+0>0	mkfs.ext4 "$image"
+0>0	mkfs.ext4 "/var/lib/storage/$TESTVOL_REG.volume"
+0>0	mkfs.ext4 -F "${ROOTFS_IMAGE_FILE}"
+0>0	mkfs.ext4 -F "${device}"
+0>0	mkfs.ext4 -F "${disk}${partsep}1"
+0>0	mkfs.ext4 -F "${disk}${partsep}2"
+0>0	mkfs.ext4 -F -q -L test-repart-1 "$imgs/loop.img"
+0>0	mkfs.ext4 -F -q -L test-repart-2 "$imgs/loop2.img"
+0>0	mkfs.ext4 -F -q -O ^64bit -L ROOT_EMMC -m 0 "$PART_ROOT"
+0>0	mkfs.ext4 -L "$part_name" "$raid_dev"
+0>2	mkfs.ext4 -L "$part_name" "/dev/$vgroup/mypart2"
+0>2	mkfs.ext4 -L "$part_name" "/dev/disk/by-id/md-uuid-$uuid-part2"
+0>0	mkfs.ext4 -L "hassos-data" -E lazy_itable_init=0,lazy_journal_init=0 "${data_img}"
+0>0	mkfs.ext4 -L <FS-LABEL> <DEV-TARGET-N>
+0>0	mkfs.ext4 -L boot "${LOOPDEV}p3"
+0>0	mkfs.ext4 -L foo "$TMPDIR"/foo.raw
+0>2	mkfs.ext4 -L lvmluksfs "/dev/mapper/lvmluksmap"
+0>2	mkfs.ext4 -L mylvpart1 "/dev/$vgroup/mypart1"
+0>0	mkfs.ext4 -L root "${LOOPDEV}p2"
+0>0	mkfs.ext4 -L sd-mount-test "$WORK_DIR/simple.img"
+0>0	mkfs.ext4 -L sd-storage-blk "$WORK_DIR/block.img"
+0>0	mkfs.ext4 -U "${FS_UUID}" "${DM_NODE}"
+0>0	mkfs.ext4 -q "$DISKSPACE_WORK/scratch.raw"
+0>0	mkfs.ext4 -q "${blockdev}p3"
+0>2	mkfs.ext4 -q "/dev/mapper/$VAR_IMAGE_NAME"
+0>2	mkfs.ext4 -q "/dev/mapper/$VOLUME"
+0>0	mkfs.ext4 -q -F "$WORKDIR/target.img"
+0>0	mkfs.ext4 -q -F "$WORKDIR/target2.img"
+0>0	mkfs.ext4 -q -L manifesttest -U 0fc63daf-8483-4772-8e79-3d69d8477de4 "$WORK/ext4.img"
+0>2	mkfs.ext4 /dev/md/raid-root
+0>0	mkfs.ext4 /tmp/owneridmap/ext4.img
+0>0	mkfs.ext4 /tmp/rootidmap/ext4.img
+0>0	mkfs.ext4 /var/tmp/container.raw
+0>0	mkfs.ext4 disk.raw
+0>0	mkfs.fat "${fat_args[@]}" efi.img.rebuilt || {
+0>0	mkfs.fat --invariant -n kernel -C "$OUTPUT.kernel" -S 512 "$((KERNELSIZE / 1024))"
+0>0	mkfs.fat -C $@.boot $(FAT32_BLOCKS)
+0>0	mkfs.fat -F 32 -n <FS-LABEL> <DEV-TARGET-N>
+0>2	mkfs.fat -F 32 /dev/disk/by-id/<TARGET-DEVICE>-part1
+0>0	mkfs.fat -F32 -n "EFI" "$EFI_TARGET"
+0>0	mkfs.fat -F32 -n "RPIFIRM" "$RPIFIRM_TARGET"
+0>0	mkfs.fat -n boot -C $@.boot $(FAT32_BLOCKS)
+0>0	mkfs.ntfs -L <FS-LABEL> <DEV-TARGET-N>
+0>0	mkfs.vfat $v "$boot_partition" -n "${RAWDISK_FAT_VOLUME_LABEL:-RESCUE SYS}" 2>>"$RUNTIME_LOGFILE" || Error "Could not create boot file system"
+0>0	mkfs.vfat $v $TMP_DIR/efiboot.img
+0>0	mkfs.vfat -F12 -S 512 -n "grub_uefi" "$GRUB_DIR/efiboot.img" >/dev/null 2>&1
+0>0	mkfs.vfat -F32 "${disk}${partsep}1"
+0>0	mkfs.vfat -n "BOOT_EMMC" $PART_BOOT
+0>0	mkfs.vfat -n MANIFEST -i 12ABCD34 "$WORK/fat.img"
+0>0	mkfs.vfat -n PIBOOT -F 16 --offset 2048 "$imgfile"
+0>0	mkfs.vfat -n esp "${LOOPDEV}p1"
+0>0	mkfs.vfat -n owner-vfat "$WORK_DIR/owner-vfat.img"
+0>2	mkfs.vfat /dev/md/raid-esp
+0>0	mkfs.vfat still lays down FAT16 at this size (it only switches to FAT32 past 384MiB).
+0>0	mkfs.xfs -l sunit=0 ...
+0>0	mkfs.xfs mkfs.jfs mkfs.fat mkfs.ntfs mkreiserfs mke2fs mkfs.btrfs mkfs.f2fs mkfs.exfat mkfs.udf
+0>0	mkfs.xfs mkfs.jfs mkfs.fat mkfs.ntfs mkreiserfs mke2fs mkfs.btrfs mkfs.f2fs mkfs.exfat mkfs.udf )
+0>0	mkfs_packages = $(filter-out @%,$(PACKAGES_$(call param_get,pkg,pkg=$(target_params))))
+0>0	mnt-excl /dir | rsync --exclude-from=- ... /dir /dest/
+0>0	mnt-excl /dir/ | rsync --exclude-from=- ... /dir/ /dest/
+0>0	outbytes=$(echo x | dd bs=3 ibs=10 obs=10 conv=sync 2>/dev/null | wc -c)
+0>0	print(f"----- {label} (rsync exit {proc.returncode}):")
+0>0	print(f"OK: receiver discarded the delta without crashing (rsync exit {rc})")
+0>0	print(f"change-vanish: source file removed mid-transfer; rsync exit "
+0>0	printf "$USB_DEVICE_FILESYSTEM_LABEL%10232s" ' ' | tr ' ' '\0' | dd of=$TAPE_DEVICE bs=512 count=20
+0>0	printf '%s' "$fan" | dd of="$blob" bs=4096 seek=7 conv=notrunc 2>/dev/null &&
+0>0	printf '%s' "$serial" | dd of="$blob" bs=4096 seek=8 conv=notrunc 2>/dev/null &&
+0>0	printf '\0' | dd of=boot.img bs=1 seek=80 conv=notrunc status=none
+0>0	printf '\2' | dd of=bootemmc.img bs=1 seek=80 conv=notrunc status=none
+0>0	printf '\xfa\xf4\xeb\xfd' | dd of="${IMG_FILE}" conv=notrunc status=none
+0>0	printf 'garbage' | dd of=/var/tmp/test-50-badsig.gpt bs=512 seek="$(sfdisk --json /var/tmp/test-50-badsig.gpt | jq -r '.partitiontable.partitions[2].start')" conv=notrunc
+0>0	rsync - a fast, versatile, local/remote file-copying tool
+0>2	rsync --checksum --chmod=D755,F644 --compress --delete --perms --recursive --rsh="ssh -p ${SSH_PORT}" --verbose "${SRC}" "${SSH_USER}@${SSH_HOST}:${DEST}"
+0>0	rsync --daemon -M pidfile=/path/rsync.pid
+0>0	rsync --exclude ".git/" --exclude ".DS_Store" --exclude ".osx" --exclude "bootstrap.sh" --exclude "README.md" --exclude "LICENSE-MIT.txt" -avh --no-perms . ~;
+0>0	rsync --help
+0>0	rsync --rsync-path 'sudo rsync' username@hostname:/path/to/dir/ /local/
+0>0	rsync --server --sender -vlogDtpre.iLsfxCIvu --etc . ARGS # pull
+0>0	rsync --server -vlogDtpre.iLsfxCIvu --etc . ARG # push
+0>0	rsync -a "$d/payload/" .
+0>0	rsync -a $v "${RESULT_FILES[@]}" "${host}:${path}" || Error "Problem transferring result files to $OUTPUT_URL"
+0>0	rsync -a --chown=root:root "${gpu_excludes[@]}" "${gpu_tmp}/" "${SDCARD}/" || exit_with_error "sun60iw2: installing GPU userspace failed"
+0>0	rsync -a --exclude="$OUTPUT_DIR" --exclude=".git" --exclude="*.test" . "$temp_dir/"
+0>0	rsync -a --files-from=/tmp/foo /usr remote:/backup
+0>0	rsync -a --files-from=:/path/file-list src:/ /tmp/copy
+0>0	rsync -a --info=progress2 src/ dest/
+0>0	rsync -a -M--fake-super -M--chmod-dest=g+r /src/ host:/backup/
+0>0	rsync -a /path/to/parse-persistence /path/to/parse-persistence.bkp.$(date +%Y%m%d-%H.%M.%S)
+0>0	rsync -a tensorflow-resnet-persistence tensorflow-resnet-persistence.bkp.$(date +%Y%m%d-%H.%M.%S)
+0>0	rsync -aSH $BUILD_DIR/outputfs/$RBME_HOSTNAME/$RBME_BACKUP/* $TARGET_FS_ROOT/
+0>0	rsync -ai --del -f'- *.o' -f'- cmd' src host:/dest/
+0>0	rsync -ai --mkpath host:some/extra/path/*.c some/extra/path/
+0>0	rsync -ai -f'+ file.txt' -f'- *' x/ host:/tmp/x/
+0>0	rsync -ai -f'+ x/' -f'+ x/y/' -f'+ x/y/file.txt' -f'- *' x host:/tmp/
+0>0	rsync -ai -f'- zzz.txt' x host:/tmp/
+0>0	rsync -ai foo/ bar/
+0>0	rsync -ai src/*.c save/dir
+0>0	rsync -ai src/*.c save/dir/
+0>0	rsync -ai src/foo.c save/bar.c
+0>0	rsync -aiR host:some/extra/path/*.c ./
+0>0	rsync -aiR x/y/file.txt host:/tmp/
+0>0	rsync -aiv --remove-source-files rhost:/tmp/{file1,file2}.c ~/src/
+0>0	rsync -aiv --zc=zstd --zl=22 host:src/ dest/
+0>0	rsync -aiv host1:dir1 ~
+0>0	rsync -aiv host1:dir1 ~/host1-files
+0>0	rsync -aiv host:'a simple file.pdf' .
+0>0	rsync -aiv host:'a simple file.pdf' /dest/
+0>0	rsync -aiv host::modname/file{1,2} host::modname/extra /dest/
+0>0	rsync -aiv host::modname/first ::extra-file{1,2} /dest/
+0>0	rsync -aiv host:file1 :file2 host:file{3,4} /dest/
+0>0	rsync -aiv {-M,}--debug=del2 src/ dest/
+0>0	rsync -aiz . bkhost:backup/joe/
+0>0	rsync -auv /src/foo /dest
+0>0	rsync -auv /src/foo/ /foo_bak
+0>0	rsync -av --delete --mkpath
+0>0	rsync -av --filter=': ../../.rsync-filter' /src/path/ /dest/dir
+0>0	rsync -av --filter=': .excl' --exclude=.excl host:src/dir /dest
+0>0	rsync -av --filter=': .rsync-filter' /src/path/ /dest/dir
+0>0	rsync -av --filter=': .rules' --filter='. /my/extra.rules'
+0>0	rsync -av --filter=':e .excl' host:src/dir /dest
+0>0	rsync -av --filter=':e /.rsync-filter' --delete > host:src/dir /dest
+0>0	rsync -av --link-dest=$PWD/prior_dir host:src_dir/ new_dir/
+0>0	rsync -av --list-only foo* dest/
+0>0	rsync -av --remote-option=--log-file=/tmp/rlog src/ dest/
+0>0	rsync -av --rsh="savetransfer -i /tmp/to.server ssh"
+0>0	rsync -av --rsh="savetransfer -o /tmp/from.server ssh"
+0>0	rsync -av --rsh=ssh host::module /dest
+0>0	rsync -av --rsh=ssh user@host::module /dest
+0>0	rsync -av --usermap=`idmap --from /mnt/backup/etc/passwd` # --groupmap=`idmap --from /mnt/backup/etc/group` # /mnt/backup/some/src/ /some/dest/
+0>0	rsync -av --usermap=`idmap --to /mnt/backup/etc/passwd` # --groupmap=`idmap --to /mnt/backup/etc/group` # /some/src/ /mnt/backup/some/dest/
+0>0	rsync -av -M --log-file=foo -M--fake-super src/ dest/
+0>0	rsync -av -M--drop-D src/ host:dest/
+0>0	rsync -av -M--fake-super /src/ host:/dest/
+0>0	rsync -av -e "ssh -l ssh-user" rsync-user@host::module /dest
+0>0	rsync -av -x -M--no-x src/ dest/
+0>0	rsync -av /foo/bar/baz.c remote:/tmp/
+0>0	rsync -av /src/foo /dest
+0>0	rsync -av /src/foo/ /dest/foo
+0>0	rsync -av custom/userpatches/. build/userpatches/
+0>0	rsync -av host: /dest
+0>0	rsync -av host::module /dest
+0>0	rsync -av host::src /dest
+0>0	rsync -av os/userpatches/. build/userpatches/
+0>0	rsync -av rsync://targethost2/module/src/ /dest/
+0>0	rsync -av targethost1::module/src/ /dest/
+0>0	rsync -av work/*/build.log deploy/
+0>0	rsync -avA --del --debug=del2,acl src/ dest/
+0>0	rsync -avC --include=foo.o -f :C --exclude='*.old' a/ b
+0>0	rsync -avF --delete-after host:src/dir /dest
+0>0	rsync -avF /src/path/ /dest/dir
+0>0	rsync -avFF --delete host:src/dir /dest
+0>0	rsync -avR --rsync-path="cd /a/b && rsync" host:c/d /e/
+0>0	rsync -avR --rsync-path="cd /foo; rsync" > remote:bar/baz.c /tmp/
+0>0	rsync -avR /foo/./bar/baz.c remote:/tmp/
+0>0	rsync -avR /foo/bar/baz.c remote:/tmp/
+0>0	rsync -avZ src/ dest/
+0>0	rsync -avc <src> <dest>
+0>0	rsync -avm --del --include='*.pdf' -f 'hide,! */' src/ dest
+0>0	rsync -avv --info=stats2,misc1,flist0 src/ dest/
+0>0	rsync -avvv --debug=none src/ dest/
+0>2	rsync -avz --delete -e "ssh -J $BASTION_HOST" "$SOURCE" "$HOST:$DESTINATION"
+0>0	rsync -avz --rsync-path="sudo rsync" user@<src> <dest>
+0>0	rsync -avz -e "ssh -i ~/.ssh/id_rsa" <src> <dest>
+0>0	rsync -avz -e "ssh -p1234" <source> <username>@<host>:<dest>
+0>0	rsync -avz /source host:/dest
+0>0	rsync -avz foo:src/bar /data/tmp
+0>0	rsync -avz foo:src/bar/ /data/tmp
+0>0	rsync -avz host:file1 :file1 /dest/
+0>0	rsync -avzv $(srcdir)/dox/html/ --delete $${RSYNC_SAMBA_HOST-samba.org}:/home/httpd/html/rsync/doxygen/head/
+0>0	rsync -pogbr -hhh --backup-dir="/tmp/rsync-${USERNAME}" -e /dev/null --progress "$@"
+0>0	rsync -r --relative src/./ src/./follow-me/ dest/
+0>0	rsync -rc "$BUILD_DIR/" trunk/ --delete --delete-excluded
+0>0	rsync -rc "$GITHUB_WORKSPACE/$ASSETS_DIR/" assets/ --delete
+0>0	rsync -rc "$TMP_DIR/" trunk/ --delete --delete-excluded
+0>0	rsync -rc --exclude-from="$GITHUB_WORKSPACE/.distignore" "$GITHUB_WORKSPACE/" trunk/ --delete --delete-excluded
+0>0	rsync -rtx "${EXPORT_ROOTFS_DIR}/boot/firmware/" "${ROOTFS_DIR}/boot/firmware/"
+0>0	rsync -t *.c foo:src/
+2>2	rsync = os.environ['RSYNC']
+0>0	rsync or nfs:
+0>0	rsync path/to/source path/to/destination
+0>0	set -- $(dd if=$disk bs=1 skip=568 count=16 2>/dev/null | hexdump -v -e '8/1 "%02x "" "2/1 "%02x""-"6/1 "%02x"')
+0>0	size=$((0x$(dd if=$part skip=9 bs=1 count=4 2>/dev/null | hexdump -v -e '1/4 "%08x"')))
+0>0	some_string=$(dd status=none if=/dev/urandom bs=1K count=50 2>/dev/null | base64)
+0>0	ssh host mnt-excl /dir | rsync --exclude-from=- ... host:/dir /dest/
+0>2	sudo dd bs=4M conv=fsync if=/dev/source_drive of=/dev/dest_drive
+0>0	sudo dd if=/dev/mmcblk3boot0 of=/tmp/readback.img bs=1M count=4
+0>0	sudo dd if=/dev/mmcblk3boot0 of=stock_boot0.bak bs=1M
+0>0	sudo dd if=/dev/mmcblk3boot1 of=stock_boot1.bak bs=1M
+0>2	sudo dd if=<board>/u-boot-sunxi-with-spl.bin of=/dev/sda bs=1024 seek=8
+0>2	sudo dd if=<image>.spl.img of=/dev/mmcblk3boot0 bs=1M conv=fsync
+0>2	sudo dd if=<image>.spl.img of=/dev/mmcblk3boot1 bs=1M conv=fsync
+0>0	sudo dd status=progress if=/dev/drive_device of=path/to/file.img
+0>2	sudo dd status=progress if=path/to/file.iso of=/dev/usb_drive
+0>2	sudo mke2fs -t ext2 /dev/sdXY
+0>2	sudo mke2fs -t ext3 /dev/sdXY
+0>2	sudo mke2fs -t ext4 /dev/sdXY
+0>0	sudo mkfs -c [-t|--type] ntfs /dev/sdXY
+0>2	sudo mkfs /dev/sdXY
+0>0	sudo mkfs [-t|--type] ext4 /dev/sdXY
+0>2	sudo mkfs.bcachefs /dev/sdXY
+0>0	sudo mkfs.bcachefs [-L|--fs_label] volume_label /dev/sdXY
+0>2	sudo mkfs.btrfs -f /dev/xvdf /dev/xvdg
+0>2	sudo mkfs.btrfs /dev/sdXY
+0>0	sudo mkfs.btrfs [-L|--label] "label" /dev/sdX /dev/sdY ...
+0>0	sudo mkfs.btrfs [-f|--force] /dev/sdX
+0>0	sudo mkfs.btrfs [-m|--metadata] raid1 [-d|--data] raid1 /dev/sdX /dev/sdY /dev/sdZ ...
+0>0	sudo mkfs.btrfs [-m|--metadata] single [-d|--data] single /dev/sdX
+0>2	sudo mkfs.cramfs -n volume_name path/to/directory /dev/sdXY
+0>2	sudo mkfs.cramfs path/to/directory /dev/sdXY
+0>2	sudo mkfs.exfat /dev/sdXY
+0>0	sudo mkfs.exfat [-L|--volume-label] volume_name /dev/sdXY
+0>0	sudo mkfs.exfat [-U|--volume-guid] volume_id /dev/sdXY
+0>2	sudo mkfs.ext4 -E root_owner=user_id:group_id /dev/sdXY
+0>2	sudo mkfs.ext4 -L volume_label /dev/sdXY
+0>2	sudo mkfs.ext4 /dev/mapper/mytest
+0>2	sudo mkfs.ext4 /dev/sdXY
+0>2	sudo mkfs.f2fs -l volume_label /dev/sdXY
+0>2	sudo mkfs.f2fs /dev/sdXY
+0>0	sudo mkfs.fat -F 12|16|32 /dev/sdXY
+0>2	sudo mkfs.fat -f 4 /dev/sdXY
+0>2	sudo mkfs.fat -i volume_id /dev/sdXY
+0>2	sudo mkfs.fat -n volume_name /dev/sdXY
+0>2	sudo mkfs.fat /dev/sdXY
+0>2	sudo mkfs.minix /dev/sdXY
+0>2	sudo mkfs.ntfs /dev/sdXY
+0>0	sudo mkfs.ntfs [-L|--label] volume_label /dev/sdXY
+0>0	sudo mkfs.ntfs [-U|--with-uuid] uuid /dev/sdXY
+0>2	sudo mkfs.xfs -L volume_label /dev/sdXY
+0>2	sudo mkfs.xfs /dev/sdXY
+0>2	sudo mkfs.xfs /dev/stratis/pool_name/volume_name && sudo mount /dev/stratis/pool_name/volume_name /mnt/target
+0>0	sudo rsync -aiv --copy-as=joe host1:backups/joe/ /home/joe/
+0>0	sudo rsync -aive lsh -M--copy-as=joe src/ lh:dest/
+0>2	sudo zcat "/var/lib/rear/output/$(hostname)/rear-$(hostname).raw.gz" | sudo dd bs=1M of=/dev/USB-DEVICE
+0>0	sudo zcat IMAGE_FILE.raw.gz | sudo dd bs=1M of=DISK_DEVICE
+0>2	xzcat $2.img.xz | pv | dd of=/dev/mmcblkX bs=1M
+0>0	zcat "$compressed_image_file.raw.gz" | dd of="$disk_device" bs=1M
+0>0	{ echo "systemd-import-test"; dd if=/dev/urandom bs=4096 count=64 status=none; } >"$COMPDIR/payload.raw"
+0>0	{ printf a && dd if=/dev/zero bs=256k count=1 status=none && printf b; } >in &&
+0>0	{ sleep $1; echo 1; } | dd bs=1 status=progress of=/dev/null 2>err

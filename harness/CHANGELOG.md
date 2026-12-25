@@ -178,6 +178,13 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   `git checkout -- src/app.ts`. A forced checkout is no longer stopped for a variable that only names the branch
   it creates, nor with `-p`, which git refuses; and `git restore -qS` counts as unstaging alone, as `-q -S` did.
   `./` and `'*'` discard everything too and still pass under both verbs.
+- **Writing over a disk, and an `rsync` that deletes, get a one-time advisory.** `dd` with a device under `/dev/` as its
+  `of=`, and `mkfs`, `mke2fs` or `newfs` on one, are stopped once so that the agent checks which disk it is. `/dev/null`
+  and its kind, loop devices and image files pass. `rsync` with `--del` or a `--delete` option is stopped once when its
+  destination holds a variable, comes from `xargs`, or is `/` or a home directory, on a remote host too. A destination
+  written out, as in `rsync -a --delete dist/ host:/srv/app/`, passes, and so does a dry run. If your scripts deploy to
+  `"$HOST:$DIR"`, an agent that types that command is asked once. A device held in a variable passes; the script's
+  header names what else does. Machine mode does not change.
 
 ### Upgrading
 

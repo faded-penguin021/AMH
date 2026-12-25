@@ -26,14 +26,15 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a, N3, N6b, N4b, N2a and N5 done (reports:
+- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a, N3, N6b, N4b, N2a, N5 and N9a done (reports:
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md`,
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n6a-report.md` and
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`; the commands N6b, N2a and N5 measured:
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`; the commands N6b, N2a, N5 and N9a measured:
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt` and
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`), 7 findings listed (one a unit, two moved, four
-  parked); N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`,
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n5-corpus.txt` and
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`), 7 findings listed (one a unit, two moved, four
+  parked); N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
   (its §2, items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**).
 - `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 10 findings listed, nine
   proposed units and one fixed. Its adoption is in the Owner queue.
@@ -64,10 +65,12 @@ Options: all of it in its §4 order, the defects only, or none. Recommended: the
 G9a, G18, G19, G3, G15 and G5a, because ordinary commands reach G2 and G16. Its §9 has the review. Check:
 `scripts/command-guard.sh --command 'git -C $(pwd) push --force origin main'` — exit 0 means G16 is open.
 
-**OPEN — decide whether a disk device or a mirroring `rsync` may be denied for good** (2026-12-25). Unit N9a of the
-cc-safety-net plan gives `dd` and `mkfs` on a device, and `rsync --delete` onto `/` or a home directory, a one-time
-advisory. The review asked for a permanent denial, which **DD-018** and **DD-106** keep to the present spellings.
-Options: keep the advisory, or extend the permanent list. Recommended: extend it, once N9a has measured the cost.
+**OPEN — decide whether a disk device or a mirroring `rsync` may be denied for good** (2026-12-25). The command
+guard gives `dd` and `mkfs` on a device, and `rsync --delete` onto `/` or a home directory, a one-time advisory
+(**DD-207**); a review asked for a permanent denial, which **DD-018** and **DD-106** keep to the present spellings.
+Options: keep the advisory, or extend the permanent list to one group or both. Recommended: extend it to `rsync` only:
+67 of 754 public commands write a device, often as the task itself, and none mirrors onto `/` or a home directory.
+Check: `scripts/command-guard.sh --machine --command 'rsync -a --delete src/ /'` — exit 0 means open.
 
 ## Decided non-items (don't re-litigate without new evidence)
 
@@ -98,6 +101,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-25 — **Cc-safety-net plan N9a: `dd` and `mkfs` on a device, and `rsync --delete` onto a destination that is
+  unknown, `/` or a home directory, get a one-time advisory** (**DD-207**).
 - 2026-12-25 — **Cc-safety-net plan N5: `git checkout -- .`, `git checkout -f` with no revision and
   `--pathspec-from-file` get the one-time advisory `git restore .` gets** (**DD-206**).
 - 2026-12-25 — **Cc-safety-net plan N2a: `git -C repo reset --hard`, with no revision, gets the one-time advisory the

@@ -251,7 +251,7 @@
 #     `cmd.exe`'s `rd|rmdir /s` and
 #     `del|erase /s` behind `cmd /c` or `/k` (see `cmd_inner_deletion` for that arm's misses,
 #     a `.bat` file first among them). Anything else that empties a
-#     path reaches the filesystem unadvised — `mv` over a target, `truncate`, `dd`, `find
+#     path reaches the filesystem unadvised — `mv` over a target, `truncate`, `dd` onto a file, `find
 #     -delete`, `find -exec rm -rf {} +`, `shred`, a `>` redirection, and every one of these
 #     run through an interpreter — though an interpreter handed a deletion INLINE now gets its
 #     own one-time advisory, the tier described two bullets down; it is a word in a command line, not a
@@ -263,7 +263,16 @@
 #     `git checkout "$f"`, which may name a branch, `yes | git checkout -p .`, and a long option
 #     shortened (`--forc`) or undone (`-p --no-patch`) (AMH ledger row DD206). The rail is a speed bump on the shapes an agent actually
 #     mistypes, never an inventory of ways to lose a file.
-#     BEHIND `xargs` EVERY VERB ABOVE IS JUDGED, and always as a target unknown at scan time,
+#     THREE MORE GET THE ONE-TIME ADVISORY AND NEVER A PERMANENT DENIAL (AMH ledger row DD207): `dd`
+#     whose `of=` is a device under `/dev/`; `mkfs`, `mkfs.*`, `mke2fs`, `newfs` and `newfs_*` on
+#     one; and `rsync` with `--del`, `--delete` or a `--delete-*` option and no `-n`, when its
+#     destination holds a `$`, stands behind `xargs`, or is the root or a home directory, here or on
+#     a remote host. Not read, and passing: a device held in a variable (`dd of="$DISK"`,
+#     `mkfs.ext4 "$PART"`) or added by `xargs`, or named inside an option (`mkfs.xfs -d name=…`);
+#     a `>` or `cp` onto one; `wipefs`, `blkdiscard`, `sgdisk`, `parted`, `mkswap`, `mkdosfs`,
+#     `mkntfs`, `diskutil` and every other program that writes one; and `rsync --delete` onto a
+#     literal ordinary directory, `.` among them, whatever its source.
+#     BEHIND `xargs` EVERY VERB ABOVE THOSE THREE IS JUDGED, and always as a target unknown at scan time,
 #     because `xargs` adds operands from its input when it runs: `… | xargs rm -rf` and
 #     `xargs -0 git rm -r -f` get the one-time advisory, keyed on a digest of the whole
 #     command text so a different pipeline rearms it, and a literal operand written after
@@ -2779,6 +2788,8 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 			# agent that reads a false lead sentence has been handed a correct reason to
 			# dismiss the whole advisory.
 			ADVISORY_REASON='This command destroys DATABASE state — it drops a schema and replays migrations, drops a database outright, or empties tables. Nothing in git restores it and no working-tree check tells you what was in it. The command guard is stopping this ONCE, for this command, so you can spend one turn on the check rather than the reset.'
+		elif [ "${DESTRUCTIVE_DEVICE:-0}" -eq 1 ]; then
+			ADVISORY_REASON='This command writes over a DEVICE, not a file, and what the device held is gone: git has no copy of it. The command guard is stopping this ONCE, for this device, so you can spend one turn on the check rather than the write.'
 		else
 			ADVISORY_REASON='This command overwrites or discards working-tree state — uncommitted edits, source files, or untracked evidence — and for anything not already committed there is nothing to recover it from. The command guard is stopping this ONCE, for this target, so you can spend one turn on the check rather than the overwrite.'
 		fi
@@ -2811,6 +2822,14 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		if [ "${DESTRUCTIVE_WORKTREE:-0}" -eq 1 ]; then
 			# shellcheck disable=SC2016 # the backticked commands must print literally.
 			ADVISORY_REASON="$ADVISORY_REASON"' A path here names a `worktrees` directory. If it is a git worktree, `git worktree remove --force <path>` removes it and its metadata together, and `git worktree prune` clears entries whose directory is already gone — neither needs a path nested inside another shell'"'"'s quotes, which is where the reported drive-root deletion of a leftover worktree went wrong.'
+		fi
+		if [ "${DESTRUCTIVE_DEVICE:-0}" -eq 1 ]; then
+			# shellcheck disable=SC2016 # the backticked commands must print literally.
+			ADVISORY_REASON="$ADVISORY_REASON"' A path here is a device under `/dev/`: `dd` overwrites its contents and `mkfs` replaces its file system. A device name does not say which disk it is, and `sda` can be another disk after a reboot or a replug. Before you rerun, list the disks (`lsblk -o NAME,SIZE,MODEL,MOUNTPOINT`, or `diskutil list` on macOS) and say which one this is, what is on it, and that nothing on it is mounted.'
+		fi
+		if [ "${DESTRUCTIVE_MIRROR:-0}" -eq 1 ]; then
+			# shellcheck disable=SC2016 # the backticked commands must print literally.
+			ADVISORY_REASON="$ADVISORY_REASON"' `rsync` with a `--delete` option removes from the destination what the source does not hold, so an empty or mistyped source empties it, and so does a destination one level too high. Before you rerun, run the same command with `-n -i` added and read its `*deleting` lines: they name what would go.'
 		fi
 		# ADDITIVE as well: an `xargs` deletion can also carry a literal operand or a variable,
 		# and those paragraphs still describe it. This one says what none of them can — that
@@ -2858,6 +2877,8 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 			# the command at a different database, and calling either of those the check. Both
 			# leave the original question — what would this have destroyed — unasked.
 			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if the reset is intentional. Two things that are NOT compliance: adding a flag that ASSERTS the target is safe, or repointing the command at another database, in place of finding out what the original one was — a flag is a claim in the command text, not a fact about the environment; and rerunning without having looked. Both leave the rail spent and the check unmade. Deciding not to run it, or asking the human whose data it is, is a fine answer; arriving at it to avoid the prompt is not.'
+		elif [ "${DESTRUCTIVE_DEVICE:-0}" -eq 1 ]; then
+			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if writing over that device is intentional. Rerunning without having looked is NOT compliance: it leaves the rail spent and the check unmade. Deciding not to run it, or asking the human whose disk it is, is a fine answer.'
 		else
 			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if the overwrite is intentional. Two things that are NOT compliance: committing or stashing the work only to clear the way, without reading what would otherwise have been lost, and rerunning without having looked — both leave the rail spent and the check unmade. Deciding not to run it is a fine answer; arriving at that to avoid the prompt is not.'
 		fi
@@ -3766,16 +3787,26 @@ scp_sent_files() { # scp_sent_files <word>...
 # `rsync` reads options anywhere before a `--`, and abbreviates none. Unread, the value of one in
 # this list would count as a source: `rsync -a --exclude .env ./ host:`.
 RSYNC_LONG_VALUES=' address backup-dir block-size bwlimit cc checksum-choice checksum-seed chmod chown compare-dest compress-choice compress-level compress-threads config contimeout copy-as copy-dest debug dparam early-input exclude exclude-from files-from filter groupmap iconv include include-from info link-dest log-file log-file-format log-format max-alloc max-delete max-size min-size modify-window only-write-batch out-format outbuf partial-dir password-file port protocol read-batch remote-option rsh rsync-path skip-compress sockopts stderr stop-after stop-at suffix temp-dir time-limit timeout usermap write-batch zc zl '
-rsync_sent_files() { # rsync_sent_files <word>...
-	local word rest ops=()
+# A comment is still among the words, and the last operand is the destination, so with <1> the
+# reading ends at an operand that begins with `#`; one quoted as an option's value does not end it.
+rsync_words() { # rsync_words <1 to stop at a comment> <word>... -> RSYNC_OPERANDS, RSYNC_DELETES, RSYNC_DRY
+	local word rest stop=$1
+	shift
+	RSYNC_OPERANDS=() RSYNC_DELETES=0 RSYNC_DRY=0
 	while [ "$#" -gt 0 ]; do
 		word=$1
 		shift
 		case $word in
 		--)
-			[ "$#" -eq 0 ] || ops+=("$@") # bash 3.2 calls an empty `$@` unbound
+			while [ "$#" -gt 0 ]; do
+				case $stop$1 in '1#'*) break ;; esac
+				RSYNC_OPERANDS+=("$1")
+				shift
+			done
 			break
 			;;
+		--del | --delete | --delete-*) RSYNC_DELETES=1 ;;
+		--dry-run) RSYNC_DRY=1 ;;
 		--*)
 			case $RSYNC_LONG_VALUES in *" ${word#--} "*) [ "$#" -eq 0 ] || shift ;; esac
 			;;
@@ -3788,17 +3819,29 @@ rsync_sent_files() { # rsync_sent_files <word>...
 					break
 					;;
 				[efBMT@]*) break ;;
+				n*) RSYNC_DRY=1 ;;
 				esac
 				rest=${rest#?}
 			done
 			;;
-		*) ops+=("$word") ;;
+		'#'*)
+			[ "$stop" -eq 0 ] || break
+			RSYNC_OPERANDS+=("$word")
+			;;
+		*) RSYNC_OPERANDS+=("$word") ;;
 		esac
 	done
+}
+RSYNC_OPERANDS=()
+RSYNC_DELETES=0
+RSYNC_DRY=0
+
+rsync_sent_files() { # rsync_sent_files <word>...
+	rsync_words 0 ${@+"$@"} # bash 3.2 calls an empty `$@` unbound
 	# A lone operand is only listed, and the last of several is the destination.
 	local k
-	for ((k = 0; k + 1 < ${#ops[@]}; k++)); do
-		copy_source "${ops[k]}"
+	for ((k = 0; k + 1 < ${#RSYNC_OPERANDS[@]}; k++)); do
+		copy_source "${RSYNC_OPERANDS[k]}"
 	done
 }
 
@@ -5504,6 +5547,13 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 		DESTRUCTIVE_DELETES=1
 		deletes_here=1
 		;;
+	# This deletes too, but `deletes_here` is also what the permanent denial asks, and the verbs
+	# that can be denied for good stay the ones they were (AMH ledger row DD207).
+	rsync-delete)
+		DESTRUCTIVE_DELETES=1
+		DESTRUCTIVE_MIRROR=1
+		;;
+	dd | mkfs) DESTRUCTIVE_DEVICE=1 ;;
 	esac
 	# A worktree removed as a directory was the task of the reported drive-root deletion behind
 	# this arm (AMH ledger row DD038), and git has a verb for that which needs no path nested
@@ -5583,6 +5633,8 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 		# The character terminating the name decides whether a default can rescue it.
 		case ${bare#"$name"} in [:=?+-]*) continue ;; esac
 		case $name in HOME | PWD | TMPDIR | ROOT) continue ;; esac
+		# `${HOST}:/srv` with an empty `HOST` is no absolute path.
+		case $kind:${bare%%/*} in rsync-*:*[:@]*) continue ;; esac
 		# Only the spellings that carry a path separator can become an absolute path.
 		case $bare in *'/'*) [ "$revision_operands" -eq 1 ] && DESTRUCTIVE_ROOTISH=1 ;; esac
 	done
@@ -7044,6 +7096,58 @@ xargs_long_takes_value() { # xargs_long_takes_value <word>
 	return 1
 }
 
+# True when <path> is a device a write destroys: anything under `/dev/` but the pseudo-devices that
+# hold nothing, the directory of shared memory and a loop device, which stands on a file. A name
+# that ends in a variable (`/dev/$DISK`) counts, since none of those is written that way.
+names_device() { # names_device <path>
+	local w=$1
+	while :; do
+		case $w in
+		*//*) w=${w//\/\//\/} ;;
+		*/./*) w=${w//\/.\//\/} ;;
+		*) break ;;
+		esac
+	done
+	case $w in
+	/dev/. | /dev/null | /dev/zero | /dev/full | /dev/random | /dev/urandom | /dev/tty | /dev/ptmx | \
+		/dev/stdin | /dev/stdout | /dev/stderr | /dev/fd/* | /dev/shm/* | /dev/loop*)
+		return 1
+		;;
+	/dev/?*) return 0 ;;
+	esac
+	return 1
+}
+
+# True when an `rsync` that deletes is aimed where it should be looked at first: a destination not
+# known until run time, or one on the list `rm` is refused for. Sets RSYNC_DESTINATION and leaves the
+# sources in RSYNC_OPERANDS. A literal ordinary destination is how sites are deployed, and passes.
+rsync_mirror() { # rsync_mirror <word>...
+	# The list names the class it matched for the permanent denial, which is never this verb's.
+	local DESTRUCTIVE_CATASTROPHIC_CLASS='' n path
+	rsync_words 1 ${@+"$@"}
+	RSYNC_DESTINATION=''
+	[ "$RSYNC_DELETES" -eq 1 ] && [ "$RSYNC_DRY" -eq 0 ] || return 1
+	n=${#RSYNC_OPERANDS[@]}
+	# A lone operand is only listed, unless `xargs` adds the destination behind it.
+	if [ "$n" -gt 1 ]; then
+		RSYNC_DESTINATION=${RSYNC_OPERANDS[n - 1]}
+		RSYNC_OPERANDS=("${RSYNC_OPERANDS[@]:0:n-1}")
+	fi
+	[ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 0 ] || return 0
+	[ -n "$RSYNC_DESTINATION" ] || return 1
+	case $RSYNC_DESTINATION in *'$'*) return 0 ;; esac
+	# Behind a host stands a path on that host, and an empty one is the login's home there.
+	path=$RSYNC_DESTINATION
+	case $path in
+	rsync://*) return 1 ;;
+	*\[*\]:*) case ${path%%\]:*} in */*) ;; *) path=${path#*\]:} ;; esac ;;
+	*:*) case ${path%%:*} in */*) ;; *) path=${path#*:} ;; esac ;;
+	esac
+	[ -n "$path" ] || return 0
+	names_catastrophic_target "$path" 1
+}
+RSYNC_DESTINATION=''
+
 is_destructive_segment() {
 	local raw=$1 w cmd recursive=1 force=1 descend=1 i=0
 	local sub kind='' hard=1 staged=1 worktree_target=1
@@ -7561,6 +7665,50 @@ is_destructive_segment() {
 			record_destructive_targets "$kind" ${operands[@]+"${operands[@]}"}
 		fi
 		;;
+	# A disk written over: no file on it survives, and no `rm` was needed (AMH ledger row DD207).
+	# Only a device named in the command is judged, so `dd of="$DISK"` is a stated miss.
+	dd)
+		for w in "${words[@]:i}"; do
+			case $w in
+			'#'*) break ;; # a comment
+			of=*)
+				operands=()
+				if names_device "${w#of=}"; then operands=("${w#of=}"); fi
+				;;
+			esac
+		done
+		[ "${#operands[@]}" -gt 0 ] || return 1
+		record_destructive_targets dd "${operands[@]}"
+		;;
+	mkfs | mkfs.* | mke2fs | newfs | newfs_*)
+		# The options differ by file system: `-F` and `-n` take a value under one and none under
+		# another. So a word is skipped only behind the options whose value can be a path or free
+		# text (`-d` a directory, `-l` a list, `-p` a prototype, `-L` a label), and never behind the
+		# rest, where skipping would lose the device in `mkfs.ext4 -F /dev/sda1`. BSD's `newfs -l`
+		# takes none.
+		while [ "$i" -lt "${#words[@]}" ]; do
+			w=${words[$i]}
+			i=$((i + 1))
+			case $end_of_options$w in
+			[01]'#'*) break ;; # a comment
+			1--) end_of_options=0 ;;
+			1-[dpL]) i=$((i + 1)) ;;
+			1-l) case $cmd in newfs*) ;; *) i=$((i + 1)) ;; esac ;;
+			1-*) ;;
+			*) if names_device "$w"; then operands+=("$w"); fi ;;
+			esac
+		done
+		[ "${#operands[@]}" -gt 0 ] || return 1
+		record_destructive_targets mkfs "${operands[@]}"
+		;;
+	# With a `--delete` option the destination loses everything the source does not hold, so an
+	# empty or mistyped source empties it. Two entries, because a signature sorts the targets of one:
+	# the same two directories the other way round are another deletion.
+	rsync)
+		rsync_mirror "${words[@]:i}" || return 1
+		record_destructive_targets rsync-delete ${RSYNC_DESTINATION:+"$RSYNC_DESTINATION"}
+		record_destructive_targets rsync-source ${RSYNC_OPERANDS[@]+"${RSYNC_OPERANDS[@]}"}
+		;;
 	# --- the DATA PLANE ---------------------------------------------------------
 	#
 	# Every arm above asks the same question — what does this command do to the working
@@ -7837,6 +7985,8 @@ reset_destructive_state() {
 	DESTRUCTIVE_WORKTREE=0
 	DESTRUCTIVE_POWERSHELL=0
 	DESTRUCTIVE_XARGS=0
+	DESTRUCTIVE_MIRROR=0
+	DESTRUCTIVE_DEVICE=0
 	DESTRUCTIVE_PATHSPEC_FILE=0
 	DESTRUCTIVE_UNKEYABLE=0
 	DESTRUCTIVE_COMMAND_TEXT=''
@@ -11358,6 +11508,63 @@ EOF'
 	# Its first operand may be a revision, so the absolute-path paragraph would be false here.
 	st_destructive_reason_lacks 'is empty the command addresses an absolute path' \
 		'git checkout "$REMOTE/main" -- .'
+	# A device written over, and an `rsync` that deletes (AMH ledger row DD207).
+	st_destructive_advisory_once 'dd if=/dev/zero of=/dev/sda'
+	st_destructive_advisory_once 'sudo dd of=/dev/nvme0n1 if=image.iso bs=4M status=progress'
+	st_destructive_advisory_once 'gzip -dc image.gz | dd of=/dev/disk/by-id/usb-x'
+	st_destructive_advisory_once 'dd if=a of=//dev/./rdisk2'
+	st_destructive_advisory_once 'dd if=a of="/dev/$DISK"'
+	st_destructive_advisory_once 'dd of=out.img if=a of=/dev/sda'
+	st_destructive_advisory_once 'mkfs.ext4 /dev/sda1'
+	st_destructive_advisory_once 'mkfs.ext4 -F /dev/sda1'
+	st_destructive_advisory_once 'mkfs.ext4 -Lhd /dev/sda1'
+	st_destructive_advisory_once 'mkfs -t ext4 /dev/sda1'
+	st_destructive_advisory_once '/sbin/mkfs.vfat -F 32 -n BOOT /dev/mmcblk0p1'
+	st_destructive_advisory_once 'mkfs.btrfs -L data /dev/sdb /dev/sdc'
+	st_destructive_advisory_once 'mke2fs -- /dev/sdb1'
+	st_destructive_advisory_once 'newfs -l /dev/da0p2'
+	st_destructive_advisory_once 'newfs_msdos -F 32 /dev/disk2s1'
+	st_destructive_advisory_once 'rsync -a --delete src/ ~/'
+	st_destructive_advisory_once 'rsync -a --delete src/ /'
+	st_destructive_advisory_once 'rsync -a --delete "$SRC/" "$DST/"'
+	st_destructive_advisory_once 'rsync -a --del src/ "$DST"'
+	st_destructive_advisory_once 'rsync -a src/ "$DST" --delete-after'
+	st_destructive_advisory_once 'rsync -a --delete-excluded --exclude -n src/ /home'
+	st_destructive_advisory_once "rsync -ae 'ssh -n' --delete src/ ~/"
+	st_destructive_advisory_once 'rsync -a --delete dist/ "$HOST:/srv/app/"'
+	st_destructive_advisory_once 'rsync -a --delete dist/ user@host:/'
+	st_destructive_advisory_once 'rsync -a --delete dist/ user@host:'
+	st_destructive_advisory_once 'rsync -a --delete dist/ [::1]:/'
+	st_destructive_advisory_once 'rsync -a --delete -- src/ ~/'
+	st_destructive_advisory_once 'ls | xargs -I{} rsync -a --delete {} backup/'
+	st_destructive_advisory_once 'echo dst | xargs rsync -a --delete src/'
+	# A comment behind the command changes neither its destination nor its options.
+	st_destructive_advisory_once 'rsync -a --delete src/ "$DST" # deploy now'
+	st_destructive_advisory_once 'rsync -a --delete src/ ~/ # try -n first'
+	st_destructive_advisory_once "rsync -a --exclude '#*' --delete src/ ~/"
+	st_destructive_advisory_once 'dd if=a of=/dev/sda # not of=disk.img'
+	st_destructive_advisory_once 'rsync -a --delete -- src/ ~/ # deploy'
+	st_destructive_advisory_once 'rsync -a --delete dist/ user@[::1]:/'
+	st_destructive_advisory_once 'rsync -a --delete dist/ user@[::1]:'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'mkfs.ext4 /dev/sda1'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'dd if=a of=/dev/sda'
+	st_destructive_rearms_per_target 'dd if=a of=/dev/sda' 'dd if=a of=/dev/sdb'
+	st_destructive_rearms_per_target 'mkfs.ext4 /dev/sda1' 'mkfs.ext4 /dev/sda2'
+	st_destructive_rearms_per_target 'rsync -a --delete "$A" "$B"' 'rsync -a --delete "$B" "$A"'
+	st_destructive_same_target_set 'rsync -a --delete "$A/" "$B/"' 'rsync -a --delete "${A:?}/" "${B:?}/"'
+	st_destructive_reason_names 'writes over a DEVICE' 'dd if=a of=/dev/sda'
+	st_destructive_reason_names 'list the disks' 'mkfs.ext4 /dev/sda1'
+	st_destructive_reason_lacks 'working-tree state' 'dd if=a of=/dev/sda'
+	st_destructive_reason_lacks 'stashing the work' 'dd if=a of=/dev/sda'
+	st_destructive_reason_names 'list the disks' 'rm -rf build; dd if=a of=/dev/sda'
+	st_destructive_reason_names '`*deleting` lines' 'rsync -a --delete src/ ~/'
+	st_destructive_reason_lacks '`*deleting` lines' 'rm -rf build'
+	st_destructive_reason_lacks 'list the disks' 'rm -rf build'
+	st_destructive_reason_names 'is empty the command addresses an absolute path' 'rsync -a --delete src/ "$DST/"'
+	st_destructive_reason_lacks 'is empty the command addresses an absolute path' \
+		'rsync -a --delete src/ "${HOST}:/srv/app/"'
+	# The class a mirror matched may not reach the denial of the deletion beside it.
+	st_destructive_never_clears 'rm -rf /root; rsync -a --delete src/ /home' "the root user's home directory"
 	# The two verbs the dispatch table left out once it stopped being `clean`-only.
 	st_destructive_advisory_once 'git rm -r -f "$X"'
 	rm -f -- "$self_destructive_advisory_state"
@@ -12069,6 +12276,49 @@ cat .env'
 	# Stated misses: these discard everything too, and both verbs let them pass.
 	st_allowed 'git checkout -- ./'
 	st_allowed "git restore '*'"
+	# A file, a pseudo-device and a read are no device written over.
+	st_allowed 'dd if=/dev/zero of=./disk.img'
+	st_allowed 'dd if=/dev/sda of=./backup.img'
+	st_allowed 'dd if=/dev/sda of=/dev/null bs=1M'
+	st_allowed 'dd if=/dev/zero of=/dev/shm/x count=1'
+	st_allowed 'dd if=disk.img of=/dev/loop0'
+	st_allowed 'dd if=a of=/dev/fd/3'
+	st_allowed 'dd if=a of=/dev/'
+	st_allowed 'dd if=/dev/sda'
+	st_allowed 'dd'
+	st_allowed 'echo "dd if=/dev/zero of=/dev/sda"'
+	st_allowed 'mkfs.ext4 disk.img'
+	st_allowed 'mkfs -t ext4 ./fs.img'
+	st_allowed 'mkfs.ext4 /dev/loop0p1'
+	st_allowed 'mkfs.ext4 -L /dev/sda1 disk.img'
+	st_allowed 'mkfs.ext4 -l /dev/sda1 disk.img'
+	st_allowed 'mkfs'
+	# A mirror passes when it deletes nothing, and when its destination is written out.
+	st_allowed 'rsync -a src/ ~/'
+	st_allowed 'rsync -a "$SRC/" "$DST/"'
+	st_allowed 'rsync -an --delete src/ ~/'
+	st_allowed 'rsync -a --delete --dry-run src/ ~/'
+	st_allowed 'rsync -a --delete src/ dst/'
+	st_allowed 'rsync -a --delete "$SRC/" dst/'
+	st_allowed 'rsync -a --delete dist/ host:/srv/app/'
+	st_allowed 'rsync -a --delete dist/ rsync://host/module'
+	st_allowed 'rsync -a --delete dist/ host::module/'
+	st_allowed "rsync --exclude='--delete' src/ dst/"
+	st_allowed "rsync --exclude='--delete' src/ ~/"
+	st_allowed 'rsync --exclude --delete src/ ~/'
+	st_allowed 'rsync -a --max-delete=5 src/ ~/'
+	st_allowed 'rsync -a --delete ~/'
+	st_allowed 'rsync -a --delete src/ dst/ # not "$HOME" or /'
+	st_allowed 'rsync -a src/ ~/ # no --delete'
+	st_allowed 'rsync -a --delete -- src/ dst/ # not /'
+	st_allowed 'rsync -a --delete dist/ user@[::1]:/srv/app/'
+	st_allowed 'dd if=a of=/dev/.'
+	st_allowed 'mkfs.ext4 disk.img # not /dev/sda1'
+	st_allowed 'rsync'
+	# Stated misses: the device is in a variable, or arrives from xargs.
+	st_allowed 'dd if=a of="$DISK"'
+	st_allowed 'mkfs.ext4 "$PART"'
+	st_allowed 'ls /dev/sd? | xargs mkfs.ext4'
 	st_allowed 'git rm --cached "$X"'
 	st_allowed 'git rm -r -n "$X"'
 	# Prose naming a forbidden path.
@@ -12784,6 +13034,10 @@ git push --force origin main
 	st_machine allowed bash 'git -C repo reset --hard'
 	st_machine allowed bash 'git checkout -- .'
 	st_machine allowed bash 'git checkout -f'
+	st_machine allowed bash 'dd if=/dev/zero of=/dev/sda'
+	st_machine allowed bash 'mkfs.ext4 /dev/sda1'
+	st_machine allowed bash 'rsync -a --delete src/ ~/'
+	st_machine allowed bash 'rsync -a --delete src/ /'
 	st_machine allowed bash 'git restore --pathspec-from-file=list'
 	st_machine allowed bash 'ls | xargs rm -rf'
 	st_machine allowed bash 'supabase db reset'
