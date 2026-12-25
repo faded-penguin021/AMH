@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # grade.sh <unit> <change.patch|none|reference> <gradedir>  overlay hidden tests on parent+change, run guards and suite
 set -euo pipefail
-kit=$(cd "$(dirname "$0")" && pwd); unit=$1 patch=$2 dir=$3; : "${SRC:?}"
+unit=$1 patch=$2 dir=$3; : "${SRC:?}"
 T=app/src/test/kotlin/com/tideo/autobrightness/app
 case $unit in
 K) c=f490140; hidden=("$T/runtime/DisplayTogglesCoordinatorTest.kt") ;;
