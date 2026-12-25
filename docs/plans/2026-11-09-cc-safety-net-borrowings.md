@@ -16,7 +16,8 @@
 > **N5 is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`; it added no finding.
 > **N9a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`; it added no finding.
 > **N9b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9b-corpus.txt`; it added finding N9b-F1 (§9).
-> **N7a is next, then N7b; both are approved and neither waits for a go-ahead.**
+> **N7a is done (2026-12-25).** The extraction is `shell_string` in the command guard, and no rail reads it; it added no finding.
+> **N7b is next, and last; it is approved and does not wait for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -944,7 +945,7 @@ and `git reflog show`; `git gc`, `--auto`, `--aggressive` and `--prune=2.weeks.a
   not clear `--all`.
 - `--expire=0`, a value in a variable and `git -c gc.pruneExpire=now gc` pass; the header names them.
 
-#### N7a — the raw-source extraction contract for `bash -c`, with inert oracle fixtures
+#### N7a — the raw-source extraction contract for `bash -c`, with inert oracle fixtures: done 2026-12-25
 
 **Why it is separate.** `split_words` deletes every single and double quote character from each
 word it returns, so its output is not the program bash would run. `bash -c 'echo "ok; printenv"'`
@@ -975,6 +976,23 @@ heredocs, `-n -c`, a missing argument, option-value ordering, and inert command 
 
 **Acceptance.** The extraction matches its oracle on every fixture, and no rail reads it yet.
 
+**As built (2026-12-25).** `shell_string <segment>` in the command guard sets `SHELL_STRING`, or returns 1 (**DD-209**). Settled
+inside that scope, on what bash 5.2.21 and dash did that day:
+- It decodes with `ansi_exact`, not `bash_words`: `$'…'` escapes are decoded, a `$"…"` loses its `$`, and a quote behind `$$` is plain. The last two are new in
+  `ansi_exact`, which refusals use to look for a credential, so a refusal may withhold a name it showed; no verdict moves.
+- The string is the first operand behind all the options, not the word behind `-c`: `bash -c -e 'x'` runs `x`.
+- `-o noexec` and the two `--dump-` options run nothing either; `+n` and `+o noexec` undo it, and `-i` does not.
+- bash takes its long options behind one `-` too, in front of the first short one, so `-norc` holds no `-n` and no `-c` there.
+- `bash $OPTS -c 'x'` yields nothing, and quotes nested in `"$(…)"` cut the string short, as they do every walker's word.
+- zsh and ksh were not installed: their attached `-o` value is unverified.
+- The fixtures' expected strings were compared with the string real bash reported for the same command (`BASH_EXECUTION_STRING`
+  from a `BASH_ENV` file that exits first; bash stood in for dash, ksh and `sudo`'s target), except four it could
+  not judge: `"$CMD …"`, `$$`, the zsh one and `env -S`. Three with a `-p` in a cluster, which makes bash skip that file,
+  were seen to run their string instead. `bash $OPTS` differs on purpose, as above.
+- No verdict and no output changed on 1,300 commands sampled from the corpora of N2a to N9b, each judged by
+  `scripts/command-guard.sh --command` before and after.
+
+
 #### N7b — judge the extracted string (rail change; the largest unit)
 
 **It is a mistake-bearing surface (§8, F8).** Ordinary literal shell wrappers are not evasion merely
@@ -998,6 +1016,14 @@ it.
   the outer text. A second key would break the state file's lines and `--advisory-report`.
 - An advisory for the outer command may be shown before an inner permanent denial
   (`rm -rf build && bash -c 'rm -rf ~'`); the rerun then meets the denial. A fixture pins it.
+
+**What N7a found that this unit meets.**
+- `bash -c "$(cat <<'EOF' … EOF)"` reaches `shell_string` without its heredoc body, which `strip_heredocs` took out before
+  the segments were split, so the string is `$(cat <<'EOF'` and a `)`. Judged as a fresh command that is a heredoc left
+  open, which the guard refuses. It is an ordinary shape and passes today: it needs a control that keeps it passing.
+- `shell_string` took 0.6 s on 32 KB of commented text in single quotes, and 1.6 to 1.8 s in double quotes or `$'…'`,
+  measured on this host with bash's `time` on the function alone, before any rail runs on the string. `ansi_exact` grows with the square of the length there.
+- Each `$'…'` reading (`ANSI_RULE`) can cut a different word, so the string is extracted under each.
 
 **What stays out.**
 - A double-quoted string is judged as written, not as expanded, as the bare rails judge
@@ -1177,7 +1203,7 @@ until the owner adopts a concrete scope.
   checked; it bears on how much N7b is worth for the Codex adapter.
 - Every unit's behaviour on Windows, and through the PowerShell arm.
 - Any §3 outcome by an independent party. The reviewer could not replay them (§3).
-- The fixture candidates in N7a that do not yet have a guard to run against.
+- N7a's reading of zsh and ksh options: neither shell was installed.
 - Whether checkout and restore or reset agree beyond §3's one scenario.
 - How often a host wraps commands in `bash -c`, and N7b's runtime cost.
 - cc-safety-net's rulebook-pack implementations, GUI and installers, and its complete verdict table,
@@ -1216,6 +1242,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N5 done; it added no unit and no finding, and notes under its scope what it settled.
 - **Rev 3, amended (2026-12-25):** N9a done; it added no unit and no finding, and notes under its scope what it settled.
 - **Rev 3, amended (2026-12-25):** N9b done; it added no unit and one finding, moved (§9), and notes under its scope what it settled.
+- **Rev 3, amended (2026-12-25):** N7a done; it added no unit and no finding, notes under its scope what it settled, and gives N7b what it found.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 

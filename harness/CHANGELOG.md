@@ -191,6 +191,9 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   without such a value and any `--dry-run` pass. If your scripts shrink a repository with `git reflog expire --expire=now
   --all && git gc --prune=now`, an agent that types that line is asked once. `git prune` deletes the same objects and still
   passes. Machine mode does not change.
+- **A refusal reads two more quotings as bash does when it looks for a credential.** A token split by `$"…"`, as in
+  `AK$"IA…"`, now makes the refusal withhold its names, and a `'…'` behind `$$` is no longer decoded as a `$'…'` word. No
+  verdict changes.
 
 ### Upgrading
 

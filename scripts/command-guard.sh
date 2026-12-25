@@ -963,6 +963,11 @@ ansi_exact() { # ansi_exact <text as typed> -> ANSI_EXACT
 			[ "$ANSI_NUL" -eq 0 ] || ANSI_DECODED=$ANSI_BEFORE_NUL # where bash stops
 			ANSI_EXACT=$ANSI_EXACT$ANSI_DECODED
 			;;
+		'$$'*) # the process id: a quote behind it is a plain one
+			ANSI_EXACT=$ANSI_EXACT'$$'
+			rest=${rest:2}
+			;;
+		'$"'*) rest=${rest:1} ;; # a string to translate: bash drops the `$`
 		"'"*)
 			rest=${rest#\'}
 			chunk=${rest%%\'*}
@@ -3099,10 +3104,11 @@ is_env_dump_builtin() {
 # word containing a space and names nothing. Raw `${var}` word-splitting cannot tell
 # them apart — it is the same presence-vs-position error AMH ledger row D007 records for
 # `<`, and it is why the operand scan blocked a grep for the string ".env".
-split_words() { # sets SPLIT_WORDS
+split_words() { # sets SPLIT_WORDS, and SPLIT_RAW beside it: each word as typed, quotes and all
 	local s=$1
 	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=-1 w
 	SPLIT_WORDS=()
+	SPLIT_RAW=()
 	local wbase=0 wbuf='' wsafe=0
 	while [ "$i" -lt "$n" ]; do
 		if [ "$i" -ge "$wsafe" ]; then # windowed scan — see CHAR_WINDOW
@@ -3127,6 +3133,7 @@ split_words() { # sets SPLIT_WORDS
 				w=${s:start:i-start}
 				case $w in *"\$'"*) keep_ansi_word "$w" "$s" ;; esac
 				SPLIT_WORDS+=("${w//[\'\"]/}")
+				SPLIT_RAW+=("$w")
 				start=-1
 			fi
 			;;
@@ -3151,10 +3158,12 @@ split_words() { # sets SPLIT_WORDS
 		w=${s:start}
 		case $w in *"\$'"*) keep_ansi_word "$w" "$s" ;; esac
 		SPLIT_WORDS+=("${w//[\'\"]/}")
+		SPLIT_RAW+=("$w")
 	fi
 	return 0
 }
 SPLIT_WORDS=()
+SPLIT_RAW=()
 
 # Remove REDIRECTIONS from a segment, leaving the words the shell would actually hand the
 # command. Redirections are syntax, not arguments, and a scanner that reads word lists
@@ -4834,13 +4843,17 @@ check_segment() {
 # `rm x > .git/hooks/pre-push`, which empties the hook, still names it to the hook-file advisory.
 # An input redirection's target or a here-string is among them: `rm x < .git/hooks/pre-push`
 # only reads the hook, and is advised all the same.
-leading_command() {
+#
+# With a 1 behind the segment the walk goes past the options of `env` as check_segment's does, and
+# LEADING_RAW is the segment's words as typed, one for each of LEADING_WORDS.
+leading_command() { # leading_command <segment> [1]
 	local raw=$1 w i=0 k=0 hi mid text cuts=()
 	local words=()
 	LEADING_TARGETS=()
 	strip_redirections "$raw"
 	split_words "$STRIPPED"
 	words=(${SPLIT_WORDS[@]+"${SPLIT_WORDS[@]}"})
+	[ "${2:-0}" -eq 0 ] || LEADING_RAW=(${SPLIT_RAW[@]+"${SPLIT_RAW[@]}"})
 	while [ "$i" -lt "${#words[@]}" ]; do
 		w=${words[$i]}
 		case $w in *=*)
@@ -4858,7 +4871,10 @@ leading_command() {
 			# Mirrors check_segment for `env NAME=value cmd` only: any option stops this walk,
 			# where check_segment's `env_prefix_width` reads past it. An `env` dump is not the
 			# advisory's subject.
-			if [ $((i + 1)) -lt "${#words[@]}" ]; then
+			if [ "${2:-0}" -eq 1 ]; then
+				env_prefix_width "${words[@]:i+1}" || return 1
+				i=$((i + 1 + ENV_PREFIX_WIDTH))
+			elif [ $((i + 1)) -lt "${#words[@]}" ]; then
 				case ${words[$((i + 1))]} in -*) break ;; *) i=$((i + 1)) ;; esac
 			else
 				break
@@ -4892,7 +4908,94 @@ leading_command() {
 LEADING_COMMAND=''
 LEADING_INDEX=0
 LEADING_WORDS=()
+LEADING_RAW=()
 LEADING_TARGETS=()
+
+# The program a shell is handed on its command line, as that shell would read it: the string behind
+# `bash -c`, with the ONE layer of quoting this command line adds decoded by `ansi_exact` and the
+# quotes inside it kept. SPLIT_WORDS is never that program, because it has lost every quote: from
+# `bash -c 'echo "ok; printenv"'` it makes `echo ok; printenv`, which runs something else. Takes one
+# segment of `split_segments` and sets SHELL_STRING, which may be empty; returns 1 when the segment
+# hands no shell a string, or the shell would run none of it (AMH ledger row DD209). NO RAIL READS IT
+# YET: every miss the header lists for `bash -c` still stands.
+#
+# What licenses the look is the command, never a `-c` seen in some text: `bash`, `sh`, `dash`, `zsh`
+# or `ksh` leading the segment, a `c` in an option in front of the first operand, and an operand. The
+# string is the first operand behind ALL the options, not the word behind `-c`: `bash -c -e 'x'`
+# runs `x`. The options, tried on bash 5.2 and dash:
+#   * `-o` and `+o`, and in bash or `sh` `-O` and `+O`, take the next word, one each in a cluster
+#     (`-ceo pipefail`); zsh and ksh, not tried, are taken to read the rest of the word instead.
+#   * bash's long options stand behind one `-` as well as two (`-norc` holds no `-c`), but only in
+#     front of the first short one; `--rcfile` and `--init-file` take the next word. `sh` can be bash
+#     or dash, and is read as bash.
+#   * `-n` and `-o noexec` run nothing, with `-i` too, until a `+n` or `+o noexec`; nor do `-D`,
+#     which zsh gives another meaning, `--help`, `--version` and the two `--dump-` options.
+# An option on no list is read as a flag. In bash and dash that only offers a string they refuse to run.
+#
+# No expansion is evaluated: `bash -c "$CMD"` yields `$CMD`, and `bash $OPTS -c 'x'` yields nothing,
+# `$OPTS` being an operand as typed. Quotes nested inside `"$(…)"` end the word early, as they do for
+# every walker here (see `ansi_quote_opens`), and what is yielded then stops there.
+shell_string() { # shell_string <segment> -> SHELL_STRING
+	local shell word sign rest c takes string=0 noexec=0 ended=0 long=0
+	SHELL_STRING=''
+	leading_command "$1" 1 || return 1
+	shell=$LEADING_COMMAND
+	case $shell in bash | sh) long=1 ;; dash | zsh | ksh) ;; *) return 1 ;; esac
+	set -- "${LEADING_RAW[@]:LEADING_INDEX+1}"
+	while [ "$#" -gt 0 ]; do
+		case $1 in '#'*) return 1 ;; esac # a comment: as typed, so a quoted `#` is a word
+		ansi_exact "$1"
+		word=$ANSI_EXACT
+		[ "$ended" -eq 0 ] || break
+		takes=0
+		sign=''
+		if [ "$long" -eq 1 ]; then
+			case $word in
+			-rcfile | -init-file | -help | -version | -dump-strings | -dump-po-strings) word=-$word ;;
+			-norc | -noprofile | -noediting | -login | -posix | -restricted) word=-$word ;;
+			-verbose | -debug | -debugger | -pretty-print) word=-$word ;;
+			esac
+		fi
+		case $word in
+		- | --) ended=1 ;;
+		--rcfile | --init-file) takes=1 ;;
+		--help | --version | --dump-strings | --dump-po-strings) return 1 ;;
+		--*) ;;
+		[-+]*)
+			long=0
+			sign=${word:0:1}
+			rest=${word:1}
+			while [ -n "$rest" ]; do
+				c=${rest:0:1}
+				rest=${rest:1}
+				case $c in
+				c) string=1 ;;
+				n) if [ "$sign" = - ]; then noexec=1; else noexec=0; fi ;;
+				D) [ "$shell" = zsh ] || return 1 ;;
+				o)
+					case $shell in zsh | ksh) [ -z "$rest" ] || break ;; esac
+					takes=$((takes + 1))
+					;;
+				O) case $shell in bash | sh) takes=$((takes + 1)) ;; esac ;;
+				esac
+			done
+			;;
+		*) break ;;
+		esac
+		shift
+		while [ "$takes" -gt 0 ]; do
+			[ "$#" -gt 0 ] || return 1
+			case $1 in '#'*) return 1 ;; esac
+			ansi_exact "$1"
+			case $sign$ANSI_EXACT in -noexec) noexec=1 ;; +noexec) noexec=0 ;; esac # an rcfile has no sign
+			shift
+			takes=$((takes - 1))
+		done
+	done
+	[ "$string" -eq 1 ] && [ "$noexec" -eq 0 ] && [ "$#" -gt 0 ] || return 1
+	SHELL_STRING=$word
+}
+SHELL_STRING=''
 
 # Normalise ONE operand for the signature. `$d`, `${d}` and `${d:?}` name the same target,
 # and after 8.0.0 they must produce the same signature, because the advisory now ASKS for the
@@ -9872,6 +9975,20 @@ st_escape() { # st_escape <text> <what a refusal must show for it>
 		ST_FAILS=$((ST_FAILS + 1))
 	fi
 }
+# Every program the command hands a shell, read the way the rails reach a segment. Nothing is run.
+st_shell_string() { # st_shell_string <command> <each string it must yield>...
+	st_mine || return 0
+	local cmd=$1 seg want='' got=''
+	shift
+	[ "$#" -eq 0 ] || want=$(printf '[%s]' "$@")
+	split_segments "$(strip_heredocs "$cmd")"
+	for seg in "${SEGMENTS[@]}"; do
+		if shell_string "$seg"; then got="${got}[$SHELL_STRING]"; fi
+	done
+	[ "$got" = "$want" ] && return 0
+	printf 'SELF-TEST FAIL: shell_string gave %q, expected %q: %s\n' "$got" "$want" "$cmd" >&2
+	ST_FAILS=$((ST_FAILS + 1))
+}
 # Where the delimiter word that starts <text> ends, in raw characters.
 st_heredoc_word() { # st_heredoc_word <text> <length>
 	st_mine || return 0
@@ -13290,6 +13407,109 @@ git push --force origin main
 	else
 		unset HOOKFILE_ADVISORY_STATE
 	fi
+
+	# --- the program behind `bash -c`, as the shell reads it (`shell_string`); no rail reads it ---
+	# Inner syntax survives: `split_words` alone would make a second command of these.
+	st_shell_string "bash -c 'echo \"ok; printenv\"'" 'echo "ok; printenv"'
+	st_shell_string "bash -c \"echo 'ok; printenv'\"" "echo 'ok; printenv'"
+	st_shell_string "bash -c 'a | b && c; d' x | tail" 'a | b && c; d'
+	st_shell_string 'bash -c "echo \"a; b\" \$HOME \\\\ \n \`x\`"' 'echo "a; b" $HOME \\ \n `x`'
+	st_shell_string "bash -c 'echo a\\'" "echo a\\"
+	st_shell_string "bash -c 'it'\\''s; x'" "it's; x"
+	st_shell_string "bash -c 'rm '\"-rf\"\\ \$'x\\ty'z" $'rm -rf x\tyz'
+	st_shell_string 'bash -c rm\ -rf\ x' 'rm -rf x'
+	st_shell_string "bash -c \$'rm -rf ~'" 'rm -rf ~'
+	st_shell_string "bash -c \$'a\\nit\\'s\\x3b b'" $'a\nit\'s; b'
+	st_shell_string 'bash -c $"rm -rf ~"' 'rm -rf ~'
+	st_shell_string "bash -c \$\$'a\\nb'" '$$a\nb'
+	st_shell_string "bash -c ''" ''
+	st_shell_string "bash -c printenv" printenv
+	# One layer: the string of an inner shell keeps its quotes.
+	st_shell_string "bash -c 'sh -c \"rm -rf ~\"'" 'sh -c "rm -rf ~"'
+	# No expansion is evaluated.
+	st_shell_string 'bash -c "$CMD ${x:-y} $(pwd)"' '$CMD ${x:-y} $(pwd)'
+	st_shell_string "bash \$OPTS -c 'x'"
+	# Comments and heredocs, inside the string and around it.
+	st_shell_string "bash -c 'a # b; c"$'\n'"d'" $'a # b; c\nd'
+	st_shell_string "bash -c 'x' # -c 'y'" x
+	st_shell_string "bash # -c 'x'"
+	st_shell_string "bash -c # 'x'"
+	st_shell_string "bash -c '# x'" '# x'
+	st_shell_string "bash -c 'cat <<EOF"$'\n'"; x"$'\n'"EOF'" $'cat <<EOF\n; x\nEOF'
+	st_shell_string "cat <<'EOF'"$'\n'"bash -c 'x'"$'\n'"EOF"$'\n'"bash -c 'y'" y
+	# A continuation goes where bash removes it and stays inside single quotes.
+	st_shell_string "bash \\"$'\n'"-c \"a \\"$'\n'"b\"" 'a b'
+	st_shell_string "bash -c 'a \\"$'\n'"b'" $'a \\\nb'
+	# The string is the first operand behind every option; what an option takes is not it.
+	st_shell_string "bash -lc 'x'" x
+	st_shell_string "bash -e -xc 'x' y -n" x
+	st_shell_string "bash -c -e 'x'" x
+	st_shell_string "bash -c -- 'x'" x
+	st_shell_string "bash -c - 'x'" x
+	st_shell_string "bash '-c' 'x'" x
+	st_shell_string "bash \\-c 'x'" x
+	st_shell_string "bash +c 'x'" x
+	st_shell_string "bash -o pipefail -c 'x'" x
+	st_shell_string "bash -c -o pipefail 'x'" x
+	st_shell_string "bash -ceo pipefail 'x'" x
+	st_shell_string "bash +o pipefail +O extglob -c 'x'" x
+	st_shell_string "bash -oO pipefail extglob -c 'x'" x
+	st_shell_string "bash --rcfile f --init-file g -c 'x'" x
+	st_shell_string "bash --noprofile -norc -c 'x'" x
+	st_shell_string "bash -rcfile f -c 'x'" x
+	st_shell_string "bash --rcfile noexec -c 'x'" x
+	st_shell_string "bash -c -posix pipefail 'x'" x
+	st_shell_string "bash -e -help -c 'x'" x
+	st_shell_string "dash -posix errexit -c 'x'" x
+	st_shell_string "bash --pretty-print + -c 'x'" x
+	st_shell_string "bash -o # -c 'x'"
+	st_shell_string "zsh -oextendedglob -Dc 'x'" x
+	st_shell_string "bash -o -c 'x'"
+	st_shell_string "bash --rcfile -c 'x'"
+	st_shell_string "bash -c"
+	st_shell_string "bash -c -o pipefail"
+	st_shell_string "bash -o"
+	st_shell_string "bash"
+	# A script or the end of the options comes first, and `-c` is its argument.
+	st_shell_string "bash x.sh -c 'x'"
+	st_shell_string "bash -- -c 'x'"
+	st_shell_string "bash - -c 'x'"
+	st_shell_string "bash '' -c 'x'"
+	st_shell_string "bash -s <<<'x'"
+	# Nothing runs, and what undoes that.
+	st_shell_string "bash -n -c 'x'"
+	st_shell_string "bash -c -n 'x'"
+	st_shell_string "sh -nc 'x'"
+	st_shell_string "bash -in -c 'x'"
+	st_shell_string "bash -o noexec -c 'x'"
+	st_shell_string "bash -D -c 'x'"
+	st_shell_string "bash --help -c 'x'"
+	st_shell_string "bash --norc --version -c 'x'"
+	st_shell_string "bash -version -c 'x'"
+	st_shell_string "bash --dump-strings -c 'x'"
+	st_shell_string "bash -n +n -c 'x'" x
+	st_shell_string "bash -n +o noexec -c 'x'" x
+	# The shell, behind what the guard steps over, and in every segment.
+	st_shell_string "FOO=1 /usr/bin/bash -c 'x'" x
+	st_shell_string "BASH.EXE -c 'x'; dash -c y && ksh -c z" x y z
+	st_shell_string "sudo -u bash sh -c 'x'" x
+	st_shell_string "env -u FOO A=1 bash -c 'x'" x
+	st_shell_string "env -i nohup nice -n 5 bash -c 'x'" x
+	st_shell_string ">log 2>&1 bash 2>/dev/null -c >out 'x; y' <in" 'x; y'
+	st_shell_string "if bash -c 'x'; then exec sh -c 'y'; fi" x y
+	st_shell_string "env -i"
+	st_shell_string "\\bash -c 'x'" x
+	# Text that describes such a command, and commands that are no shell.
+	st_shell_string "echo \"bash -c 'rm -rf ~'\""
+	st_shell_string "git commit -m \"bash -c 'rm -rf ~'\""
+	st_shell_string "echo bash -c 'x'"
+	st_shell_string "git -c 'x' status"
+	st_shell_string "python3 -c 'x'"
+	st_shell_string "fish -c 'x'"
+	st_shell_string "xargs sh -c 'x'"
+	st_shell_string "env -S \"bash -c 'x'\""
+	# No rail reads it yet.
+	st_allowed "bash -c 'printenv'"
 
 	# Antigravity's denial carries the reason as a JSON string, so the escaping is checked byte
 	# for byte, without a JSON reader: a quote, a backslash, the three named controls, two others
