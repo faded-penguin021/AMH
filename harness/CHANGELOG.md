@@ -153,13 +153,27 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   A script line that fetches such a token into a variable is refused for the agent as well; let the cloud's
   own tool or SDK fetch it. Other programs are not read, nor most addresses built from a variable; the
   script's header says which.
+- **The command guard knows the login files of more tools.** `cat ~/.codex/auth.json` passed, though it prints a
+  login as `cat ~/.netrc` does. Now refused, in machine mode too, are the login and MCP-token files of Claude
+  Code, Codex, the Gemini CLI, OpenCode, Cursor, Kimi, Pi and Amp, the MCP tokens of Antigravity and Copilot,
+  `.pgpass`, `.mylogin.cnf`, `.vault-token`, Terraform's login file, RubyGems' `credentials`,
+  gcloud's databases and `legacy_credentials/`, the Windows paths of the `gh` and `gcloud` stores, and `~/.pypirc`.
+  The Claude Code templates deny the `Read` tool the same files. The settings beside them stay readable, and so
+  do files that mix settings with a possible token, such as `~/.claude.json`. Codex's guide moves a login with
+  `scp ~/.codex/auth.json`; that is refused for the agent, so do it yourself. Test data named like one of
+  these files, `.pgpass` for example, is refused as well. `~/.npmrc` written with Windows' `USERPROFILE`
+  variable is now refused too. `sqlite3` on a gcloud database is not read.
 
 ### Upgrading
 
 Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
 `test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
 directory. If a machine-mode copy of the guard is installed, refresh it
-as `docs/UPGRADING.md` describes. Nothing else is required. The ladder's secret scan uses the same
+as `docs/UPGRADING.md` describes. If you use Claude Code, also add the new `Read(...)` entries to
+`permissions.deny` in your `.claude/settings.json`: they are the ones in `harness/templates/configs/claude-settings.json` that your
+file lacks, from `Read(~/.claude/.credentials.json)` to the entry before `Read(~/.cargo/credentials)`. Without
+them the guard still refuses the shell commands, and the file-reading tool is not stopped. Nothing else is
+required. The ladder's secret scan uses the same
 filter, so a file that holds one of the seven new shapes now fails it.
 
 ## 18.0.1 — 2026-12-06

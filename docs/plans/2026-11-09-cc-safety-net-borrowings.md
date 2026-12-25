@@ -11,7 +11,8 @@
 > **N4a is done (2026-12-25).** Its table is `2026-11-09-cc-safety-net-borrowings-n4a-table.md`.
 > **N3 is done (2026-12-25).** It added findings N3-F1 and N3-F2 (§9).
 > **N6b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`.
-> **N4b is next, then N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N4b is done (2026-12-25).** It added no finding.
+> **N2a is next, then N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -762,7 +763,7 @@ name the role only, is refused too follows from what N6a records.
 **Stated as not covered:** an SDK or interpreter, `nc`, a DNS alias, a URL built from a variable, and other
 spellings of the IPv4 address. Those stay with the host sandbox's network allowlist. N6b makes no request.
 
-#### N4b — credential stores that coding agents keep at a fixed path (rule widening; block tier; DD-052's class)
+#### N4b — credential stores that coding agents keep at a fixed path (rule widening; block tier; DD-052's class): done 2026-12-25
 
 **Scope.** `names_credential_store` learns the stores N4a's table admits, at the scope the table gives each,
 and nothing else. If the table admits none, the unit says so and still owes its review.
@@ -773,7 +774,8 @@ this unit settles first (Windows spellings, the Codex guide's own `scp` of `auth
 stores at a fixed path as a class and listed more than the three its incident printed.
 
 **Adapter.** Matching `Read(...)` denials go into the Claude adapter, its template and the machine
-template. `scripts/guards/adapter-set.sh` pins them, as it pins **DD-052**'s.
+template. `scripts/guards/adapter-set.sh` fails if the machine template lacks one the adapter template has, as for
+**DD-052**'s; that this repository's own `.claude/settings.json` has them too is prose-only.
 
 **Fixtures.**
 - Each path reaches DENY through direct readers, redirects, copies, N3's uploads and one peeled
@@ -781,6 +783,12 @@ template. `scripts/guards/adapter-set.sh` pins them, as it pins **DD-052**'s.
 - Matching adapter denials exist.
 - Controls stay ALLOW: `cat ~/.ssh/config`, `cat ~/.ssh/id_rsa.pub`, `cat .claude/settings.json`,
   `cat .codex/config.toml` and `cat .gemini/settings.json`.
+
+**Settled (2026-12-25), the table's part 3.**
+- Windows: the suffixes start after `%APPDATA%`, so any spelling before it counts; `GitHub\ CLI` with an escaped blank is matched too. `USERPROFILE`, as PowerShell, bash and `cmd` write it, now counts as a home directory, which the *Home* scope needs for `.pypirc`; it closes the same miss for `.npmrc`. Case is still not folded.
+- The Codex guide's `scp ~/.codex/auth.json …` is refused for the agent. N3's refusal already says to ask the owner to put the value there, so its text is unchanged.
+- `sqlite3` stays outside the reader list, and the guard's header says so.
+- Adapter: `~/…` for a fixed path, `%APPDATA%` as `~/AppData/Roaming`, `**/name` beside the documented paths for *Name*, `dir/**` for *Below*.
 
 #### N2a — a literal `-C` does not hide "no operand" (defect in the unknown-target gate; found by N2)
 
@@ -1166,6 +1174,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N4a done; it added no unit and no finding, and a pointer to its table in N4b's scope.
 - **Rev 3, amended (2026-12-25):** N3 done; it added no unit and two findings, one parked and one moved (§9).
 - **Rev 3, amended (2026-12-25):** N6b done; it added no unit and no finding, settled its scope's open points, and left N3-F1 parked.
+- **Rev 3, amended (2026-12-25):** N4b done; it added no unit and no finding, and settled what the table's part 3 left to it.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
