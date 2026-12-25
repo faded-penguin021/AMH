@@ -813,8 +813,8 @@ this plan's own.
 
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
-and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), and F7 and F8 from G1 on 2026-12-25. Eight
-findings: seven proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
+and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
+the cc-safety-net plan's N2 the same day. Nine findings: eight proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -870,6 +870,18 @@ findings: seven proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 
 - **F8 — `cmd.exe` shapes that pass, and a false refusal in bash (2026-12-25; found by G1), a proposed unit, G19.** The `cmd` rows and
   the last row of §3.13. Check: `scripts/command-guard.sh --command 'cmd /c "rd,/s,/q,C:\"'` — exit 0 means open. It is
   none of the four fork kinds, for the reasons F7 gives.
+- **F9 — a git option with a separate value hides the verb (2026-12-25; found by the cc-safety-net plan's unit
+  N2), a proposed unit.** The deletion rail steps over the value of `-c`, `-C`, `--git-dir` and `--work-tree` only,
+  and reads the value of `--config-env`, `--namespace` and `--attr-source` as the subcommand, so the permanent denial
+  is missed too, in machine mode as well. The walk that serves the push, `core.hooksPath` and `git credential` rails
+  knows the first two and not the third. Measured with `--command` at `a54c620`: `git -c a.b=c clean -fd` is stopped once;
+  `git --config-env a.b=X clean -fd`, `git --namespace x clean -fd`, `git --attr-source HEAD clean -fd` and
+  `git --attr-source HEAD push --force origin main` exit 0, as do `git -C ~ --namespace x clean -fd`,
+  `git --attr-source HEAD config core.hooksPath /tmp` and `git --attr-source HEAD credential fill`, each refused
+  without the option. Git 2.43.0 ran `clean -fdn` behind each of the three.
+  Check: `scripts/command-guard.sh --command 'git --attr-source HEAD push --force origin main'` — exit 0 means open.
+  It is none of the four fork kinds: the change is reversible, the push rail's option list is the precedent (it also holds `--super-prefix`, which git 2.43.0 no longer takes), the
+  version would be a PATCH like S6e's, and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

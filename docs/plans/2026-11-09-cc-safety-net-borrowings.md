@@ -6,7 +6,8 @@
 > **N0 is done (2026-11-09).**
 > **N1 is done (2026-11-09).**
 > **G1 is done (2026-12-25).**
-> **N2 is next, then N6a, N4a, N3, N6b, N4b, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N2 is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n2-report.md`; it added N2a.
+> **N6a is next, then N4a, N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -130,11 +131,11 @@ proposes a literal `cd` (G9b) and more self-protection for the guard's files (G1
      H5 → H6a → optional H6b → H7 → H8. Unadopted or blocked H units do not stall the independent
      N sequence. Dropped by the owner on 2026-12-03: G1 proposes the order (**DD-132**).
 4. **One fresh-context reviewer per unit.** **Answered: approved, for every unit** (the owner's
-   standing go-ahead of 2026-11-09), one pass each, run as item 8 says. N3, N6b, N4b, N5, N9a, N9b and N7b each
+   standing go-ahead of 2026-11-09), one pass each, run as item 8 says. N3, N6b, N4b, N2a, N5, N9a, N9b and N7b each
    change a shipped script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a
    if it changes a shipped script.
 5. **Version semantics** stay provisional until each unit's final behavioural change is known
-   (**Session discipline** 7(c)). Every proposed unit adds refusals and removes none. The unit then
+   (**Session discipline** 7(c)). Every proposed unit adds refusals and, but for one false advisory in N2a, removes none. The unit then
    follows `CONTRIBUTING.md`, folds its entry into the changelog's top version while that has no tag
    on `origin`, and raises that version when its own change calls for more. An ambiguous call is a
    fork (item 6).
@@ -466,7 +467,7 @@ Every row is ALLOW in AMH.
 
 ## 4. The units
 
-**Common rules for every code unit (N3, N6b, N4b, N5, N9a, N9b, N7b, and N7a if it changes a shipped
+**Common rules for every code unit (N3, N6b, N4b, N2a, N5, N9a, N9b, N7b, and N7a if it changes a shipped
 script).** Each follows
 `docs/RUNBOOK.md` → **Change a shipped script**:
 - the template first, then `bash -n`, the copy down and `scripts/build-manifest.sh`;
@@ -479,15 +480,15 @@ claims containment, which is the research-gaps plan's H4a and H4b (§1.1).
 
 **Machine mode.** Each unit also states its effect on machine mode (**DD-063**). Machine mode
 keeps the credential block tier whole, so N3, N6b and N4b widen it too. It keeps
-only the permanent denials of the destructive rail, so N5, N9a and N9b do not reach it. N7b's reading reaches whatever machine
+only the permanent denials of the destructive rail, so N2a, N5, N9a and N9b do not reach it. N7b's reading reaches whatever machine
 mode keeps.
 
-**Execution order: N0 → N1 → G1 → N2 → N6a → N4a → N3 → N6b → N4b → N5 → N9a → N9b → N7a → N7b.** N8, N9 and
+**Execution order: N0 → N1 → G1 → N2 → N6a → N4a → N3 → N6b → N4b → N2a → N5 → N9a → N9b → N7a → N7b.** N8, N9 and
 N10 stay deferred or declined (§4.2).
 - N2, N6a and N4a are evidence, docs-only, and come before any code. N2 may change the selection.
 - N3 comes before N6b, which reuses its curl and wget option reading, and before N4b, whose fixtures send
   the new stores through N3's uploads.
-- N5 repairs a gate against its own stated rule. N9a and N9b add verbs beside it.
+- N2a and N5 repair one gate against its own stated rule; N2a is first because N5 counts the operands it separates. N9a and N9b add verbs beside it.
 - N7a fixes the extraction contract before N7b touches any rail. They run last, so the string after
   `bash -c` reaches every rail the units before them built.
 
@@ -572,7 +573,7 @@ and Status name exactly the units that remain; the gap plan's G1 heading says do
 "decide whether to adopt rev 2, and which units"; that decision is an Owner-queue item;
 `--guards-only` passes.
 
-#### N2 — run cc-safety-net's verdict table against the command guard (measurement; docs-only)
+#### N2 — run cc-safety-net's verdict table against the command guard (measurement; docs-only): done 2026-12-25
 
 **What it does.**
 - Feeds every `literal` in `harvested-verdicts.jsonl` at `aaee001` through the §3 replay. The table
@@ -757,6 +758,35 @@ template. `scripts/guards/adapter-set.sh` pins them, as it pins **DD-052**'s.
 - Matching adapter denials exist.
 - Controls stay ALLOW: `cat ~/.ssh/config`, `cat ~/.ssh/id_rsa.pub`, `cat .claude/settings.json`,
   `cat .codex/config.toml` and `cat .gemini/settings.json`.
+
+#### N2a — a literal `-C` does not hide "no operand" (defect in the unknown-target gate; found by N2)
+
+**Scope.** `git reset --hard` with no revision gets ADV because it discards the whole tree. The git arm keeps the
+value of `-C`, `--git-dir` and `--work-tree` in the operand list, so with any of them the list is never empty and
+`git -C repo reset --hard` is ALLOW. The gate's tests for an empty list, `.` and `:/` read only the operands after
+the subcommand; its test for a `$` reads those values too. N5 then counts operands from the separated list, so
+`git -C repo checkout "$BRANCH"` stays one operand and `git -C repo checkout -f` has none.
+
+**Why it is a unit here.** It is the gate N5 repairs, and N5's `git checkout` spellings cannot be judged behind `-C`
+without it (§2, item 9).
+
+**What must not change.**
+- A `$` in one of those values still arms the gate (`git -C "$D" reset --hard HEAD`), and how the permanent
+  denial reads them (**DD-032**).
+- `git -C repo switch -f` stays ALLOW, as N5 leaves `git switch`.
+
+**What it would newly advise** is measured first (**DD-074**), over everyday `git -C <dir>` commands kept for replay.
+
+**Fixtures.**
+- ADV: `git -C repo reset --hard`, `git --git-dir=.git reset --hard`, `git --work-tree repo reset --hard`, and
+  `git -C . reset --hard`, which is ADV today.
+- `git -C . reset --hard HEAD~1` becomes ALLOW: it is ADV today only because the gate reads the `.` as a target (the one advisory this plan removes).
+- N5 adds `git -C repo checkout -f` (ADV) and `git -C repo checkout "$BRANCH"` (ALLOW).
+- Controls stay ALLOW: `git -C build reset --hard HEAD~1` (a fixture today), `git -C repo reset --hard origin/main`,
+  `git -C repo reset`, `git -C repo checkout -f main`.
+
+**Tier.** One-time advisory, so machine mode does not reach it. **Docs:** the comment on the git arm's global
+options, and the header if it names the shape. **Acceptance:** §4's, for a code unit.
 
 #### N5 — the `git checkout` spellings of `git restore` (defect in the unknown-target gate)
 
@@ -1107,6 +1137,7 @@ until the owner adopts a concrete scope.
   N9a and N9b, rewrites N3, N5, N7a and N7b in part, gives every code unit an acceptance, and reorders the units.
 - **Rev 2, amended (2026-12-25):** adopted and made ready for the plan runner: §2, items 1 and 3 to 9,
   the Status block, G1 as this plan's next unit, and §9. No unit's scope changed.
+- **Rev 3, amended (2026-12-25):** N2 done; it added N2a before N5 and four findings (§9).
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -1163,4 +1194,21 @@ code, and the replayed verdicts only once run.
 
 ## 9. Findings
 
-What the units find outside their scope, placed by §2, item 9. None yet.
+What the units find outside their scope, placed by §2, item 9. Four, all from N2, whose report has the measurements.
+
+- **N2-F1 — a git option with a separate value hides the verb.** Moved to the command-guard gap plan's §8 as F9.
+- **N2-F2 — a literal `-C` hides "no operand" from the unknown-target gate.** Became unit N2a (§4.1).
+  It is none of the four fork kinds: the change is reversible, the gate's own comment is the spec, the
+  version would be a PATCH, and no process changes.
+- **N2-F3 — a credential directory read or archived whole, parked.** `tar czf out.tgz ~/.ssh`, `cp -r ~/.ssh /tmp/x`,
+  `grep -r x ~/.aws`, and an archiver on a listed file (`tar czf out.tgz ~/.ssh/id_rsa`) are ALLOW. The rail lists
+  files, for **DD-052**'s precision, and a directory rule would refuse ordinary work that nobody has measured. It
+  reopens when a session reads or archives such a directory or file this way. An archiver would go beside `cp`, whose
+  destination is not judged, and not in the reader list. Two checks, since one half can close alone:
+  `scripts/command-guard.sh --command 'tar czf out.tgz ~/.ssh'` and the same with `~/.ssh/id_rsa` — exit 0 means open.
+  It is none of the four fork kinds: nothing is built, and a later unit would bring its own choice.
+- **N2-F4 — backup names of a credential file, parked.** `cat id_rsa.bak` is ALLOW, as the guard's header says, and
+  `cat .env.bak` is DENY. The table holds such names only as bare strings, so it is no evidence of use. An exact list
+  of eight endings matched none of 16 benign names. It reopens when a session is seen reading or printing such a
+  copy, or when the endings are measured against the file names of real repositories. It is none of the four fork kinds:
+  nothing is built. Check: `scripts/command-guard.sh --command 'cat id_rsa.bak'` — exit 0 means open.
