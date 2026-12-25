@@ -15,7 +15,8 @@
 > **N2a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`; it added finding N2a-F1 (§9).
 > **N5 is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`; it added no finding.
 > **N9a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`; it added no finding.
-> **N9b is next, then N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N9b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9b-corpus.txt`; it added finding N9b-F1 (§9).
+> **N7a is next, then N7b; both are approved and neither waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -915,7 +916,7 @@ Controls stay ALLOW: `dd if=/dev/zero of=./disk.img`, `dd if=/dev/sda of=./backu
   the header names them. An unquoted `$(…)` in front of the device or destination hides it, which is the gap plan's G16.
 - `mkfs.ext4 -n` and `rsync --list-only` change nothing and are advised all the same.
 
-#### N9b — git's recovery net: the whole stash, the reflog and unreachable objects (rule widening; one-time advisory)
+#### N9b — git's recovery net: the whole stash, the reflog and unreachable objects (rule widening; one-time advisory): done 2026-12-25
 
 **Why it is here.** G1 promoted these §3.6 rows under **DD-074**: each removes the copy the other git mistakes are
 recovered from, and ordinary work seldom needs one.
@@ -933,6 +934,15 @@ recovered from, and ordinary work seldom needs one.
 
 **Fixtures.** Controls stay ALLOW: `git stash`, `push`, `pop`, `apply`, `list`, `show` and `drop`; `git reflog`
 and `git reflog show`; `git gc`, `--auto`, `--aggressive` and `--prune=2.weeks.ago`.
+
+**As built (2026-12-25).** Settled inside that scope, each on what git 2.43.0 did in scratch repositories:
+- `git reflog expire` and `delete` pass when they name no reflog, and with `-n` or `--dry-run`, because git then changes nothing.
+- The last of a repeated option counts: `--expire=now --expire=never` and `--prune=now --no-prune` pass.
+- `--expire now`, the value as a word of its own, counts as `--expire=now` does.
+- `git reflog expire --expire=now --all` empties the stash too, and the advisory says so.
+- The record holds the reflogs named, `--single-worktree`, `gc`'s `--auto` and which expiry was immediate, so `main` does
+  not clear `--all`.
+- `--expire=0`, a value in a variable and `git -c gc.pruneExpire=now gc` pass; the header names them.
 
 #### N7a — the raw-source extraction contract for `bash -c`, with inert oracle fixtures
 
@@ -1205,6 +1215,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N2a done; it added no unit and one finding, parked (§9).
 - **Rev 3, amended (2026-12-25):** N5 done; it added no unit and no finding, and notes under its scope what it settled.
 - **Rev 3, amended (2026-12-25):** N9a done; it added no unit and no finding, and notes under its scope what it settled.
+- **Rev 3, amended (2026-12-25):** N9b done; it added no unit and one finding, moved (§9), and notes under its scope what it settled.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -1261,8 +1272,8 @@ code, and the replayed verdicts only once run.
 
 ## 9. Findings
 
-What the units find outside their scope, placed by §2, item 9. Seven: four from N2, whose report has the measurements, two
-from N3 and one from N2a.
+What the units find outside their scope, placed by §2, item 9. Eight: four from N2, whose report has the measurements, two
+from N3, one from N2a and one from N9b.
 
 - **N2-F1 — a git option with a separate value hides the verb.** Moved to the command-guard gap plan's §8 as F9.
 - **N2-F2 — a literal `-C` hides "no operand" from the unknown-target gate.** Became unit N2a (§4.1).
@@ -1289,6 +1300,8 @@ from N3 and one from N2a.
   fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
   means open.
 - **N3-F2 — a key or `.env` behind a backslashed Windows path.** Moved to the command-guard gap plan's §8 as F10.
+- **N9b-F1 — `git prune` deletes what `git gc --prune=now` does, and passes.** Moved to the command-guard gap plan's §8 as F11,
+  where the owner asked on 2026-12-25 for open findings about the guard to go.
 - **N2a-F1 — an advisory's record does not say which git option a directory came from, parked.** The record holds a command's
   operands sorted, git's directory values among them, so rerunning one spelling clears another aimed at a different tree:
   `git -C x reset --hard` clears `git --git-dir=x reset --hard`, which discards the current directory's tree, and

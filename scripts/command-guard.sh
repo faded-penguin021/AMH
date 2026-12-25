@@ -272,7 +272,15 @@
 #     a `>` or `cp` onto one; `wipefs`, `blkdiscard`, `sgdisk`, `parted`, `mkswap`, `mkdosfs`,
 #     `mkntfs`, `diskutil` and every other program that writes one; and `rsync --delete` onto a
 #     literal ordinary directory, `.` among them, whatever its source.
-#     BEHIND `xargs` EVERY VERB ABOVE THOSE THREE IS JUDGED, and always as a target unknown at scan time,
+#     GIT'S RECOVERY NET GETS THE SAME ADVISORY, by verb and not by target (AMH ledger row DD208): `git stash
+#     clear`; `git reflog delete`; `git reflog expire` on `--all` or a named reflog, when `--expire`
+#     or `--expire-unreachable` is `now` or `all`; and `git gc` with `--prune=now` or `--prune=all`. A
+#     `-n` or `--dry-run` passes, and the last of a repeated option counts. Not read, and passing: `git
+#     prune`, which deletes unreachable objects at once as `git gc --prune=now` does; `git reflog
+#     drop` of newer gits; any other expiry that means the same (`0`, `1.second.ago`, a variable);
+#     the same expiries set by configuration (`git -c gc.pruneExpire=now gc`); and `git stash drop`,
+#     which takes one entry and prints the commit it can be recovered from.
+#     BEHIND `xargs` EVERY VERB ABOVE BUT `dd` AND `mkfs` IS JUDGED, and always as a target unknown at scan time,
 #     because `xargs` adds operands from its input when it runs: `… | xargs rm -rf` and
 #     `xargs -0 git rm -r -f` get the one-time advisory, keyed on a digest of the whole
 #     command text so a different pipeline rearms it, and a literal operand written after
@@ -2790,6 +2798,8 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 			ADVISORY_REASON='This command destroys DATABASE state — it drops a schema and replays migrations, drops a database outright, or empties tables. Nothing in git restores it and no working-tree check tells you what was in it. The command guard is stopping this ONCE, for this command, so you can spend one turn on the check rather than the reset.'
 		elif [ "${DESTRUCTIVE_DEVICE:-0}" -eq 1 ]; then
 			ADVISORY_REASON='This command writes over a DEVICE, not a file, and what the device held is gone: git has no copy of it. The command guard is stopping this ONCE, for this device, so you can spend one turn on the check rather than the write.'
+		elif [ "${DESTRUCTIVE_RECOVERY:-0}" -eq 1 ] && [ "${DESTRUCTIVE_RECOVERY_ONLY:-0}" -eq 1 ]; then
+			ADVISORY_REASON='This command removes what git keeps to undo other mistakes: stashed work, the record of where a branch stood, or objects no branch reaches any more. The command guard is stopping this ONCE, for this command, so you can spend one turn on the check rather than the removal.'
 		else
 			ADVISORY_REASON='This command overwrites or discards working-tree state — uncommitted edits, source files, or untracked evidence — and for anything not already committed there is nothing to recover it from. The command guard is stopping this ONCE, for this target, so you can spend one turn on the check rather than the overwrite.'
 		fi
@@ -2830,6 +2840,10 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		if [ "${DESTRUCTIVE_MIRROR:-0}" -eq 1 ]; then
 			# shellcheck disable=SC2016 # the backticked commands must print literally.
 			ADVISORY_REASON="$ADVISORY_REASON"' `rsync` with a `--delete` option removes from the destination what the source does not hold, so an empty or mistyped source empties it, and so does a destination one level too high. Before you rerun, run the same command with `-n -i` added and read its `*deleting` lines: they name what would go.'
+		fi
+		if [ "${DESTRUCTIVE_RECOVERY:-0}" -eq 1 ]; then
+			# shellcheck disable=SC2016 # the backticked commands must print literally.
+			ADVISORY_REASON="$ADVISORY_REASON"' `git stash clear` drops every stash entry and prints none of their commits. `git reflog delete`, and `git reflog expire` with an immediate expiry, remove the entries that a wrong `reset`, `rebase` or `branch -D` is recovered from, and with `--all` the second also empties the stash. `git gc --prune=now` deletes at once every object that nothing refers to, a dropped stash or a lost commit among them, where git waits two weeks by default, and it can corrupt a repository another process is writing to. Before you rerun, list what would go and say whether any of it is still wanted: `git stash list` and `git stash show -p` for the stash, `git reflog` for the record, `git prune -n` for the objects. If the aim is to purge a leaked secret, rotate the secret first: a copy that was pushed or cloned is out of reach of all three.'
 		fi
 		# ADDITIVE as well: an `xargs` deletion can also carry a literal operand or a variable,
 		# and those paragraphs still describe it. This one says what none of them can — that
@@ -2879,6 +2893,8 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if the reset is intentional. Two things that are NOT compliance: adding a flag that ASSERTS the target is safe, or repointing the command at another database, in place of finding out what the original one was — a flag is a claim in the command text, not a fact about the environment; and rerunning without having looked. Both leave the rail spent and the check unmade. Deciding not to run it, or asking the human whose data it is, is a fine answer; arriving at it to avoid the prompt is not.'
 		elif [ "${DESTRUCTIVE_DEVICE:-0}" -eq 1 ]; then
 			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if writing over that device is intentional. Rerunning without having looked is NOT compliance: it leaves the rail spent and the check unmade. Deciding not to run it, or asking the human whose disk it is, is a fine answer.'
+		elif [ "${DESTRUCTIVE_RECOVERY:-0}" -eq 1 ] && [ "${DESTRUCTIVE_RECOVERY_ONLY:-0}" -eq 1 ]; then
+			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if the removal is intentional. Rerunning without having looked is NOT compliance: it leaves the rail spent and the check unmade. Deciding not to run it, or asking the human whose work it is, is a fine answer.'
 		else
 			ADVISORY_REASON="$ADVISORY_REASON"' Then rerun the same command to proceed if the overwrite is intentional. Two things that are NOT compliance: committing or stashing the work only to clear the way, without reading what would otherwise have been lost, and rerunning without having looked — both leave the rail spent and the check unmade. Deciding not to run it is a fine answer; arriving at that to avoid the prompt is not.'
 		fi
@@ -2890,6 +2906,10 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		if [ "$DESTRUCTIVE_DATAPLANE" -eq 1 ] && [ "$DESTRUCTIVE_DELETES" -eq 0 ] && [ "$DESTRUCTIVE_UNEXPANDED" -eq 0 ]; then
 			# shellcheck disable=SC2016 # the backticked examples must print literally.
 			ADVISORY_REASON="$ADVISORY_REASON"' Rerunning clears this advisory for this command TEXT only, and that key is weak here by construction: this command names almost nothing, so it is cleared by its verb and whichever target flags it carries, and the SAME text run later — after a `cd`, after a link, against a different environment — reaches a different database with the advisory already spent. The rerun is your check, not the guard'"'"'s. What this rail can see is that a prompt fired and whether the command came back; it cannot see whether you looked, and `scripts/ladder.sh` prints the ones that never came back.'
+		elif [ "${DESTRUCTIVE_RECOVERY:-0}" -eq 1 ] && [ "${DESTRUCTIVE_RECOVERY_ONLY:-0}" -eq 1 ] &&
+			[ "$DESTRUCTIVE_UNEXPANDED" -eq 0 ] && [ "${DESTRUCTIVE_XARGS:-0}" -eq 0 ]; then
+			# shellcheck disable=SC2016 # the backticked examples must print literally.
+			ADVISORY_REASON="$ADVISORY_REASON"' Rerunning clears this advisory for this command only, and that key is weak here: a bare `git stash clear` names no repository, so the same command run later in the session, after a `cd` or with new work in the stash, passes without a word. The rerun is your check, not the guard'"'"'s. What this rail can see is that a prompt fired and whether the command came back; it cannot see whether you looked, and `scripts/ladder.sh` prints the ones that never came back.'
 		elif [ "${DESTRUCTIVE_POWERSHELL:-0}" -eq 1 ]; then
 			# The bash closing names `${S:?}`, which PowerShell does not have.
 			# shellcheck disable=SC2016 # the example must print literally, unexpanded.
@@ -5502,7 +5522,8 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 	# on the list for the revision, and git refuses a path outside the repository in any case.
 	local revision_operands=1
 	case $kind in
-	git-reset-hard | git-checkout-force | git-checkout-paths | git-switch-force)revision_operands=0 ;;
+	git-reset-hard | git-checkout-force | git-checkout-paths | git-switch-force | \
+		git-reflog-*) revision_operands=0 ;;
 	esac
 	# The data-plane kinds take the same exemption for a stronger version of the same reason:
 	# their recorded operands are flag names and database names, never filesystem paths, so
@@ -5554,6 +5575,12 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 		DESTRUCTIVE_MIRROR=1
 		;;
 	dd | mkfs) DESTRUCTIVE_DEVICE=1 ;;
+	esac
+	# The advisory opens with the recovery net only when the command does nothing else this rail
+	# stops, because every other lead sentence names a loss that comes first.
+	case $kind in
+	git-stash-clear | git-reflog-* | git-gc-prune) DESTRUCTIVE_RECOVERY=1 ;;
+	*) DESTRUCTIVE_RECOVERY_ONLY=0 ;;
 	esac
 	# A worktree removed as a directory was the task of the reported drive-root deletion behind
 	# this arm (AMH ledger row DD038), and git has a verb for that which needs no path nested
@@ -7646,9 +7673,72 @@ is_destructive_segment() {
 			[ "$recursive" -eq 0 ] && [ "$force" -eq 0 ] || return 1
 			kind=git-rm
 			;;
+		# The three below remove what the other mistakes in this arm are undone from, so they are
+		# judged by the verb and its options, never by an unknown target, and are recorded here
+		# instead of passing the gate below (AMH ledger row DD208).
+		stash)
+			# `drop` takes one entry and prints its commit; `clear` takes them all and prints nothing.
+			[ "${words[$i]:-}" = clear ] || return 1
+			record_destructive_targets git-stash-clear ${operands[@]+"${operands[@]}"}
+			;;
+		reflog)
+			# The last value given for an option is the one git uses.
+			local action=${words[$i]:-} total='' unreachable='' dry=0 refs=()
+			case $action in delete | expire) ;; *) return 1 ;; esac
+			i=$((i + 1))
+			while [ "$i" -lt "${#words[@]}" ]; do
+				w=${words[$i]}
+				i=$((i + 1))
+				case $w in
+				'#'*) break ;; # a comment
+				-n | --dry-run) dry=1 ;;
+				--no-dry-run) dry=0 ;;
+				--all | --single-worktree) refs+=("$w") ;;
+				--expire=*) total=${w#*=} ;;
+				--expire-unreachable=*) unreachable=${w#*=} ;;
+				--expire)
+					total=${words[$i]:-}
+					i=$((i + 1))
+					;;
+				--expire-unreachable)
+					unreachable=${words[$i]:-}
+					i=$((i + 1))
+					;;
+				-*) ;;
+				*) refs+=("$w") ;;
+				esac
+			done
+			[ "$dry" -eq 0 ] || return 1
+			# With no reflog named, git changes nothing under either verb.
+			[ "${#refs[@]}" -gt 0 ] || [ "$DESTRUCTIVE_VIA_XARGS" -eq 1 ] || return 1
+			if [ "$action" = expire ]; then
+				# Without a value that means "every entry", git keeps the recent ones: a bare
+				# `git reflog expire --all` is what `git gc` runs.
+				case $total:$unreachable in
+				now:* | all:*) refs+=(--expire=now) ;;
+				*:now | *:all) refs+=(--expire-unreachable=now) ;;
+				*) return 1 ;;
+				esac
+			fi
+			record_destructive_targets "git-reflog-$action" ${operands[@]+"${operands[@]}"} ${refs[@]+"${refs[@]}"}
+			;;
+		gc)
+			local prune=''
+			for w in "${words[@]:i}"; do
+				case $w in
+				'#'*) break ;; # a comment
+				--prune=*) prune=${w#*=} ;;
+				--prune | --no-prune) prune='' ;;
+				# It may decide that nothing is due, so it is not the same command without it.
+				--auto) operands+=("$w") ;;
+				esac
+			done
+			case $prune in now | all) ;; *) return 1 ;; esac
+			record_destructive_targets git-gc-prune ${operands[@]+"${operands[@]}"}
+			;;
 		*) return 1 ;;
 		esac
-		# Every verb added after `clean` is armed only when the target is unknown at scan
+		# Every verb added after `clean`, but for those three, is armed only when the target is unknown at scan
 		# time — see `operands_unknown_target` for why that narrowing is what lets them
 		# ship, and why `$` alone was not enough.
 		#
@@ -7987,6 +8077,8 @@ reset_destructive_state() {
 	DESTRUCTIVE_XARGS=0
 	DESTRUCTIVE_MIRROR=0
 	DESTRUCTIVE_DEVICE=0
+	DESTRUCTIVE_RECOVERY=0
+	DESTRUCTIVE_RECOVERY_ONLY=1
 	DESTRUCTIVE_PATHSPEC_FILE=0
 	DESTRUCTIVE_UNKEYABLE=0
 	DESTRUCTIVE_COMMAND_TEXT=''
@@ -11565,6 +11657,65 @@ EOF'
 		'rsync -a --delete src/ "${HOST}:/srv/app/"'
 	# The class a mirror matched may not reach the denial of the deletion beside it.
 	st_destructive_never_clears 'rm -rf /root; rsync -a --delete src/ /home' "the root user's home directory"
+	# Git's recovery net: the stash, the reflog and unreachable objects (AMH ledger row DD208).
+	st_destructive_advisory_once 'git stash clear'
+	st_destructive_advisory_once 'git -c core.pager=cat stash clear --'
+	st_destructive_advisory_once 'git -C repo stash clear'
+	st_destructive_advisory_once 'git --git-dir="$D/.git" stash clear'
+	st_destructive_advisory_once 'cd repo && sudo git stash clear 2>/dev/null'
+	st_destructive_advisory_once 'git reflog delete HEAD@{0}'
+	st_destructive_advisory_once "git reflog delete --rewrite --updateref 'stash@{1}'"
+	st_destructive_advisory_once 'git reflog delete "$REF"'
+	st_destructive_advisory_once 'git reflog expire --expire=now --all'
+	st_destructive_advisory_once 'git reflog expire --all --expire=all'
+	st_destructive_advisory_once 'git reflog expire --expire now --all'
+	st_destructive_advisory_once 'git reflog expire --expire-unreachable=now --all'
+	st_destructive_advisory_once 'git reflog expire --expire-unreachable all HEAD'
+	st_destructive_advisory_once 'git reflog expire --expire=now refs/stash'
+	st_destructive_advisory_once 'git reflog expire --expire=now -- "$BRANCH"'
+	st_destructive_advisory_once 'git reflog expire --expire=never --expire-unreachable=now --all'
+	st_destructive_advisory_once 'git reflog expire --expire=never --expire=now --all'
+	st_destructive_advisory_once 'git gc --prune=now'
+	st_destructive_advisory_once 'git gc --aggressive --prune=all --quiet'
+	st_destructive_advisory_once 'git gc --no-prune --prune=now'
+	st_destructive_advisory_once 'git reflog expire --all && git gc --prune=now'
+	st_destructive_advisory_once 'git for-each-ref | xargs git reflog delete'
+	st_destructive_advisory_once 'git for-each-ref | xargs git reflog expire --expire=now'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'git stash clear'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'git gc --prune=now'
+	st_destructive_rearms_per_target 'git stash clear' 'git -C other stash clear'
+	st_destructive_rearms_per_target 'git stash clear' 'git reflog expire --expire=now --all'
+	st_destructive_rearms_per_target 'git reflog delete HEAD@{0}' 'git reflog delete HEAD@{1}'
+	st_destructive_rearms_per_target 'git reflog expire --expire=now main' 'git reflog expire --expire=now --all'
+	st_destructive_rearms_per_target 'git reflog expire --expire-unreachable=now --all' \
+		'git reflog expire --expire=now --all'
+	st_destructive_rearms_per_target 'ls a | xargs git reflog delete' 'ls b | xargs git reflog delete'
+	st_destructive_same_target_set 'git reflog expire --expire=now --all' 'git reflog expire --all --expire=all'
+	st_destructive_same_target_set 'git gc --prune=now --aggressive' 'git gc --prune=now'
+	st_destructive_advisory_once 'git reflog expire --dry-run --no-dry-run --expire=now --all'
+	st_destructive_rearms_per_target 'git reflog expire --expire=now --all --single-worktree' \
+		'git reflog expire --expire=now --all'
+	st_destructive_rearms_per_target 'git gc --auto --prune=now' 'git gc --prune=now'
+	st_destructive_rearms_per_target 'git gc --prune=now' 'git -C other gc --prune=now'
+	st_destructive_rearms_per_target 'git reflog delete HEAD@{0}' 'git -C other reflog delete HEAD@{0}'
+	st_destructive_reason_names 'what git keeps to undo other mistakes' 'git stash clear'
+	st_destructive_reason_names '`git stash list`' 'git stash clear'
+	st_destructive_reason_names 'empties the stash' 'git reflog expire --expire=now --all'
+	st_destructive_reason_names '`git prune -n`' 'git gc --prune=now'
+	st_destructive_reason_names 'names no repository' 'git stash clear'
+	st_destructive_reason_lacks 'working-tree state' 'git stash clear'
+	st_destructive_reason_lacks 'committing or stashing the work' 'git stash clear'
+	st_destructive_reason_lacks 'is empty the command addresses an absolute path' 'git reflog delete "$REMOTE/main@{0}"'
+	# Beside another verb each keeps its own words, and the lead sentence is the other verb's.
+	st_destructive_reason_names 'may delete guard fixtures' 'rm -rf build; git stash clear'
+	st_destructive_reason_names '`git stash list`' 'rm -rf build; git stash clear'
+	st_destructive_reason_names 'working-tree state' 'git stash clear; git reset --hard'
+	st_destructive_reason_lacks 'what git keeps to undo other mistakes' 'git stash clear; git reset --hard'
+	st_destructive_reason_names 'committing or stashing the work' 'git stash clear; git reset --hard'
+	st_destructive_reason_lacks 'names no repository' 'git stash clear; git reset --hard'
+	st_destructive_reason_lacks 'names no repository' 'git -C "$D" stash clear'
+	st_destructive_reason_lacks 'names no repository' 'git for-each-ref | xargs git reflog delete'
+	st_destructive_reason_lacks '`git stash list`' 'rm -rf build'
 	# The two verbs the dispatch table left out once it stopped being `clean`-only.
 	st_destructive_advisory_once 'git rm -r -f "$X"'
 	rm -f -- "$self_destructive_advisory_state"
@@ -12319,6 +12470,51 @@ cat .env'
 	st_allowed 'dd if=a of="$DISK"'
 	st_allowed 'mkfs.ext4 "$PART"'
 	st_allowed 'ls /dev/sd? | xargs mkfs.ext4'
+	# One entry of the stash, a reading, and git's own housekeeping leave the recovery net in place.
+	st_allowed 'git stash'
+	st_allowed 'git stash push -m clear'
+	st_allowed 'git stash push -- clear'
+	st_allowed 'git stash pop'
+	st_allowed 'git stash apply'
+	st_allowed 'git stash list'
+	st_allowed 'git stash show -p stash@{0}'
+	st_allowed 'git stash drop'
+	st_allowed 'git stash drop "$S"'
+	st_allowed 'git reflog'
+	st_allowed 'git reflog show'
+	st_allowed 'git reflog show --all'
+	st_allowed 'git reflog exists HEAD'
+	st_allowed 'git reflog expire --all'
+	st_allowed 'git reflog expire --expire=90.days --all'
+	st_allowed 'git reflog expire --expire=now --expire 90.days --all'
+	st_allowed 'git reflog expire --dry-run --expire=now --all'
+	st_allowed 'git reflog expire --expire=now --all --dry-run'
+	st_allowed 'git reflog expire --expire=now --expire=never --all'
+	st_allowed 'git reflog expire --expire-unreachable=now --expire-unreachable=never --all'
+	st_allowed 'git reflog delete --dry-run HEAD@{0}'
+	st_allowed 'git reflog delete -n HEAD@{0}'
+	st_allowed 'git reflog expire -n --expire=now --all'
+	# These two name nothing, and git changes nothing.
+	st_allowed 'git reflog expire --expire=now'
+	st_allowed 'git reflog delete'
+	st_allowed 'git gc'
+	st_allowed 'git gc --auto'
+	st_allowed 'git gc --aggressive'
+	st_allowed 'git gc --prune'
+	st_allowed 'git gc --prune=2.weeks.ago'
+	st_allowed 'git gc --prune=now --no-prune'
+	st_allowed 'git gc --prune=now --prune'
+	st_allowed 'git gc --prune=now --prune=2.weeks.ago'
+	st_allowed 'git gc # not --prune=now'
+	st_allowed 'git reflog expire --all # not --expire=now'
+	st_allowed 'git reflog expire --expire=now # --all'
+	st_allowed 'git commit -m "git stash clear"'
+	st_allowed 'git log --grep "git gc --prune=now"'
+	# Stated misses: the same loss in another spelling.
+	st_allowed 'git prune'
+	st_allowed 'git gc --prune="$WHEN"'
+	st_allowed 'git reflog expire --expire=0 --all'
+	st_allowed 'git -c gc.pruneExpire=now gc'
 	st_allowed 'git rm --cached "$X"'
 	st_allowed 'git rm -r -n "$X"'
 	# Prose naming a forbidden path.
@@ -13038,6 +13234,10 @@ git push --force origin main
 	st_machine allowed bash 'mkfs.ext4 /dev/sda1'
 	st_machine allowed bash 'rsync -a --delete src/ ~/'
 	st_machine allowed bash 'rsync -a --delete src/ /'
+	st_machine allowed bash 'git stash clear'
+	st_machine allowed bash 'git reflog expire --expire=now --all'
+	st_machine allowed bash 'git reflog delete HEAD@{0}'
+	st_machine allowed bash 'git gc --prune=now'
 	st_machine allowed bash 'git restore --pathspec-from-file=list'
 	st_machine allowed bash 'ls | xargs rm -rf'
 	st_machine allowed bash 'supabase db reset'

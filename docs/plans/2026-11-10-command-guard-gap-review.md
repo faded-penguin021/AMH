@@ -814,7 +814,7 @@ this plan's own.
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
-the cc-safety-net plan's N2 the same day, F10 from its N3. Ten findings: nine proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
+the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. Eleven findings: ten proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -892,6 +892,12 @@ the cc-safety-net plan's N2 the same day, F10 from its N3. Ten findings: nine pr
   Windows. Check: `scripts/command-guard.sh --powershell 'cat C:\Users\dev\.ssh\id_rsa'` — exit 0 means open.
   It is none of the four fork kinds: the change is reversible, `names_credential_store` is the precedent, the version
   would be a PATCH, and no process changes.
+- **F11 — `git prune` passes (2026-12-25; found by the cc-safety-net plan's unit N9b), a proposed unit.** With no `--expire` it
+  deletes every unreachable object at once, as `git gc --prune=now` does, which N9b gives a one-time advisory (**DD-208**).
+  Measured in a scratch repository with git 2.43.0: both deleted the same staged and then dropped object. Of the 558 commands
+  N9b kept, 11 are a `git prune` with that effect, most of them git's own tests. `-n` and an older `--expire` must pass.
+  Check: `scripts/command-guard.sh --command 'git prune'` — exit 0 means open. It is none of the four fork kinds: the
+  change is reversible, the `gc` arm is the precedent, the version would be a MINOR like N9b's, and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

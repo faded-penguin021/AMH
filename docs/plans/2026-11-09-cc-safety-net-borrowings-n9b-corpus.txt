@@ -1,0 +1,564 @@
+# The 558 commands unit N9b measured (2026-12-25): the distinct lines that run git stash, reflog, gc or prune in the shell
+# scripts, makefiles and documentation of 39 public projects, as their default branches stood that day and git at v2.47.0:
+# git, tldr-pages, Pro Git, GitHub's docs, GitLab, Rust, Homebrew, lazygit, magit, git-extras, git-filter-repo, BFG, nvm,
+# zinit and others. They were picked by a pattern, with continued lines joined and the test suite's wrappers taken off, so
+# some are prose. Judge them as text with scripts/command-guard.sh --command, each with a new DESTRUCTIVE_ADVISORY_STATE;
+# never run them. First column: exit before and after the unit.
+0>0	(bonne_branche)$ git stash apply
+0>0	(builtin cd $ZSH && git reflog --date=default | command grep pull)
+0>0	(correct-branch)$ git stash apply
+0>0	(correct_branch)$ git stash apply
+0>0	(main) $ git reflog
+0>0	(main)$ git reflog
+0>2	(main)$ git reflog expire --expire=now --all && git gc --prune=now --aggressive
+0>0	(mauvaise_branche)$ git stash
+0>0	(wrong-branch)$ git stash
+0>0	(wrong_branch)$ git stash
+0>0	+stashes:stashes`), and import the stashes on the other system with `git stash
+0>0	HEAD_entry_count=$(git reflog | wc -l) &&
+0>0	STASH_ID=$(git stash create "create test message") &&
+0>0	STASH_ID=$(git stash create test untracked) &&
+0>0	STASH_ID=$(git stash create) &&
+0>0	argument must be an _exact_ entry (e.g. "`git reflog delete
+0>0	case "$(git -c stash.usebuiltin stash -h 2>&1)" in
+0>0	doesnt_matter=$(git gc "$@" 9>&1)
+0>0	echo "  cd ${DIR} && git stash pop" >&2
+0>0	echo fileA.t | git stash push --pathspec-from-file=- &&
+0>0	echo y | git stash push -p --no-keep-index -- HEAD &&
+0>0	git --git-dir=bare.git prune --no-progress 2>prune.err &&
+0>0	git -C $bare reflog exists $m
+0>0	git -C A prune
+0>0	git -C B prune
+0>0	git -C analyze_me gc &&
+0>0	git -C bare.git -c gc.cruftPacks=false gc &&
+0>0	git -C bare.git -c gc.repackFilter=blob:none  -c gc.repackFilterTo=../filtered.git/objects/pack/pack  -c repack.writeBitmaps=false -c gc.cruftPacks=false gc &&
+0>0	git -C bare.git gc
+0>0	git -C child prune &&
+0>0	git -C empty reflog expire --all 2>err &&
+0>0	git -C full gc &&
+0>0	git -C pre-auto-gc-hook gc --auto >out.actual 2>err.actual &&
+0>0	git -C repo gc &&
+0>0	git -C repo gc 2>actual &&
+0>0	git -C repo reflog show -- --a-file >actual &&
+0>0	git -C repo reflog show -- --does-not-exist >out &&
+0>0	git -C repo reflog show >expect &&
+0>0	git -C repo reflog show refs/stash --format=%H >actual &&
+0>0	git -C repo stash &&
+0>0	git -C repo stash drop stash@{1} &&
+0>0	git -C sub stash push -m sample -- ":!sub/" &&
+0>0	git -C wt reflog list >actual &&
+0>0	git -C wt1 reflog main-worktree/HEAD >actual.wt1 &&
+0>0	git -C wt1 reflog worktrees/wt2/HEAD >actual.wt1 &&
+0>0	git -C wt2 reflog HEAD | sed "s/HEAD/worktrees\/wt2\/HEAD/" >expected &&
+0>0	git -C wt2 reflog worktrees/wt2/HEAD >actual.wt2 &&
+0>2	git -c gc.bigPackThreshold=$sz gc --cruft --prune=now &&
+0>0	git -c gc.writeCommitGraph=true -C with-commit-graph gc &&
+0>0	git -c gc.writeCommitGraph=true gc --quiet >stdout 2>stderr &&
+0>0	git -c stash.showIncludeUntracked=true stash show -p >actual &&
+0>0	git -c stash.showIncludeUntracked=true stash show >actual &&
+0>0	git gc
+0>0	git gc &&
+0>0	git gc --aggressive
+0>2	git gc --aggressive --prune=now
+0>0	git gc --auto
+0>0	git gc --auto &&
+0>0	git gc --auto 2>err &&
+0>0	git gc --auto >../out.actual 2>../err.actual
+0>0	git gc --cruft &&
+0>0	git gc --cruft --prune="01-01-1980" &&
+0>2	git gc --cruft --prune=now &&
+0>2	git gc --cruft --prune=now --keep-largest-pack &&
+0>0	git gc --help
+0>0	git gc --keep-largest-pack &&
+0>0	git gc --no-cruft
+0>0	git gc --no-cruft &&
+0>0	git gc --no-cruft --prune=12.hours.ago
+0>0	git gc --no-cruft -q 2>stderr &&
+0>0	git gc --no-prune
+0>0	git gc --no-prune --no-cruft &&
+0>0	git gc --prune --no-cruft &&
+0>0	git gc --prune=1.hour.ago &&
+0>0	git gc --prune=30.minutes.ago
+0>0	git gc --prune=30.minutes.ago`を実行して、参照されていないオブジェクトを削除します。
+0>0	git gc --prune=5000.days.ago --no-cruft &&
+0>0	git gc --prune=5002.days.ago --no-cruft &&
+0>0	git gc --prune=never --no-cruft &&
+0>2	git gc --prune=now
+0>2	git gc --prune=now &&
+0>2	git gc --prune=now --aggressive
+0>2	git gc --prune=now --no-cruft &&
+0>0	git gc --prune=now" &&
+0>0	git gc --quiet
+0>0	git gc <11>
+0>0	git gc <b class="conum">(11)</b></pre>
+0>0	git prune
+0>0	git prune $(cd ../another && git rev-parse --all)
+0>0	git prune &&
+0>0	git prune -- $tmp_head &&
+0>0	git prune --- &&
+0>0	git prune --dry-run >out &&
+0>0	git prune --expire 1.day &&
+0>0	git prune --expire 2>error &&
+0>0	git prune --expire now
+0>0	git prune --expire=1.hour.ago &&
+0>0	git prune --expire=12.hours.ago &&
+0>0	git prune --expire=all &&
+0>0	git prune --expire=never &&
+0>0	git prune --expire=now &&
+0>0	git prune --expire=nyah 2>error &&
+0>0	git prune --no-expire
+0>0	git prune --no-such-option
+0>0	git prune --progress
+0>0	git prune -n >prune_actual &&
+0>0	git prune -v >prune_actual &&
+0>0	git prune garbage &&
+0>0	git prune {{[-n|--dry-run]}}
+0>0	git prune {{[-v|--verbose]}}
+0>0	git reflog
+0>0	git reflog "$*" >cgit.actual &&
+0>0	git reflog --abbrev-commit >expect.reflog.abbrev &&
+0>0	git reflog --abbrev=13 --date=raw >expect &&
+0>0	git reflog --all --expire now
+0>0	git reflog --date=raw >expect &&
+0>0	git reflog --format=%H stash| grep $STASH_ID &&
+0>0	git reflog --format=short -1 >actual &&
+0>0	git reflog --no-abbrev-commit >actual &&
+0>0	git reflog --no-abbrev-commit >expect.reflog.full &&
+0>0	git reflog -1
+0>0	git reflog -1 >actual &&
+0>0	git reflog -1 >reflog.actual &&
+0>0	git reflog -1 | grep cherry-pick
+0>0	git reflog -1 | grep revert
+0>0	git reflog -2 HEAD # or
+0>0	git reflog -n4 HEAD |
+0>0	git reflog <reference>
+0>0	git reflog >actual &&
+0>0	git reflog >expect &&
+0>0	git reflog >out &&
+0>0	git reflog HEAD >actual &&
+0>0	git reflog HEAD >expect &&
+0>0	git reflog HEAD | sed "s/HEAD/main-worktree\/HEAD/" >expected &&
+0>0	git reflog [show] [<log-options>] [<ref>]
+0>0	git reflog delete
+0>2	git reflog delete $m@{0} &&
+0>2	git reflog delete $m@{2} &&
+0>2	git reflog delete --updateref --rewrite refs/test@{1} &&
+0>2	git reflog delete HEAD@{0} &&
+0>2	git reflog delete HEAD@{1}
+0>2	git reflog delete HEAD@{1} &&
+0>2	git reflog delete [--rewrite] [--updateref]
+0>2	git reflog delete main@{07.04.2005.15:15:00.-0700} &&
+0>2	git reflog delete main@{1} &&
+0>0	git reflog drop [--all [--single-worktree] | <refs>...]
+0>0	git reflog dst >actual &&
+0>0	git reflog exists $outside
+0>0	git reflog exists -- refs/heads/main &&
+0>0	git reflog exists -- refs/heads/nonexistent
+0>0	git reflog exists --end-of-options refs/heads/main &&
+0>0	git reflog exists --end-of-options refs/heads/nonexistent
+0>0	git reflog exists <ref>
+0>0	git reflog exists HEAD
+0>0	git reflog exists ORIG_HEAD
+0>0	git reflog exists refs/heads/ab &&
+0>0	git reflog exists refs/heads/broken_symref &&
+0>0	git reflog exists refs/heads/cd &&
+0>0	git reflog exists refs/heads/copy &&
+0>0	git reflog exists refs/heads/copy-to &&
+0>0	git reflog exists refs/heads/d &&
+0>0	git reflog exists refs/heads/d/e/f
+0>0	git reflog exists refs/heads/e &&
+0>0	git reflog exists refs/heads/ee &&
+0>0	git reflog exists refs/heads/ef &&
+0>0	git reflog exists refs/heads/f/f &&
+0>0	git reflog exists refs/heads/foo/bar/baz
+0>0	git reflog exists refs/heads/g/g &&
+0>0	git reflog exists refs/heads/i_am_broken
+0>0	git reflog exists refs/heads/m/m
+0>0	git reflog exists refs/heads/m2 &&
+0>0	git reflog exists refs/heads/main &&
+0>0	git reflog exists refs/heads/n
+0>0	git reflog exists refs/heads/nonexistent
+0>0	git reflog exists refs/heads/o/p &&
+0>0	git reflog exists refs/heads/o/q &&
+0>0	git reflog exists refs/heads/prune-entire
+0>0	git reflog exists refs/heads/s
+0>0	git reflog exists refs/heads/s/s &&
+0>0	git reflog exists refs/heads/s/t &&
+0>0	git reflog exists refs/heads/symref
+0>0	git reflog exists refs/heads/zz &&
+0>0	git reflog exists refs/symref
+0>0	git reflog exists refs/tags/mytag
+0>0	git reflog exists refs/tags/tag_with_reflog1 &&
+0>0	git reflog exists refs/tags/tag_with_reflog2 &&
+0>0	git reflog exists refs/tags/tag_with_reflog3
+0>0	git reflog expire --all &&
+0>2	git reflog expire --all --expire=all &&
+0>2	git reflog expire --all --expire=now
+0>0	git reflog expire --dry-run  --expire=$(($test_tick - 10000))  --expire-unreachable=$(($test_tick - 10000))  --stale-fix  --all &&
+0>0	git reflog expire --dry-run refs/tags/v0.tag 2>err &&
+0>2	git reflog expire --expire-unreachable=now --all
+0>0	git reflog expire --expire="$GIT_COMMITTER_DATE" --all &&
+0>0	git reflog expire --expire=$sometimeago --expire-unreachable=$test_tick --all &&
+0>0	git reflog expire --expire=$test_tick --expire-unreachable=$test_tick --all &&
+0>0	git reflog expire --expire=0 --all &&
+0>2	git reflog expire --expire=all --all
+0>2	git reflog expire --expire=all --all &&
+0>2	git reflog expire --expire=all refs/heads/empty &&
+0>2	git reflog expire --expire=all the_symref
+0>0	git reflog expire --expire=now &&
+0>2	git reflog expire --expire=now --all
+0>2	git reflog expire --expire=now --all &&
+0>2	git reflog expire --expire=now --all && git gc --prune=now --aggressive
+0>2	git reflog expire --expire=now HEAD &&
+0>2	git reflog expire --expire=now branch &&
+0>2	git reflog expire --expire=now refs/heads/newbranch &&
+0>0	git reflog expire --stale-fix
+0>0	git reflog expire --verbose  --expire=$(($test_tick - 10000))  --expire-unreachable=$(($test_tick - 10000))  --stale-fix  --all &&
+0>0	git reflog expire --verbose  --expire=never  --expire-unreachable=never  --all &&
+0>0	git reflog expire --verbose --all &&
+0>0	git reflog expire --verbose --all --expire=$test_tick  --single-worktree &&
+0>0	git reflog expire --verbose --all --expire=$test_tick &&
+0>0	git reflog expire --verbose --all >output &&
+0>0	git reflog expire [--expire=<time>] [--expire-unreachable=<time>]
+0>2	git reflog expire branch --expire=all &&
+0>0	git reflog expire does-not-exist 2>stderr &&
+0>0	git reflog expire main@{123} 2>stderr &&
+0>0	git reflog list
+0>0	git reflog list >actual &&
+0>0	git reflog list bogus 2>err &&
+0>0	git reflog main --date=iso --no-decorate
+0>0	git reflog main-worktree/HEAD >actual &&
+0>0	git reflog refs/heads/main >actual &&
+0>0	git reflog refs/heads/main >output &&
+0>0	git reflog refs/tests/tree-in-reflog
+0>0	git reflog refs/tests/tree-in-reflog >actual &&
+0>0	git reflog show
+0>0	git reflog show --format="%gs" refs/heads/branch >actual &&
+0>0	git reflog show --no-abbrev-commit refs/heads/d/e/f >actual &&
+0>0	git reflog show --no-abbrev-commit refs/heads/g/h/i >actual &&
+0>0	git reflog show HEAD >actual &&
+0>0	git reflog show main > output &&
+0>0	git reflog show refs/notes/commits >actual &&
+0>0	git reflog show to-rebase > reflog_after &&
+0>0	git reflog show to-rebase > reflog_before &&
+0>0	git reflog worktrees/wt2/HEAD >actual &&
+0>0	git reflog write <ref> <old-oid> <new-oid> <message>
+0>0	git reflog {{[-n|--max-count]}} 5
+0>0	git reflog {{branch_naam}}
+0>0	git reflog {{branch_name}}
+0>0	git reflog {{dal_ismi}}
+0>0	git reflog {{nom_branche}}
+0>0	git reflog {{nombre_de_la_rama}}
+0>0	git reflog {{nome_ramo}}
+0>0	git reflog {{ブランチ名}}
+0>0	git reflog {{브랜치_이름}}
+0>0	git repack -ad; git prune
+0>0	git stash
+0>0	git stash               # 貯存剛剛加入的內容。
+0>0	git stash  && git checkout -b 'gh-pages'  && echo 'My Page' > index.html  && git add .  && git commit -a -m 'Initial commit'  && git remote add origin https://github.com/"$username"/"$repository".git  && git push -u origin gh-pages  && echo 'Complete'  && echo '-------------------'  && echo 'You can find your last changes in the stash!'
+0>0	git stash $type stash@{0} stash@{1} 2>err &&
+0>0	git stash &&
+0>0	git stash -- "foo b*" &&
+0>0	git stash -- file_x &&
+0>0	git stash -- subdir/ &&
+0>0	git stash --all
+0>0	git stash --include-untracked
+0>0	git stash --include-untracked &&
+0>0	git stash --invalid-option &&
+0>0	git stash --keep-index
+0>0	git stash --keep-index &&
+0>0	git stash --no-keep-index &&
+0>0	git stash --patch
+0>0	git stash --patch --all
+0>0	git stash --patch --include-untracked
+0>0	git stash --staged &&
+0>0	git stash -a
+0>0	git stash -a &&
+0>0	git stash -k
+0>0	git stash -k &&
+0>0	git stash -k -- foo &&
+0>0	git stash -p
+0>0	git stash -p 2>error &&
+0>0	git stash -q drop 2>err &&
+0>0	git stash -u
+0>0	git stash -u &&
+0>0	git stash -u -- ":(glob)**/*.txt" &&
+0>0	git stash [push] [-p | --patch] [-S | --staged] [-k | --[no-]keep-index] [-q | --quiet]
+0>0	git stash apply
+0>0	git stash apply "stash@{$stamp}" &&
+0>0	git stash apply "stash@{2.hours.ago}"
+0>0	git stash apply "stash@{n}"
+0>0	git stash apply &&
+0>0	git stash apply --index
+0>0	git stash apply --index &&
+0>0	git stash apply --index &&# git stash
+0>0	git stash apply --index -q >output.out 2>&1 &&
+0>0	git stash apply -q --index &&
+0>0	git stash apply -q >output.out 2>&1 &&
+0>0	git stash apply 0 &&
+0>0	git stash apply 1 &&
+0>0	git stash apply 2>err &&
+0>0	git stash apply 2>error&&
+0>0	git stash apply <stash@{n}>
+0>0	git stash apply >out
+0>0	git stash apply [--index] [-q | --quiet] [--label-ours=<label>] [--label-theirs=<label>] [--label-base=<label>] [<stash>]
+0>0	git stash apply does-not-exist &&
+0>0	git stash apply does-not-exist@{0} &&
+0>0	git stash apply stash@{0} && git stash drop stash@{0}
+0>0	git stash apply stash@{1} &&
+0>0	git stash apply stash@{1}` works.
+0>0	git stash apply stash@{2}
+0>0	git stash apply stash@{3}
+0>0	git stash apply stash@{numero_stash}
+0>0	git stash apply stash@{stash_number}
+0>0	git stash apply stash@{stash_nummer}
+0>0	git stash apply stash@{暂存号}
+0>0	git stash apply {{nom_de_stash_ou_de_commit_optionel}}
+0>0	git stash apply {{nombre_opcional_del_stash_o_confirmación}}
+0>0	git stash apply {{optional_stash_name_or_commit}}
+0>0	git stash branch 2>err &&
+0>0	git stash branch <branchname> [<stash>]
+0>0	git stash branch <new branchname>
+0>0	git stash branch main stash@{0} &&
+0>0	git stash branch new_branch stash@{0} &&
+0>0	git stash branch stash-branch ${STASH_ID} &&
+0>0	git stash branch stashbranch &&
+0>0	git stash branch testchanges
+0>0	git stash branch tmp 0 &&
+0>0	git stash branch tmp 1 &&
+0>0	git stash branch tmp does-not-exist &&
+0>0	git stash branch tmp does-not-exist@{0} &&
+0>0	git stash branch tmp stash@{1} &&
+0>2	git stash clear
+0>2	git stash clear &&
+0>0	git stash create
+0>0	git stash create 2>err &&
+0>0	git stash create >actual &&
+0>0	git stash create [<message>]
+0>0	git stash create# git reflog
+0>0	git stash drop
+0>0	git stash drop $(git rev-parse stash@{0}) &&
+0>0	git stash drop &&
+0>0	git stash drop --foo
+0>0	git stash drop -q >output.out 2>&1 &&
+0>0	git stash drop 0 &&
+0>0	git stash drop 1 &&
+0>0	git stash drop <name>
+0>0	git stash drop <stash@{n}>
+0>0	git stash drop [-q | --quiet] [<stash>]
+0>0	git stash drop does-not-exist &&
+0>0	git stash drop does-not-exist@{0} &&
+0>0	git stash drop stash@{0}
+0>0	git stash drop stash@{0} &&
+0>0	git stash drop stash@{0} stash@{1} 2>err &&
+0>0	git stash drop stash@{1} &&
+0>0	git stash export (--print | --to-ref <ref>) [<stash>...]
+0>0	git stash export --to-ref refs/heads/stashes
+0>0	git stash import <commit>
+0>0	git stash list
+0>0	git stash list --format="%h %s"
+0>0	git stash list --format=%gd -p --cc >actual &&
+0>0	git stash list --format=%gd -p >actual &&
+0>0	git stash list --stat
+0>0	git stash list -1 >actual &&
+0>0	git stash list >actual &&
+0>0	git stash list >expect &&
+0>0	git stash list >expected &&
+0>0	git stash list >output &&
+0>0	git stash list [<log-options>]
+0>0	git stash pop
+0>0	git stash pop                  # prepare to work on all other changes
+0>0	git stash pop                 # to finish work on the saved changes
+0>0	git stash pop                 # to finish work on the saved changes</pre>
+0>0	git stash pop "${QUIET_ARGS[@]}" 1>/dev/null
+0>0	git stash pop $(git rev-parse stash@{0}) &&
+0>0	git stash pop &&
+0>0	git stash pop --index
+0>0	git stash pop --index &&
+0>0	git stash pop --index 0
+0>0	git stash pop --index 0 # 彈出貯存。
+0>0	git stash pop -q --index >output.out 2>&1 &&
+0>0	git stash pop -q >output.out 2>&1 &&
+0>0	git stash pop 0 &&
+0>0	git stash pop 1 &&
+0>0	git stash pop [--index] [-q | --quiet] [<stash>]
+0>0	git stash pop does-not-exist &&
+0>0	git stash pop does-not-exist@{0} &&
+0>0	git stash pop stash@{1} &&
+0>0	git stash pop {{nom_de_stash_optionel}}
+0>0	git stash pop {{nombre_opcional_stash}}
+0>0	git stash pop {{optional_stash_name}}
+0>0	git stash pop;
+0>0	git stash pop</pre>
+0>0	git stash pop\
+0>0	git stash push
+0>0	git stash push &&
+0>0	git stash push -- "*file" &&
+0>0	git stash push -- "foo b*" &&
+0>0	git stash push -- ../foo
+0>0	git stash push -- foo &&
+0>0	git stash push -- foo bar &&
+0>0	git stash push --all
+0>0	git stash push --all -- ignored.d/bar &&
+0>0	git stash push --all -- tracked ignored.d/bar &&
+0>0	git stash push --include-untracked
+0>0	git stash push --include-untracked &&
+0>0	git stash push --include-untracked -- ":(exclude,attr:labelB)" &&
+0>0	git stash push --include-untracked -- "foo b*" &&
+0>0	git stash push --include-untracked -- foo &&
+0>0	git stash push --keep-index
+0>0	git stash push --keep-index    # save all other changes to the stash
+0>0	git stash push --keep-index --include-untracked &&
+0>0	git stash push --message "test message foo" &&
+0>0	git stash push --message <message>
+0>0	git stash push --message="test message=foo" &&
+0>0	git stash push --pathspec-file-nul 2>err &&
+0>0	git stash push --pathspec-from-file=list -- fileA.t 2>err &&
+0>0	git stash push --pathspec-from-file=list --patch 2>err &&
+0>0	git stash push --staged
+0>0	git stash push --staged       # save these changes to the stash
+0>0	git stash push -S
+0>0	git stash push -k
+0>0	git stash push -m "Saving changes from edit"
+0>0	git stash push -m "add eleven" &&
+0>0	git stash push -m "add foobar" &&
+0>0	git stash push -m "add hey" &&
+0>0	git stash push -m "add k" &&
+0>0	git stash push -m "add twelve" &&
+0>0	git stash push -m "describe your changes here"
+0>0	git stash push -m "test m foo" &&
+0>0	git stash push -m "test message" &&
+0>0	git stash push -m "work in progress for foo feature"
+0>0	git stash push -m '<message>' <file1> <file2>
+0>0	git stash push -m <message>
+0>0	git stash push -m stashed &&
+0>0	git stash push -m"test mfoo" &&
+0>0	git stash push -m"unspaced test message" &&
+0>0	git stash push -p foo >actual &&
+0>0	git stash push -q --staged &&
+0>0	git stash push -q >output 2>&1 &&
+0>0	git stash push -u
+0>0	git stash push -u -- ignored.d/bar &&
+0>0	git stash push -u -- non-existent >actual &&
+0>0	git stash push -u -- tracked untracked &&
+0>0	git stash push -u -- untracked &&
+0>0	git stash push -u -- untracked 2>actual &&
+0>0	git stash push 2>err &&
+0>0	git stash push chemin-du-dossier-de-travail/nomdufichier.ext
+0>0	git stash push chemin-du-dossier-de-travail/nomdufichier1.ext chemin-du-dossier-de-travail/nomdufichier2.ext
+0>0	git stash push file &&
+0>0	git stash push foo >actual &&
+0>0	git stash push untracked &&
+0>0	git stash push working-directory-path/filename.ext
+0>0	git stash push working-directory-path/filename1.ext working-directory-path/filename2.ext
+0>0	git stash push {{[-m|--message]}} {{mensaje_opcional_stash}}
+0>0	git stash push {{[-m|--message]}} {{nom_de_stash_optionel}}
+0>0	git stash push {{[-m|--message]}} {{optional_stash_message}}
+0>0	git stash save
+0>0	git stash save "added file" &&
+0>0	git stash save "directory to file" &&
+0>0	git stash save "file to directory" &&
+0>0	git stash save "file to symlink (full stage)" &&
+0>0	git stash save "file to symlink (stage rm)" &&
+0>0	git stash save "file to symlink" &&
+0>0	git stash save "rm and ignore (stage .gitignore)" &&
+0>0	git stash save "rm and ignore" &&
+0>0	git stash save "rm then recreate" &&
+0>0	git stash save "symlink to file (full stage)"
+0>0	git stash save "symlink to file (stage rm)"
+0>0	git stash save "symlink to file"
+0>0	git stash save --include-untracked &&
+0>0	git stash save --include-untracked --quiet >.git/stash-output.out 2>&1 &&
+0>0	git stash save --invalid-option &&
+0>0	git stash save --patch
+0>0	git stash save --quiet &&
+0>0	git stash save --quiet >output.out 2>&1 &&
+0>0	git stash save <message>
+0>0	git stash save Changes to A.t
+0>0	git stash save random change &&
+0>0	git stash save stuff &&
+0>0	git stash save things &&
+0>0	git stash show
+0>0	git stash show ${STASH_ID} >actual &&
+0>0	git stash show --include-untracked "$w_commit" 2>err &&
+0>0	git stash show --include-untracked --name-status >actual &&
+0>0	git stash show --include-untracked --no-include-untracked >actual &&
+0>0	git stash show --include-untracked --only-untracked >actual &&
+0>0	git stash show --include-untracked -p >actual &&
+0>0	git stash show --include-untracked >actual &&
+0>0	git stash show --name-only >actual &&
+0>0	git stash show --name-status >actual &&
+0>0	git stash show --no-include-untracked --include-untracked >actual &&
+0>0	git stash show --no-include-untracked --only-untracked >actual &&
+0>0	git stash show --numstat ${STASH_ID} >actual &&
+0>0	git stash show --only-untracked --include-untracked >actual &&
+0>0	git stash show --only-untracked --no-include-untracked >actual &&
+0>0	git stash show --only-untracked -p >actual &&
+0>0	git stash show --only-untracked >actual &&
+0>0	git stash show --patch
+0>0	git stash show --patch stash@{0}
+0>0	git stash show --patch {{stash@{0}}}
+0>0	git stash show --patience ${STASH_ID} >actual &&
+0>0	git stash show --stat <stash@{n}>
+0>0	git stash show -p ${STASH_ID} >actual &&
+0>0	git stash show -p --include-untracked >actual &&
+0>0	git stash show -p --only-untracked >actual &&
+0>0	git stash show -p <stash@{n}>
+0>0	git stash show -p >actual &&
+0>0	git stash show -p MERGE_AUTOSTASH >actual &&
+0>0	git stash show -p stash@{1}
+0>0	git stash show -u >actual &&
+0>0	git stash show 0 &&
+0>0	git stash show 1 &&
+0>0	git stash show >actual &&
+0>0	git stash show >expect &&
+0>0	git stash show [-u | --include-untracked | --only-untracked] [<diff-options>] [<stash>]
+0>0	git stash show does-not-exist &&
+0>0	git stash show does-not-exist@{0} &&
+0>0	git stash show stash@{0} stash@{1} 2>err 1>out &&
+0>0	git stash show stash@{1} &&
+0>0	git stash show {{[-p|--patch]}}
+0>0	git stash show {{[-p|--patch]}} {{stash@{0}}}
+0>0	git stash store
+0>0	git stash store --message "store message foo" $STASH_ID &&
+0>0	git stash store --message="store message=foo" $STASH_ID &&
+0>0	git stash store -m "commit-message" CREATED_SHA1
+0>0	git stash store -m "store m" $STASH_ID &&
+0>0	git stash store -m <message> CREATED_SHA1
+0>0	git stash store -m quuxery $STASH_ID &&
+0>0	git stash store -m"store mfoo" $STASH_ID &&
+0>0	git stash store HEAD
+0>0	git stash store [(-m | --message) <message>] [-q | --quiet] <commit>
+0>0	git stash store foo
+0>0	git stash {{[-p|--patch]}}
+0>0	git stash {{[-u|--include-untracked]}}
+0>0	git stash`
+0>0	git stash` [no longer records skip-worktree files as deleted](https://github.com/git-for-windows/git/pull/2378) after resolving merge conflicts in them.
+0>2	if ! command git --git-dir="$INSTALL_DIR"/.git --work-tree="$INSTALL_DIR" gc --auto --aggressive --prune=now ; then
+0>2	if ! command git --git-dir="$INSTALL_DIR"/.git --work-tree="$INSTALL_DIR" reflog expire --expire=now --all; then
+0>0	main_entry_count=$(git reflog show main | wc -l) &&
+0>0	marked with `*.keep` file in the repository, `git gc
+0>0	oid=$(git -C sparse-index stash create) &&
+0>0	printf "fileA.t\0fileB.t\0" | git stash push --pathspec-from-file=- --pathspec-file-nul &&
+0>0	printf "fileB.t\nfileC.t\n" | git stash push --pathspec-from-file=- &&
+0>0	stash=$(git stash)
+0>0	test $(($HEAD_entry_count -1)) = $(git reflog | wc -l) &&
+0>0	test $(git reflog main | wc -l) = 4
+0>0	test $(git reflog main | wc -l) = 4 &&
+0>0	test $HEAD_entry_count = $(git reflog | wc -l) &&
+0>0	test $main_entry_count = $(git reflog show main | wc -l) &&
+0>0	test 0 = $(git stash list | wc -l)
+0>0	test 2 = $(git stash list | wc -l) &&
+0>0	test_expect_success PERL 'pack refs' '(cd module-git && git gc)'
+0>0	test_perf_on_all 'echo >>new && git stash -u && git stash pop'
+0>0	test_perf_on_all 'git stash && git stash pop'
+0>0	test_subcommand ! git gc --auto --quiet --no-detach <run-auto.txt &&
+0>0	test_subcommand ! git gc --quiet --no-detach <run-commit-graph.txt &&
+0>0	test_subcommand ! git gc --quiet <run-config.txt &&
+0>0	test_when_finished "git reset --hard HEAD && git stash clear" &&
+0>0	test_when_finished "git stash pop && git stash pop" &&
+0>0	test_when_finished "git update-ref -d $m && git reflog expire --expire=all --all && rm -rf actual expect" &&
+0>0	test_when_finished "rm -f .git/TEMP_TAG && git gc --prune=now" &&
+0>0	test_write_lines y n y | git stash save --no-keep-index -p &&
+0>0	test_write_lines y n y | git stash save -p &&
+0>0	test_write_lines y n y | git stash save -p --no-keep-index &&

@@ -185,6 +185,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   written out, as in `rsync -a --delete dist/ host:/srv/app/`, passes, and so does a dry run. If your scripts deploy to
   `"$HOST:$DIR"`, an agent that types that command is asked once. A device held in a variable passes; the script's
   header names what else does. Machine mode does not change.
+- **Removing what git recovers from gets a one-time advisory.** `git stash clear`, `git reflog delete`, `git reflog
+  expire` with `--expire` or `--expire-unreachable` set to `now` or `all`, and `git gc --prune=now` or `--prune=all` are
+  stopped once, so that the agent first lists what would go. `git stash drop`, a plain `git gc`, `git reflog expire --all`
+  without such a value and any `--dry-run` pass. If your scripts shrink a repository with `git reflog expire --expire=now
+  --all && git gc --prune=now`, an agent that types that line is asked once. `git prune` deletes the same objects and still
+  passes. Machine mode does not change.
 
 ### Upgrading
 
