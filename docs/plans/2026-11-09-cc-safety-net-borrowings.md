@@ -13,7 +13,8 @@
 > **N6b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`.
 > **N4b is done (2026-12-25).** It added no finding.
 > **N2a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`; it added finding N2a-F1 (§9).
-> **N5 is next, then N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N5 is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`; it added no finding.
+> **N9a is next, then N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -823,7 +824,7 @@ without it (§2, item 9).
 **Tier.** One-time advisory, so machine mode does not reach it. **Docs:** the comment on the git arm's global
 options, and the header if it names the shape. **Acceptance:** §4's, for a code unit.
 
-#### N5 — the `git checkout` spellings of `git restore` (defect in the unknown-target gate)
+#### N5 — the `git checkout` spellings of `git restore` (defect in the unknown-target gate): done 2026-12-25
 
 **Scope.** `git checkout` joins the gate that `git restore` already uses, at the same ADV tier. It
 gets the same three triggers. G1 added `--pathspec-from-file` for both verbs, and split `switch` off:
@@ -846,6 +847,18 @@ Option values are parsed explicitly (`-b`, `-B`, `--orphan`, `--conflict`, `-U`,
 `--inter-hunk-context`), so an option's value is not read as an operand. Literal
 pathspecs stay silent, as `git restore src/app.ts` is. So do `./` and `'*'`, which discard everything too and
 which `git restore` lets pass today: the header names that miss for both verbs.
+
+**As built (2026-12-25).** Settled inside that scope:
+- `.` or `:/` as the first of several operands gets ADV too: `git checkout . src` discards everything.
+- A form with `-b`, `-B`, `--orphan`, `--track` or `--detach` (or `-t`, `-d`) and no `--force` is never a path checkout: git 2.43.0 refuses one with a
+  path. Forced, it discards, so `git checkout -f -b new` gets ADV as a forced checkout with no operand.
+- `git checkout -fp "$X"` and `git checkout -bfix "$BASE"`, ADV before, are ALLOW: git refuses the first, and the second was
+  read as `-f` for the letter in the branch's name. So is a variable that is only a forced checkout's new branch.
+- `--pathspec-from-file` is keyed on the command text, as `xargs` is, and its advisory says that the paths come from a list.
+- `-U`, `--unified` and `--inter-hunk-context` rest on their documentation as recalled: git 2.43.0 has none of them.
+- A lone `"$f"` behind `--ours`, `--theirs`, `-2` or `-3` gets ADV: git refuses to switch branches with one of them.
+- `git restore` reads `-S` and `-W` inside a cluster too, so `-qS` is unstaging alone and `-S -qW` is not.
+- `yes | git checkout -p .`, a shortened long option and one undone by `--no-…` pass, which the header names.
 
 **Fixtures.**
 - Every §3.2 row reaches the verdict its counterpart gets.
@@ -1144,7 +1157,7 @@ until the owner adopts a concrete scope.
   checked; it bears on how much N7b is worth for the Codex adapter.
 - Every unit's behaviour on Windows, and through the PowerShell arm.
 - Any §3 outcome by an independent party. The reviewer could not replay them (§3).
-- The fixture candidates in N5 and N7a that do not yet have a guard to run against.
+- The fixture candidates in N7a that do not yet have a guard to run against.
 - Whether checkout and restore or reset agree beyond §3's one scenario.
 - How often a host wraps commands in `bash -c`, and N7b's runtime cost.
 - cc-safety-net's rulebook-pack implementations, GUI and installers, and its complete verdict table,
@@ -1180,6 +1193,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N6b done; it added no unit and no finding, settled its scope's open points, and left N3-F1 parked.
 - **Rev 3, amended (2026-12-25):** N4b done; it added no unit and no finding, and settled what the table's part 3 left to it.
 - **Rev 3, amended (2026-12-25):** N2a done; it added no unit and one finding, parked (§9).
+- **Rev 3, amended (2026-12-25):** N5 done; it added no unit and no finding, and notes under its scope what it settled.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 

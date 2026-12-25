@@ -26,13 +26,14 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a, N3, N6b, N4b and N2a done (reports:
+- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2, N6a, N4a, N3, N6b, N4b, N2a and N5 done (reports:
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md`,
   `docs/plans/2026-11-09-cc-safety-net-borrowings-n6a-report.md` and
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`; the commands N6b and N2a measured:
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt` and
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`), 7 findings listed (one a unit, two moved, four
-  parked); N5, N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`; the commands N6b, N2a and N5 measured:
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`,
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt` and
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`), 7 findings listed (one a unit, two moved, four
+  parked); N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
   (its §2, items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**).
 - `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 10 findings listed, nine
   proposed units and one fixed. Its adoption is in the Owner queue.
@@ -97,6 +98,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-25 — **Cc-safety-net plan N5: `git checkout -- .`, `git checkout -f` with no revision and
+  `--pathspec-from-file` get the one-time advisory `git restore .` gets** (**DD-206**).
 - 2026-12-25 — **Cc-safety-net plan N2a: `git -C repo reset --hard`, with no revision, gets the one-time advisory the
   bare command gets, and `git -C . reset --hard HEAD~1` no longer does** (**DD-205**).
 - 2026-12-25 — **Cc-safety-net plan N4b: the login and token files of other coding agents and command-line tools, 29

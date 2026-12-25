@@ -169,6 +169,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   `git -C . reset --hard HEAD~1`, which was stopped because of the `.`, now passes too. So do `git -C . rm -r -f ~` and
   `git -C . worktree remove ~`, refused before for that `.` alone; without the `-C .` they always passed, and git
   itself refuses a path outside the repository.
+- **`git checkout -- .` gets the advisory `git restore .` gets.** `git checkout` with a path overwrites your
+  uncommitted changes as `git restore` does, and the guard only looked at it when it was forced. It is now
+  stopped once when the paths are `.`, `:/` or hold a variable, as in `git checkout HEAD .` and `git checkout --
+  "$f"`. So are `git checkout -f` with no branch or commit to go to, which does what `git reset --hard` does,
+  `--pathspec-from-file` under either verb, and `git checkout` behind `xargs`, unless it creates a branch.
+  Switching branches passes as before, `git checkout "$BRANCH"` included, and so does a path written out, as in
+  `git checkout -- src/app.ts`. A forced checkout is no longer stopped for a variable that only names the branch
+  it creates, nor with `-p`, which git refuses; and `git restore -qS` counts as unstaging alone, as `-q -S` did.
+  `./` and `'*'` discard everything too and still pass under both verbs.
 
 ### Upgrading
 

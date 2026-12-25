@@ -1,0 +1,1911 @@
+# The 1,906 commands unit N5 measured (2026-12-25): the distinct lines that run git checkout or git restore in the
+# scripts and documentation of git v2.47.0, oh-my-zsh, nvm, Homebrew's installer, ruby-build, pyenv, asdf, git-extras,
+# Vue, React, kubernetes/release and node-core-utils, as their default branches stood that day. They were picked by a
+# pattern, so some are prose or cut off mid-line. Judge them as text with scripts/command-guard.sh --command, each with a
+# new DESTRUCTIVE_ADVISORY_STATE; never run them. First column: exit before and after the unit.
+0>0	git -C "$SERVER" checkout --orphan beta
+0>0	git -C "$SERVER" checkout main
+2>2	git -C "$indir" checkout -f HEAD
+0>0	git -C "$package_name" checkout -q "$git_sha" 2>&3
+0>0	git -C "$package_name" checkout -q -B "$git_branch" "origin/${git_branch}" 2>&3
+0>0	git -C "$tmp/worktree" checkout --detach "$oid"
+0>0	git -C $REPO checkout $BALLAST_BR
+0>0	git -C $REPO checkout $MATRIX_BR
+0>0	git -C $REPO checkout $TMP_BR
+0>0	git -C $repo checkout --recurse-submodules B2
+0>0	git -C ../submod checkout HEAD^
+0>0	git -C <path> checkout <new-version>
+0>0	git -C checkout-recurse checkout --recurse-submodules HEAD~1
+0>0	git -C checkout-recurse checkout --recurse-submodules first
+0>0	git -C client -c trace2.eventNesting=5 checkout HEAD^
+0>0	git -C client checkout --orphan b$i
+0>0	git -C client checkout FETCH_HEAD
+0>0	git -C client checkout b$i
+0>0	git -C client checkout c1
+0>0	git -C client checkout c4^^
+0>0	git -C client checkout c5
+0>0	git -C client checkout origin/main
+0>0	git -C client checkout origin/otherbranch
+2>2	git -C client restore --recurse-submodules --source=HEAD^ :/
+0>2	git -C corrupt-partial checkout --force
+0>2	git -C delayed checkout -f
+0>0	git -C dest checkout "$rev" -b branch
+0>0	git -C downstream checkout -b downstream-branch
+0>0	git -C downstream checkout @{u}
+0>0	git -C downstream checkout origin/super
+0>0	git -C downstream/sub checkout -b downstream-branch
+0>0	git -C downstream/sub/deepsub checkout -b downstream-branch
+0>0	git -C foo checkout --detach
+0>0	git -C full checkout -b merge-5-to-8 commits/5
+0>0	git -C full-checkout checkout df-conflict-1  		1>full-checkout-out  		2>full-checkout-err
+0>0	git -C full-checkout checkout df-conflict-2  		1>full-checkout-out  		2>full-checkout-err
+0>0	git -C here checkout newmain
+0>0	git -C k checkout B2
+0>0	git -C middle/bottom checkout -f FETCH_HEAD
+0>0	git -C myclient checkout anotherbranch
+0>0	git -C myserver checkout --orphan anotherbranch
+0>0	git -C myserver checkout main
+0>0	git -C nested_checkout checkout -f --recurse-submodules HEAD 2>err
+0>0	git -C new-place checkout under-rebase
+0>0	git -C other-tree checkout --detach
+0>0	git -C pc1 checkout main
+0>0	git -C repo checkout -b main
+0>0	git -C repo checkout -b otherbranch HEAD^^
+0>0	git -C repo checkout base
+0>0	git -C repo2/sub checkout -b work
+0>0	git -C server checkout --detach
+0>0	git -C server checkout --orphan anotherbranch
+0>0	git -C server checkout -b fake-$i
+0>0	git -C server checkout -b newbranch base
+0>0	git -C server checkout -b otherbranch HEAD^^
+0>0	git -C server checkout -b wt-$i
+0>0	git -C server checkout b1
+0>0	git -C shallow-server checkout -b branch
+0>0	git -C shallow-server checkout main
+0>0	git -C sparse-checkout checkout df-conflict-1  		1>sparse-checkout-out  		2>sparse-checkout-err
+0>0	git -C sparse-checkout checkout df-conflict-2  		1>sparse-checkout-out  		2>sparse-checkout-err
+0>0	git -C sparse-index checkout -b expand-$side base
+0>0	git -C sparse-index checkout df-conflict-1  		1>sparse-index-out  		2>sparse-index-err
+0>0	git -C sparse-index checkout df-conflict-2  		1>sparse-index-out  		2>sparse-index-err
+0>0	git -C src-super/src-sub checkout $SUB_ONE
+0>0	git -C src-super/src-sub checkout $SUB_TWO
+0>0	git -C sub checkout --detach sub-first
+0>0	git -C sub checkout branch-a
+0>0	git -C sub checkout spam
+0>0	git -C sub checkout sub-second
+0>0	git -C sub checkout sub-third
+0>0	git -C sub checkout world ../all
+0>0	git -C sub1 checkout -b "add_nested_sub"
+0>0	git -C sub1 checkout -b keep_branch
+0>0	git -C sub1 checkout -b modify_sub1_recursively
+0>0	git -C sub1 checkout modifications
+0>0	git -C sub1/sub2 checkout -b modify_sub1_recursively
+0>0	git -C submod checkout HEAD^
+0>0	git -C submod checkout branch1
+0>0	git -C submod checkout branch2
+0>0	git -C submod/subsubmod checkout HEAD^
+0>0	git -C subs checkout side
+0>0	git -C subs checkout side -- bero
+0>0	git -C super checkout -b branch1
+0>0	git -C super checkout -b branch2 main
+0>0	git -C super/dir/sub checkout -b branch1
+0>0	git -C super/dir/sub checkout -b branch2 main
+0>0	git -C superclone checkout -b feat HEAD~1
+0>0	git -C test checkout main;
+0>0	git -C top/middle checkout -f FETCH_HEAD
+0>0	git -C tweak checkout HEAD deep/deeper2/a
+0>0	git -C unreliable-client checkout HEAD 2>err
+0>0	git -C work checkout branch2
+0>0	git -C work/gar/bage checkout branch2
+0>2	git -C worktree checkout -f
+0>0	git -C worktree checkout branch1
+0>0	git -C wt checkout --orphan orphan-branch
+0>0	git -C wt checkout --orphan orphan-foo-wt
+0>0	git -c 'core.abbrev=12' checkout HEAD^ >actual 2>&1
+0>0	git -c advice.checkoutAmbiguousRemoteBranchName=false  		checkout foo 2>stderr
+2>2	git -c advice.detachedHead=false --git-dir="$INSTALL_DIR"/.git --work-tree="$INSTALL_DIR" checkout -f --quiet FETCH_HEAD || {
+0>0	git -c checkout.defaultRemote=repo_a checkout foo
+0>0	git -c core.eol=crlf checkout eol.utf${i}
+0>0	git -c core.eol=lf checkout eol.utf${i}
+0>0	git -c filter.disable.smudge= checkout -- test.disable 2>err
+0>0	git checkout
+0>0	git checkout          $(git describe --tags $(git rev-list --tags --max-count=1))          &> /dev/null  	&& ./install.cmd "$prefix"  	&& cd "$orig"  	&& echo "... updated git-extras $VERSION -> $(git extras --version)"
+2>2	git checkout          $(git describe --tags $(git rev-list --tags --max-count=1))          &> /dev/null      && make_install      && rm -rf "$dir"
+0>0	git checkout "$1"
+0>0	git checkout "$1")
+0>0	git checkout "$2"
+0>0	git checkout "$SIDE_HASH5"
+0>0	git checkout "$branch"
+0>0	git checkout "$branch" &&    git config --local --replace "branch.$branch.merge" "$ref" &&    git config --local --replace "branch.$branch.remote" "$remote"
+0>0	git checkout "$branch" --
+0>0	git checkout "$branch" -- || {
+0>2	git checkout "$commit" -- "$file"
+0>0	git checkout "$cur_branch"
+0>0	git checkout "$dst"    && git merge --no-ff "$src"    && git branch -d "$src"
+0>0	git checkout "$head"
+0>0	git checkout "$original_HEAD"
+0>0	git checkout "$orphan2"
+0>0	git checkout "$targetBranch"
+0>0	git checkout "$vOld"
+0>0	git checkout "${BATS_VERSION}"
+0>0	git checkout "${PRIMARY_BRANCH}" || exit 41
+0>0	git checkout "${branch#refs/heads/}"
+0>0	git checkout "${branch}"
+0>0	git checkout ":/Initial"
+0>0	git checkout "Branch_v$b" || git checkout -b "Branch_v$b" "v$b"
+0>0	git checkout "origin/seen^{/^Merge branch '$mine'}...master"
+0>0	git checkout $(cat forged.commit)
+0>0	git checkout $(git describe --tags $(git rev-list --tags --max-count=1))
+0>0	git checkout $(git hash-object ./all) --
+0>0	git checkout $(git rev-parse HEAD)
+0>0	git checkout $1 && git pull . origin
+0>0	git checkout $2 && git pull . $1
+0>0	git checkout $A
+0>0	git checkout $BRANCH
+0>0	git checkout $HASH1
+0>0	git checkout $branch
+0>2	git checkout $branch -- .
+0>0	git checkout $defaultBranch
+0>0	git checkout $go_back_to\n" if $go_back_to;
+0>0	git checkout $opt
+0>2	git checkout $opts $exp_branch $exp_oid
+0>0	git checkout $sha
+0>0	git checkout $side
+0>0	git checkout $src_branch
+0>0	git checkout $the_first_commit
+0>0	git checkout $us
+0>0	git checkout ${_TOOL_REF}
+0>0	git checkout -
+0>0	git checkout - )
+0>0	git checkout - 2>err
+0>0	git checkout - ||:
+0>0	git checkout --
+0>2	git checkout -- "$dir" || exit $?
+0>2	git checkout -- "$normal" "$special"
+0>2	git checkout -- $a
+0>0	git checkout -- '*.c'
+0>0	git checkout -- '*skipped'
+0>2	git checkout -- .
+0>0	git checkout -- 2GB 2>err
+0>0	git checkout -- dir1/file1.txt
+0>0	git checkout -- dwim-arg1
+0>0	git checkout -- expanded-keywords
+0>0	git checkout -- expanded-keywords-crlf
+0>0	git checkout -- file
+0>0	git checkout -- hello.c
+0>0	git checkout -- small
+0>0	git checkout -- sub/file1
+0>0	git checkout -- test test.t test.i
+0>0	git checkout -- test.as 2>stderr
+0>0	git checkout -- test.fs
+0>0	git checkout -- test.r
+0>0	git checkout -- two
+0>0	git checkout -- world
+0>0	git checkout --conflict=bad 2>actual -- file
+0>0	git checkout --conflict=diff3 -- fild file filf
+0>0	git checkout --conflict=diff3 --no-conflict -- fild file 2>err
+0>0	git checkout --conflict=diff3 --no-merge -- fild file 2>err
+0>0	git checkout --conflict=merge -- fild file filf
+0>0	git checkout --conflict=merge fi/le
+0>0	git checkout --detach
+0>0	git checkout --detach "$name^"
+0>0	git checkout --detach $base
+0>0	git checkout --detach 'origin/next'
+0>0	git checkout --detach 'origin/seen'
+0>0	git checkout --detach --quiet
+0>0	git checkout --detach -b newbranch tag
+0>0	git checkout --detach A1
+0>0	git checkout --detach A2
+0>0	git checkout --detach A3
+0>0	git checkout --detach B2~
+0>0	git checkout --detach B3
+0>0	git checkout --detach HEAD
+0>0	git checkout --detach HEAD^
+0>0	git checkout --detach b1
+0>0	git checkout --detach branch
+0>0	git checkout --detach child >stdout
+0>0	git checkout --detach main
+0>0	git checkout --detach master
+0>0	git checkout --detach one^{tree}
+0>0	git checkout --detach stash2
+0>0	git checkout --detach tag one.t
+0>0	git checkout --detach tip
+0>0	git checkout --detach to-ident
+0>0	git checkout --detach two
+0>0	git checkout --force A
+0>0	git checkout --force HEAD
+0>0	git checkout --force branch2
+0>2	git checkout --force`), even if the commit specified
+0>0	git checkout --ignore-skip-worktree-bits $allignores
+0>2	git checkout --ignore-skip-worktree-bits .
+0>0	git checkout --merge -- fild file filf
+0>0	git checkout --merge --conflict=diff3 --no-conflict -- fild file
+0>0	git checkout --merge --conflict=diff3 simple
+0>0	git checkout --no-guess bar
+0>0	git checkout --no-merge --conflict=diff3 -- fild file
+0>0	git checkout --no-overlay HEAD -- dir/file1
+0>0	git checkout --no-overlay HEAD -- file
+0>0	git checkout --no-overlay file3-1 "*file3"
+0>0	git checkout --no-progress $opt
+0>0	git checkout --no-track -b non-tracking)
+0>0	git checkout --orphan "$i$j"
+0>0	git checkout --orphan "b$i"
+0>0	git checkout --orphan 0_p && test_commit 0_A
+0>0	git checkout --orphan 1_p
+0>0	git checkout --orphan 2_p
+0>0	git checkout --orphan 3_p
+0>0	git checkout --orphan 4_p
+0>0	git checkout --orphan 5_p
+0>0	git checkout --orphan 6_1
+0>0	git checkout --orphan 7_1
+0>0	git checkout --orphan R
+0>0	git checkout --orphan _p
+0>0	git checkout --orphan alpha
+0>0	git checkout --orphan another
+0>0	git checkout --orphan authors
+0>0	git checkout --orphan avoid-unnecessary-update-1
+0>0	git checkout --orphan avoid-unnecessary-update-2
+0>0	git checkout --orphan beta main^
+0>0	git checkout --orphan br3
+0>0	git checkout --orphan branch
+0>0	git checkout --orphan branch && rm file
+0>0	git checkout --orphan branch1
+0>0	git checkout --orphan collide
+0>0	git checkout --orphan cruft.a
+0>0	git checkout --orphan cruft.b
+0>0	git checkout --orphan delta
+0>0	git checkout --orphan dir-in-way
+0>0	git checkout --orphan discard
+0>0	git checkout --orphan disjoint
+0>0	git checkout --orphan empty-branch-1
+0>0	git checkout --orphan empty-branch-2
+0>0	git checkout --orphan empty-branch-3
+0>0	git checkout --orphan empty-branch-4
+0>0	git checkout --orphan empty-host
+0>0	git checkout --orphan empty-scheme
+0>0	git checkout --orphan epsilon
+0>0	git checkout --orphan eta
+0>0	git checkout --orphan first-rename
+0>0	git checkout --orphan first-rename-redo
+0>0	git checkout --orphan gamma
+0>0	git checkout --orphan git-newline
+0>0	git checkout --orphan junio-testcase
+0>0	git checkout --orphan khnum
+0>0	git checkout --orphan kid
+0>0	git checkout --orphan lonely
+0>0	git checkout --orphan main
+0>0	git checkout --orphan main-no-a
+0>0	git checkout --orphan mergeme
+0>0	git checkout --orphan messy-relative
+0>0	git checkout --orphan missing-scheme
+0>0	git checkout --orphan modify
+0>0	git checkout --orphan moves-start
+0>0	git checkout --orphan new
+0>0	git checkout --orphan new -b newer
+0>0	git checkout --orphan new -t main
+0>0	git checkout --orphan new main^
+0>0	git checkout --orphan new-branch
+0>0	git checkout --orphan new_disconnected
+0>0	git checkout --orphan newbranch
+0>0	git checkout --orphan newline
+0>0	git checkout --orphan newnew
+0>0	git checkout --orphan newroot
+0>0	git checkout --orphan newscheme
+0>0	git checkout --orphan nick-testcase
+0>0	git checkout --orphan no-shallow
+0>0	git checkout --orphan no-timestamp-underflow
+0>0	git checkout --orphan odd
+0>0	git checkout --orphan old
+0>0	git checkout --orphan onebranch
+0>0	git checkout --orphan orphan
+0>0	git checkout --orphan orphan-conflicting main~2
+0>0	git checkout --orphan orphan-foo
+0>0	git checkout --orphan orphan1
+0>0	git checkout --orphan orphan2
+0>0	git checkout --orphan orphan_branch
+0>0	git checkout --orphan orphaned-branch
+0>0	git checkout --orphan other
+0>0	git checkout --orphan parent-oids
+0>0	git checkout --orphan relative-empty-scheme
+0>0	git checkout --orphan relative-missing-scheme
+0>0	git checkout --orphan relative-newline
+0>0	git checkout --orphan rename-dest
+0>0	git checkout --orphan rename-plus-small-change
+0>0	git checkout --orphan rename-two
+0>0	git checkout --orphan side
+0>0	git checkout --orphan side HEAD^
+0>0	git checkout --orphan source-a
+0>0	git checkout --orphan sub
+0>0	git checkout --orphan test
+0>0	git checkout --orphan test-orphan
+0>0	git checkout --orphan tmp
+0>0	git checkout --orphan todo
+0>0	git checkout --orphan unborn
+0>0	git checkout --orphan unrelated
+0>0	git checkout --orphan unrelated$i
+0>0	git checkout --orphan with_notes;
+0>0	git checkout --orphan=orphan A
+0>2	git checkout --ours .
+0>0	git checkout --ours 2>error
+0>0	git checkout --ours HEAD 2>error
+0>0	git checkout --ours file
+0>0	git checkout --ours main 2>error
+0>0	git checkout --overwrite-ignore df_conflict
+0>0	git checkout --pathspec-file-nul 2>err
+0>2	git checkout --pathspec-from-file=- --pathspec-file-nul HEAD^1
+0>2	git checkout --pathspec-from-file=- HEAD^1
+0>2	git checkout --pathspec-from-file=list -- fileA.t 2>err
+0>0	git checkout --pathspec-from-file=list --detach 2>err
+0>0	git checkout --pathspec-from-file=list --patch 2>err
+0>2	git checkout --pathspec-from-file=list --pathspec-file-nul HEAD^1
+0>2	git checkout --pathspec-from-file=list HEAD^1
+0>0	git checkout --quiet $opt
+0>2	git checkout --quiet --no-progress . 2>git-stderr.log
+0>0	git checkout --quiet --progress $opt
+0>0	git checkout --quiet D^0
+0>0	git checkout --quiet main
+0>0	git checkout --recurse-submodules -b no-submodules
+0>2	git checkout --recurse-submodules .
+0>0	git checkout --recurse-submodules B1
+0>0	git checkout --recurse-submodules FETCH_HEAD
+0>0	git checkout --recurse-submodules branch-a
+0>0	git checkout --recurse-submodules branch-c
+0>0	git checkout --recurse-submodules super
+0>0	git checkout --theirs -- A
+0>0	git checkout --theirs --no-overlay -- file1
+0>0	git checkout --theirs file
+0>0	git checkout --theirs file-2
+0>0	git checkout --theirs foo
+0>0	git checkout --theirs numbers
+0>0	git checkout --track -b "$BRANCH" "$REMOTE/$BRANCH"
+0>0	git checkout --track -b "$BRANCH" "$START_POINT"
+0>0	git checkout --track -b b3 main
+0>0	git checkout --track -b branch1 main
+0>0	git checkout --track -b branch2 main one.t 2>err
+0>0	git checkout --track -b to-rebase2 me/copy
+0>0	git checkout --track -b to-rebase3 me/copy
+0>0	git checkout --track -b track
+0>0	git checkout --track -b track frotz
+0>0	git checkout --track -b track1
+0>0	git checkout --track origin/koala/bear
+0>0	git checkout --track refs/remotes/origin/koala/bear
+0>0	git checkout --track remotes/origin/koala/bear
+0>0	git checkout --track renamer
+0>0	git checkout --track=direct -b b4 main
+0>0	git checkout --track=inherit -b b1 main
+0>0	git checkout -B @{-1}
+0>0	git checkout -B HEAD HEAD^
+0>0	git checkout -B base $E || exit 1
+0>0	git checkout -B base HEAD~1
+0>0	git checkout -B branch1-scratch
+0>0	git checkout -B branch1-scratch initial
+0>0	git checkout -B branch2 branch1...
+0>0	git checkout -B branchA
+0>0	git checkout -B conflict-a
+0>0	git checkout -B conflict-b
+0>0	git checkout -B default topic
+0>0	git checkout -B default-base main
+0>0	git checkout -B derived
+0>0	git checkout -B diff-files
+0>0	git checkout -B diff-index
+0>0	git checkout -B fail other
+0>0	git checkout -B ff-rebase-test rebase-on-me^
+0>0	git checkout -B main
+0>0	git checkout -B main two
+0>0	git checkout -B master
+0>0	git checkout -B merge base
+0>0	git checkout -B merge interesting
+0>0	git checkout -B newbranch main
+0>0	git checkout -B newmain 2>error
+0>0	git checkout -B other HEAD@{1}
+0>0	git checkout -B other b
+0>0	git checkout -B prev HEAD^
+0>0	git checkout -B quiet topic
+0>0	git checkout -B rebase-test main
+0>0	git checkout -B seen jch
+0>0	git checkout -B side HEAD^
+0>0	git checkout -B side main
+0>0	git checkout -B side1
+0>0	git checkout -B super
+0>0	git checkout -B temp update-deep
+0>0	git checkout -B test
+0>0	git checkout -B testing localmods
+0>0	git checkout -B testing localmods~2
+0>0	git checkout -B tip
+0>0	git checkout -B tmp branch2
+0>0	git checkout -B tmp side-with-commit
+0>0	git checkout -B tmp side-without-commit
+0>0	git checkout -B to-rebase
+0>0	git checkout -B to-rebase pre-rebase
+0>0	git checkout -B to-rebase2 upstream
+0>0	git checkout -B update-refs no-conflict-branch
+0>0	git checkout -B update-refs-break no-conflict-branch
+0>0	git checkout -B update-refs-error no-conflict-branch
+0>0	git checkout -B upstream
+0>0	git checkout -B upstream2 to-rebase
+0>0	git checkout -b "$1" HEAD
+0>0	git checkout -b "$BRANCH"
+0>0	git checkout -b "$BRANCH" "$START_POINT"
+0>0	git checkout -b "$BRANCH" "origin/$BRANCH" || {
+0>0	git checkout -b "$BRANCH_NAME"
+0>0	git checkout -b "${TARGET_BRANCH}" || exit 42
+0>0	git checkout -b "add_sub1"
+0>0	git checkout -b "modifications"
+0>0	git checkout -b $1 ${2:-primary}
+0>0	git checkout -b $H C0
+0>0	git checkout -b $H-$flag C0
+0>0	git checkout -b $b main
+0>0	git checkout -b $branch_name HEAD
+0>0	git checkout -b $flag-$old-$new C0
+0>0	git checkout -b $kind main
+0>0	git checkout -b $name
+0>0	git checkout -b ' '
+0>0	git checkout -b 0_q 0_p && test_commit 0_B
+0>0	git checkout -b 0_r 0_p
+0>0	git checkout -b 0_s 0_p && test_commit 0_E
+0>0	git checkout -b 0_t 0_p && git merge --no-ff 0_r^ 0_s -m 0_F
+0>0	git checkout -b 1_q @^ && test_commit 1_D
+0>0	git checkout -b 1_r @~3 && test_commit 1_F
+0>0	git checkout -b 2_q @^^
+0>0	git checkout -b 2_r @^ && test_commit 2_F
+0>0	git checkout -b 2_s @^^ && git merge --no-ff 2_q -m 2_J
+0>0	git checkout -b 3_q
+0>0	git checkout -b 3_r @^
+0>0	git checkout -b 4_q @^^ && test_commit 4_D
+0>0	git checkout -b 4_r 4_p^ && git merge --no-ff 4_q -m 4_E
+0>0	git checkout -b 4_s 4_p^^
+0>0	git checkout -b 5_s 5_p^
+0>0	git checkout -b 6_5 6_1
+0>0	git checkout -b 7_2 7_1~2
+0>0	git checkout -b 7_3 7_1~1
+0>0	git checkout -b 7_4 7_2~1
+0>0	git checkout -b 7_5 7_1~2
+0>0	git checkout -b 7_6 7_3~1
+0>0	git checkout -b <branch> --track <remote>/<branch>
+0>0	git checkout -b <your-branch-name> git-gui/master
+0>0	git checkout -b @/at-test
+0>0	git checkout -b @@/at-test
+0>0	git checkout -b @at-test
+0>0	git checkout -b @{-1} 2>actual
+0>0	git checkout -b A O
+0>0	git checkout -b A main
+0>0	git checkout -b B A
+0>0	git checkout -b B A1
+0>0	git checkout -b B O
+0>0	git checkout -b B main
+0>0	git checkout -b B1
+0>0	git checkout -b B2
+0>0	git checkout -b C
+0>0	git checkout -b C A
+0>0	git checkout -b C A2
+0>0	git checkout -b D A
+0>0	git checkout -b E A
+0>0	git checkout -b E C
+0>0	git checkout -b F D
+0>0	git checkout -b G E
+0>0	git checkout -b L
+0>0	git checkout -b M_1 7_1
+0>0	git checkout -b M_3 7_3
+0>0	git checkout -b M_5 7_5
+0>0	git checkout -b M_7 7_1
+0>0	git checkout -b R1
+0>0	git checkout -b _q @^ && test_commit C
+0>0	git checkout -b _r @^ && test_commit D
+0>0	git checkout -b a
+0>0	git checkout -b a init
+0>0	git checkout -b a main
+0>0	git checkout -b a1 main
+0>0	git checkout -b a2 main
+0>0	git checkout -b a_branch
+0>0	git checkout -b aaa
+0>0	git checkout -b abort-cleans-refs-rewritten H
+0>0	git checkout -b add_nested_sub modify_sub1
+0>0	git checkout -b add_sub1
+0>0	git checkout -b add_sub2 $prev
+0>0	git checkout -b adder
+0>0	git checkout -b ahead origin/main
+0>0	git checkout -b alpha
+0>0	git checkout -b already-has-g E
+0>0	git checkout -b already-upstream main
+0>0	git checkout -b am_already_exists
+0>0	git checkout -b am_empty
+0>0	git checkout -b am_not_exists
+0>0	git checkout -b am_session
+0>0	git checkout -b ambiguous
+0>0	git checkout -b ambiguous main
+0>0	git checkout -b ambiguous sub-b
+0>0	git checkout -b ambiguous_branch_and_file
+0>0	git checkout -b amend_last
+0>0	git checkout -b another
+0>0	git checkout -b another adder^
+0>0	git checkout -b another main
+0>0	git checkout -b another other
+0>0	git checkout -b anotherbranch three
+0>0	git checkout -b anothername
+0>0	git checkout -b apply-backend side2
+0>0	git checkout -b asherah main
+0>0	git checkout -b attr-source
+0>0	git checkout -b attr-tree
+0>0	git checkout -b autosquash
+0>0	git checkout -b autosquash_actual
+0>0	git checkout -b autosquash_expected
+0>0	git checkout -b b
+0>0	git checkout -b b init
+0>0	git checkout -b b main
+0>0	git checkout -b b1
+0>0	git checkout -b b1 main
+0>0	git checkout -b b1 origin
+0>0	git checkout -b b1 origin/b1
+0>0	git checkout -b b2
+0>0	git checkout -b b2 main
+0>0	git checkout -b b2 origin
+0>0	git checkout -b b2 origin/b2
+0>0	git checkout -b b2 p4/usecs/b2
+0>0	git checkout -b b3 origin
+0>0	git checkout -b b3 v1
+0>0	git checkout -b b4 origin
+0>0	git checkout -b b5 --track brokenbase
+0>0	git checkout -b b6 origin
+0>0	git checkout -b bar
+0>0	git checkout -b base
+0>0	git checkout -b base $E
+0>0	git checkout -b base-a main^
+0>0	git checkout -b base-b main^
+0>0	git checkout -b base3way topic_2
+0>0	git checkout -b baz
+0>0	git checkout -b baz a
+0>0	git checkout -b bb a
+0>0	git checkout -b behind-feature-branch feature-branch~1
+0>0	git checkout -b beta
+0>0	git checkout -b bin-main
+0>0	git checkout -b bin-side HEAD^
+0>0	git checkout -b binary
+0>0	git checkout -b bisect
+0>0	git checkout -b bisect_while_rebasing
+0>0	git checkout -b boop main
+0>0	git checkout -b boring base^
+0>0	git checkout -b br1 HEAD^
+0>0	git checkout -b br2 commit-C
+0>0	git checkout -b branch
+0>0	git checkout -b branch $(commit_oid $hash)
+0>0	git checkout -b branch B
+0>0	git checkout -b branch main
+0>0	git checkout -b branch$i
+0>0	git checkout -b branch$i initial
+0>0	git checkout -b branch-1
+0>0	git checkout -b branch-1 main
+0>0	git checkout -b branch-2
+0>0	git checkout -b branch-2 HEAD^1
+0>0	git checkout -b branch-2 main
+0>0	git checkout -b branch-and-tag-name
+0>0	git checkout -b branch-b
+0>0	git checkout -b branch-binary HEAD^
+0>0	git checkout -b branch-no-a Bx
+0>0	git checkout -b branch-text HEAD^
+0>0	git checkout -b branch1
+0>0	git checkout -b branch1 A
+0>0	git checkout -b branch1 HEAD^^
+0>0	git checkout -b branch1 main
+0>0	git checkout -b branch2
+0>0	git checkout -b branch2 F
+0>0	git checkout -b branch2 HEAD^
+0>0	git checkout -b branch2 HEAD^^
+0>0	git checkout -b branch2 branch1
+0>0	git checkout -b branch2 branch1...
+0>0	git checkout -b branch2 main
+0>0	git checkout -b branch3 A
+0>0	git checkout -b branch4 HEAD
+0>0	git checkout -b branch4 file1 2>err
+0>0	git checkout -b branch5 branch1 file1 2>err
+0>0	git checkout -b branchA
+0>0	git checkout -b branchA branch10
+0>0	git checkout -b branchX main
+0>0	git checkout -b branchY main
+0>0	git checkout -b brancha
+0>0	git checkout -b branchb
+0>0	git checkout -b branchwithstuff
+0>0	git checkout -b broken $HASH4
+0>0	git checkout -b brokenbase origin
+0>0	git checkout -b c
+0>0	git checkout -b c a
+0>0	git checkout -b c1
+0>0	git checkout -b cat
+0>0	git checkout -b changes
+0>0	git checkout -b changes2
+0>0	git checkout -b cherry_branch
+0>0	git checkout -b cherry_branch_second
+0>0	git checkout -b clean_branch HEAD^
+0>0	git checkout -b colon-in-label E
+0>0	git checkout -b commit-template-check
+0>0	git checkout -b commit-to-skip
+0>0	git checkout -b config-rebase-cousins main
+0>0	git checkout -b conflict
+0>0	git checkout -b conflict third
+0>0	git checkout -b conflict-$i
+0>0	git checkout -b conflict-branch A
+0>0	git checkout -b conflict-branch first
+0>0	git checkout -b conflict-fixup conflict-branch
+0>0	git checkout -b conflict-merge-use-theirs conflict-branch
+0>0	git checkout -b conflict-merge-use-theirs-interrupted conflict-branch
+0>0	git checkout -b conflict-squash conflict-branch
+0>0	git checkout -b conflict1 main
+0>0	git checkout -b conflict1 other
+0>0	git checkout -b conflict2 main
+0>0	git checkout -b conflict2 other
+0>0	git checkout -b conflict_branch HEAD^
+0>0	git checkout -b conflicting initial
+0>0	git checkout -b conflicting main~2
+0>0	git checkout -b conflicting-a main
+0>0	git checkout -b conflicting-b main
+0>0	git checkout -b conflicting-merge A
+0>0	git checkout -b conflicts O
+0>0	git checkout -b conflicts-branch A
+0>0	git checkout -b conflicts-in-merge H
+0>0	git checkout -b copy rein
+0>0	git checkout -b copy2 to-rebase-orig
+0>0	git checkout -b cousins main
+0>0	git checkout -b crash main
+0>0	git checkout -b cruft
+0>0	git checkout -b d a
+0>0	git checkout -b d b
+0>0	git checkout -b d-edit
+0>0	git checkout -b dead-end
+0>0	git checkout -b deepest base
+0>0	git checkout -b default topic
+0>0	git checkout -b default-base main
+0>0	git checkout -b delete
+0>0	git checkout -b delete HEAD^
+0>0	git checkout -b delete-base branch1
+0>0	git checkout -b delete-me main
+0>0	git checkout -b deletion main
+0>0	git checkout -b desc-branch
+0>0	git checkout -b dev
+0>0	git checkout -b dev foo
+0>0	git checkout -b dev2
+0>0	git checkout -b df
+0>0	git checkout -b df-conflict-1 base
+0>0	git checkout -b df-conflict-2 base
+0>0	git checkout -b df_conflict
+0>0	git checkout -b dir-not-in-way
+0>0	git checkout -b diverging
+0>0	git checkout -b dosfiles initial
+0>0	git checkout -b dosfiles-conf-keepcr initial
+0>0	git checkout -b dosfiles-conf-keepcr-override initial
+0>0	git checkout -b dosfiles-keep-cr initial
+0>0	git checkout -b dosfiles-keep-cr-continue initial
+0>0	git checkout -b dup-orig
+0>0	git checkout -b dup-side HEAD~3
+0>0	git checkout -b e bb
+0>0	git checkout -b ee
+0>0	git checkout -b eggs
+0>0	git checkout -b empty main
+0>0	git checkout -b empty-change-branch
+0>0	git checkout -b empty-commit
+0>0	git checkout -b empty-message-branch
+0>0	git checkout -b empty-topic HEAD^
+0>0	git checkout -b emptybranch primary
+0>0	git checkout -b execute
+0>0	git checkout -b experiment
+0>0	git checkout -b f bb
+0>0	git checkout -b f-edit d-edit^1
+0>0	git checkout -b failing-root-pick A
+0>0	git checkout -b fd-conflict base
+0>0	git checkout -b feature
+0>0	git checkout -b feature main
+0>0	git checkout -b feature-branch
+0>0	git checkout -b ff
+0>0	git checkout -b fifth
+0>0	git checkout -b file
+0>0	git checkout -b filemove
+0>0	git checkout -b first
+0>0	git checkout -b follower --track main
+0>0	git checkout -b foo
+0>0	git checkout -b foo  # or "git switch -c foo"  <1>
+0>0	git checkout -b foo koala/bear
+0>0	git checkout -b foo test2
+0>0	git checkout -b foo-branch
+0>0	git checkout -b foo-branch/a/b/c
+0>0	git checkout -b foo-dir/a/b/c
+0>0	git checkout -b foo-no-inherit koala/bear
+0>0	git checkout -b force-3way
+0>0	git checkout -b force-test
+0>0	git checkout -b force-updated
+0>0	git checkout -b fourth
+0>0	git checkout -b funny A
+0>0	git checkout -b funny-names-mergery side1d
+0>0	git checkout -b g init
+0>0	git checkout -b g/h/i -l main
+0>0	git checkout -b gitattributes
+0>0	git checkout -b headbranch
+0>0	git checkout -b hello
+0>0	git checkout -b interesting base^
+0>0	git checkout -b interrupted-squash conflict-branch
+0>0	git checkout -b interrupted-squash2 conflict-branch
+0>0	git checkout -b invalid_sub1 add_sub1
+0>0	git checkout -b issue1234
+0>0	git checkout -b junk
+0>0	git checkout -b junk2
+0>0	git checkout -b keep-merge second^
+0>0	git checkout -b labels main
+0>0	git checkout -b lamb
+0>0	git checkout -b last_branch
+0>0	git checkout -b left
+0>0	git checkout -b left base
+0>0	git checkout -b left-clean base
+0>0	git checkout -b left-conflict base
+0>0	git checkout -b lefter left
+0>0	git checkout -b local main
+0>0	git checkout -b local upstream
+0>0	git checkout -b local-branch
+0>0	git checkout -b log1
+0>0	git checkout -b log2
+0>0	git checkout -b long
+0>0	git checkout -b lorem
+0>0	git checkout -b lorem2 base3way
+0>0	git checkout -b lorem3 base3way
+0>0	git checkout -b lorem4 base3way
+0>0	git checkout -b lorem5 base3way
+0>0	git checkout -b mac_os
+0>0	git checkout -b mac_os_2
+0>0	git checkout -b mac_os_long_nfc_fn
+0>0	git checkout -b mac_os_long_nfd_fn
+0>0	git checkout -b main
+0>0	git checkout -b main p4/master
+0>0	git checkout -b main p4/usecs/b1
+0>0	git checkout -b main p4/usecs/b3
+0>0	git checkout -b main-sub topic
+0>0	git checkout -b main2 main
+0>0	git checkout -b mainline HEAD^
+0>0	git checkout -b map
+0>0	git checkout -b marks main
+0>0	git checkout -b master
+0>0	git checkout -b master FETCH_HEAD
+0>0	git checkout -b master p4/master
+0>0	git checkout -b merge
+0>0	git checkout -b merge empty-branch
+0>0	git checkout -b merge left
+0>0	git checkout -b merge-$side base
+0>0	git checkout -b merge-backend side2
+0>0	git checkout -b merge-branch-1 HEAD~1
+0>0	git checkout -b merge-branch-2 HEAD~1
+0>0	git checkout -b merge-c H
+0>0	git checkout -b merge-c-with-strategy H
+0>0	git checkout -b merge-delay-backend side2
+0>0	git checkout -b merge-left other~2
+0>0	git checkout -b merge-right second~1
+0>0	git checkout -b merge-tip merge-left
+0>0	git checkout -b merge_conflict_gitmodules
+0>0	git checkout -b merger main
+0>0	git checkout -b mergery side1c
+0>0	git checkout -b mode initial
+0>0	git checkout -b modechange HEAD^
+0>0	git checkout -b modified-sub main-sub
+0>0	git checkout -b modify
+0>0	git checkout -b modify_sub1 add_sub1
+0>0	git checkout -b modify_sub1_recursively
+0>0	git checkout -b moo-bar/a
+0>0	git checkout -b move-to-b delete-base
+0>0	git checkout -b move-to-c delete-base
+0>0	git checkout -b moves-main
+0>0	git checkout -b moves-side moves-start
+0>0	git checkout -b multi-fixup E
+0>0	git checkout -b multi-line-subject
+0>0	git checkout -b my-bar refs/remotes/bar
+0>0	git checkout -b my-feature-branch -t origin/my-feature-branch
+0>0	git checkout -b my-topic-branch
+0>0	git checkout -b my-topic-branch main
+0>0	git checkout -b my-translation
+0>0	git checkout -b mybranch remotes/git-svn
+0>0	git checkout -b new
+0>0	git checkout -b new A
+0>0	git checkout -b new my-side@{u}
+0>0	git checkout -b new origin
+0>0	git checkout -b new-branch
+0>0	git checkout -b new-branch-1
+0>0	git checkout -b new-branch-2
+0>0	git checkout -b new-branch-a
+0>0	git checkout -b new-branch-c
+0>0	git checkout -b new-main
+0>0	git checkout -b new-name
+0>0	git checkout -b new1
+0>0	git checkout -b new_branch
+0>0	git checkout -b new_branch main
+0>0	git checkout -b newbranch
+0>0	git checkout -b newbranch main^
+0>0	git checkout -b newbranch main^{tree}
+0>0	git checkout -b newhead mergeme~1
+0>0	git checkout -b newresolution newside1
+0>0	git checkout -b newtag
+0>0	git checkout -b next
+0>0	git checkout -b next main
+0>0	git checkout -b no-config topic
+0>0	git checkout -b no-conflict-branch A
+0>0	git checkout -b no-ff-branch A
+0>0	git checkout -b no-rebase-merges E
+0>0	git checkout -b noff
+0>0	git checkout -b non-desc-branch
+0>0	git checkout -b nondeterminism
+0>0	git checkout -b noop
+0>0	git checkout -b not-foo-branch/a
+0>0	git checkout -b not-foo-dir/a
+0>0	git checkout -b not-the-feature-branch unrelated-onto-branch
+0>0	git checkout -b note initial
+0>0	git checkout -b notsame main
+0>0	git checkout -b o/bar b
+0>0	git checkout -b o/foo
+0>0	git checkout -b octo-other other
+0>0	git checkout -b octo-second second
+0>0	git checkout -b octopus-a
+0>0	git checkout -b octopus-a main
+0>0	git checkout -b octopus-b
+0>0	git checkout -b octopus-b main
+0>0	git checkout -b old-branch
+0>0	git checkout -b one
+0>0	git checkout -b one HEAD^
+0>0	git checkout -b only-shared
+0>0	git checkout -b onto-label E
+0>0	git checkout -b order-file-side1 order-file-start
+0>0	git checkout -b order-file-side2 order-file-start
+0>0	git checkout -b order-file-start main
+0>0	git checkout -b orig-head topic
+0>0	git checkout -b origin/previous two
+0>0	git checkout -b other
+0>0	git checkout -b other HEAD^
+0>0	git checkout -b other HEAD~5
+0>0	git checkout -b other main^
+0>0	git checkout -b other parent1/foreign
+0>0	git checkout -b other-branch
+0>0	git checkout -b other/three main
+0>0	git checkout -b other2 HEAD~8
+0>0	git checkout -b other_branch
+0>0	git checkout -b ours HEAD
+0>0	git checkout -b override-config-no-rebase-cousins E
+0>0	git checkout -b override-config-rebase-cousins E
+0>0	git checkout -b p0006-ballast
+0>0	git checkout -b para HEAD^
+0>0	git checkout -b parallel $HASH1
+0>0	git checkout -b part2-branch
+0>0	git checkout -b partial no-children
+0>0	git checkout -b patchid
+0>0	git checkout -b pathspec main
+0>0	git checkout -b plain main
+0>0	git checkout -b plain-bad main
+0>0	git checkout -b plain-fail main
+0>0	git checkout -b plain-nokey main
+0>0	git checkout -b plain-shallow main
+0>0	git checkout -b plain-x509 main
+0>0	git checkout -b plain-x509-bad main
+0>0	git checkout -b plain-x509-nokey main
+0>0	git checkout -b post-rewrite H
+0>0	git checkout -b preserve-from main~1
+0>0	git checkout -b prev HEAD^
+0>0	git checkout -b private/branch main
+0>0	git checkout -b progress H
+0>0	git checkout -b psuh origin/master
+0>0	git checkout -b public/branch main
+0>0	git checkout -b quiet topic
+0>0	git checkout -b quit-cleans-refs-rewritten H
+0>0	git checkout -b rama-de-árbol
+0>0	git checkout -b reach
+0>0	git checkout -b rearrange initial
+0>0	git checkout -b rebase-me root
+0>0	git checkout -b rebase-merges-onto to-rebase
+0>0	git checkout -b rebase-onto to-rebase
+0>0	git checkout -b rebase_conflicts
+0>0	git checkout -b rebase_i_conflicts
+0>0	git checkout -b rebase_i_edit
+0>0	git checkout -b rebased-feature-branch feature-branch
+0>0	git checkout -b rebuild-0 main
+0>0	git checkout -b rebuild-1 main
+0>0	git checkout -b recursive-a base-a
+0>0	git checkout -b recursive-a recursive-base
+0>0	git checkout -b recursive-b base-b
+0>0	git checkout -b recursive-b recursive-base
+0>0	git checkout -b recursive-base
+0>0	git checkout -b red-white red
+0>0	git checkout -b reflogskip
+0>0	git checkout -b related-onto-branch main
+0>0	git checkout -b release
+0>0	git checkout -b remote
+0>0	git checkout -b remote main
+0>0	git checkout -b removal HEAD^
+0>0	git checkout -b remove_sub1 add_sub1
+0>0	git checkout -b rename
+0>0	git checkout -b rename HEAD^
+0>0	git checkout -b rename-base base
+0>0	git checkout -b rename-in-to-out rename-base
+0>0	git checkout -b rename-one HEAD~1
+0>0	git checkout -b rename-out-to-in rename-base
+0>0	git checkout -b rename-out-to-out rename-base
+0>0	git checkout -b rename-the-ring
+0>0	git checkout -b rename_branch
+0>0	git checkout -b rename_sub
+0>0	git checkout -b renamed-file-has-conflicts dir-in-way~1
+0>0	git checkout -b renamed-file-has-no-conflicts dir-in-way~1
+0>0	git checkout -b renamer
+0>0	git checkout -b renamer side^
+0>0	git checkout -b replace_directory_with_sub1
+0>0	git checkout -b replace_file_with_sub1
+0>0	git checkout -b replace_sub1_with_directory add_sub1
+0>0	git checkout -b replace_sub1_with_file add_sub1
+0>0	git checkout -b rerere A
+0>0	git checkout -b reset-test
+0>0	git checkout -b reset-test base
+0>0	git checkout -b reset-test update-deep
+0>0	git checkout -b resolution side1
+0>0	git checkout -b revert-c99 master
+0>0	git checkout -b revwalk origin/master
+0>0	git checkout -b reword-branch primary
+0>0	git checkout -b reword-now-root-branch primary
+0>0	git checkout -b reword-original-root-branch primary
+0>0	git checkout -b right
+0>0	git checkout -b right base
+0>0	git checkout -b righter right
+0>0	git checkout -b rm
+0>0	git checkout -b root$i five
+0>0	git checkout -b same main
+0>0	git checkout -b same-feature-branch feature-branch
+0>0	git checkout -b second
+0>0	git checkout -b second C
+0>0	git checkout -b second main
+0>0	git checkout -b second main^
+0>0	git checkout -b second two/main^0
+0>0	git checkout -b second-rename HEAD~1
+0>0	git checkout -b second-rename-redo HEAD~1
+0>0	git checkout -b second_branch
+0>0	git checkout -b seen main
+0>0	git checkout -b seq
+0>0	git checkout -b several_commits
+0>0	git checkout -b several_edits
+0>0	git checkout -b shared
+0>0	git checkout -b shown
+0>0	git checkout -b shy-diff
+0>0	git checkout -b side
+0>0	git checkout -b side $HASH4
+0>0	git checkout -b side HEAD^
+0>0	git checkout -b side HEAD^^
+0>0	git checkout -b side HEAD~4
+0>0	git checkout -b side first
+0>0	git checkout -b side initial
+0>0	git checkout -b side main
+0>0	git checkout -b side main^
+0>0	git checkout -b side my-topic-branch
+0>0	git checkout -b side-$i main~$i
+0>0	git checkout -b side-a branch-point
+0>0	git checkout -b side-b branch-point
+0>0	git checkout -b side-bad
+0>0	git checkout -b side-branch
+0>0	git checkout -b side-merge
+0>0	git checkout -b side-signed
+0>0	git checkout -b side-unsigned
+0>0	git checkout -b side-untrusted
+0>0	git checkout -b side-with-commit HEAD^
+0>0	git checkout -b side2
+0>0	git checkout -b side2 main
+0>0	git checkout -b sidebranch two
+0>0	git checkout -b signed
+0>0	git checkout -b signed main
+0>0	git checkout -b signed-expiry-ssh
+0>0	git checkout -b signed-ssh
+0>0	git checkout -b signed-ssh main
+0>0	git checkout -b signed-subkey main
+0>0	git checkout -b signed-x509 main
+0>0	git checkout -b simple
+0>0	git checkout -b simple main
+0>0	git checkout -b simple marks~2
+0>0	git checkout -b simple-rename
+0>0	git checkout -b simplify HEAD^
+0>0	git checkout -b six.1
+0>0	git checkout -b six.2 HEAD^
+0>0	git checkout -b skip-blank-lines E
+0>0	git checkout -b skip-comments E
+0>0	git checkout -b some-branch
+0>0	git checkout -b some-squashes
+0>0	git checkout -b some/topic
+0>0	git checkout -b someref main
+0>0	git checkout -b source main
+0>0	git checkout -b source-b HEAD^
+0>0	git checkout -b source-conflict HEAD~1
+0>0	git checkout -b source2 main
+0>0	git checkout -b spam
+0>0	git checkout -b split_commit
+0>0	git checkout -b squash-fixup E
+0>0	git checkout -b squash-works no-conflict-branch
+0>0	git checkout -b stash1 main
+0>0	git checkout -b stash2 main
+0>0	git checkout -b statushints_disabled
+0>0	git checkout -b stops1 other
+0>0	git checkout -b stops2 other
+0>0	git checkout -b stuff
+0>0	git checkout -b sub-b
+0>0	git checkout -b sub-b main
+0>0	git checkout -b sub-bc sub-b
+0>0	git checkout -b sub-c main
+0>0	git checkout -b sub-c sub-a
+0>0	git checkout -b sub-cb sub-c
+0>0	git checkout -b sub-d sub-b
+0>0	git checkout -b sub-g sub-c)
+0>0	git checkout -b submod-branch1
+0>0	git checkout -b submod-main
+0>0	git checkout -b subspace-x main
+0>0	git checkout -b subspace/one main
+0>0	git checkout -b subspace/two main
+0>0	git checkout -b super-sub2-only
+0>0	git checkout -b super10.a
+0>0	git checkout -b super10.b
+0>0	git checkout -b svn remotes/origin/trunk
+0>0	git checkout -b sym-a side-a
+0>0	git checkout -b sym-b side-b
+0>0	git checkout -b t refs/remotes/git-svn
+0>0	git checkout -b t_ambiguous_branch_and_file
+0>0	git checkout -b tag-branch main
+0>0	git checkout -b tagged main
+0>0	git checkout -b tagged-bad main
+0>0	git checkout -b tagged-fail main
+0>0	git checkout -b tagged-nokey main
+0>0	git checkout -b tagged-x509 main
+0>0	git checkout -b tagged-x509-bad main
+0>0	git checkout -b tagged-x509-nokey main
+0>0	git checkout -b tangle HEAD~6
+0>0	git checkout -b test
+0>0	git checkout -b test HEAD^
+0>0	git checkout -b test copy^
+0>0	git checkout -b test$n HEAD^
+0>0	git checkout -b test$test_count branch1
+0>0	git checkout -b test$test_count move-to-c
+0>0	git checkout -b test$test_count order-file-side2
+0>0	git checkout -b test$test_count.a branch1
+0>0	git checkout -b test$test_count.a test$test_count
+0>0	git checkout -b test$test_count.b test$test_count
+0>0	git checkout -b test$test_count.c main
+0>0	git checkout -b test$test_count.d main
+0>0	git checkout -b test${test_count}_a HEAD~
+0>0	git checkout -b test${test_count}_b main
+0>0	git checkout -b test-ambiguous b
+0>0	git checkout -b test-backward e
+0>0	git checkout -b test-branch
+0>0	git checkout -b test-branch rename-base
+0>0	git checkout -b test-forward b
+0>0	git checkout -b test-merge side
+0>0	git checkout -b test-no-merge-base g
+0>0	git checkout -b test-nonforward-a b
+0>0	git checkout -b test-nonforward-b b
+0>0	git checkout -b test-onto branch2
+0>0	git checkout -b test-orig-head A
+0>0	git checkout -b test-refs-not-removed no-conflict-branch
+0>0	git checkout -b test-refs-not-removed2 no-conflict-branch
+0>0	git checkout -b test-refs-not-removed3 no-conflict-branch
+0>0	git checkout -b test-reupdate
+0>0	git checkout -b test2 c
+0>0	git checkout -b test_branch HEAD~2
+0>0	git checkout -b tetrabranch normalmerge
+0>0	git checkout -b third B
+0>0	git checkout -b third main
+0>0	git checkout -b third second^
+0>0	git checkout -b three
+0>0	git checkout -b throwaway main
+0>0	git checkout -b tip
+0>0	git checkout -b tmp HEAD~
+0>0	git checkout -b tmp rebase-me
+0>0	git checkout -b to-cherry-pick
+0>0	git checkout -b to-push
+0>0	git checkout -b to-rebase
+0>0	git checkout -b to-rebase-ff
+0>0	git checkout -b top lefter
+0>0	git checkout -b top-b main
+0>0	git checkout -b top-bc top-b
+0>0	git checkout -b top-c main
+0>0	git checkout -b top-cb top-c
+0>0	git checkout -b topic
+0>0	git checkout -b topic HEAD^
+0>0	git checkout -b topic O
+0>0	git checkout -b topic initial
+0>0	git checkout -b topic main
+0>0	git checkout -b topic origin/master
+0>0	git checkout -b topic side
+0>0	git checkout -b topic$i main
+0>0	git checkout -b topic-b master
+0>0	git checkout -b topic-c master
+0>0	git checkout -b topic-sub
+0>0	git checkout -b topic/1
+0>0	git checkout -b topic/2
+0>0	git checkout -b topic1
+0>0	git checkout -b topic1 main
+0>0	git checkout -b topic2
+0>0	git checkout -b topic2 main
+0>0	git checkout -b topicA master
+0>0	git checkout -b topicB master
+0>0	git checkout -b topic_2
+0>0	git checkout -b topic_2 first
+0>0	git checkout -b torebase branch1
+0>0	git checkout -b torebase my-topic-branch^
+0>0	git checkout -b track2
+0>0	git checkout -b tracked-branch
+0>0	git checkout -b transient_branch
+0>0	git checkout -b tweak1 side1
+0>0	git checkout -b two
+0>0	git checkout -b two HEAD^
+0>0	git checkout -b two main
+0>0	git checkout -b unchanged-branch
+0>0	git checkout -b unixfiles-conf-keepcr-override initial
+0>0	git checkout -b unrelated
+0>0	git checkout -b unrelated-onto-branch main
+0>0	git checkout -b update main
+0>0	git checkout -b update-$dir base
+0>0	git checkout -b update-refs no-conflict-branch
+0>0	git checkout -b update-refs-with-merge no-conflict-branch
+0>0	git checkout -b upstream
+0>0	git checkout -b upstream main
+0>0	git checkout -b upstream-branch
+0>0	git checkout -b upstream-other -t upstream-branch
+0>0	git checkout -b upstream-with-a2 $base
+0>0	git checkout -b valid_sub1
+0>0	git checkout -b wer HEAD^
+0>0	git checkout -b white-blue white
+0>0	git checkout -b wide $OLD_COMMIT
+0>0	git checkout -b with-a-strategy F
+0>0	git checkout -b with-camel
+0>0	git checkout -b with-conflicting-fixup
+0>0	git checkout -b with-conflicts HEAD^
+0>0	git checkout -b with-crlf
+0>0	git checkout -b with-exec H
+0>0	git checkout -b with-graft-file
+0>0	git checkout -b with-submodule
+0>0	git checkout -b with_space main~
+0>0	git checkout -b work
+0>0	git checkout -b work other
+0>0	git checkout -b work2
+0>0	git checkout -b work3 other
+0>0	git checkout -b xb main
+0>0	git checkout -b xbc xb --
+0>0	git checkout -b xc main
+0>0	git checkout -b xcb xc --
+0>0	git checkout -b yetanotherbranch four
+0>2	git checkout -f
+2>2	git checkout -f "$1"
+2>2	git checkout -f "$1^0"
+2>2	git checkout -f "$c1"
+2>2	git checkout -f "$c2"
+2>2	git checkout -f "$c4"
+2>2	git checkout -f "$c6"
+2>2	git checkout -f $branch
+2>2	git checkout -f $branch_merge^2
+2>2	git checkout -f $us
+0>0	git checkout -f -
+0>0	git checkout -f --detach feature-branch
+0>0	git checkout -f --detach pre-rebase
+0>0	git checkout -f --detach topic
+0>2	git checkout -f --orphan abort-stat-info
+0>2	git checkout -f --orphan initial-branch
+0>2	git checkout -f --orphan orphan
+0>2	git checkout -f --orphan skip-stat-info
+0>0	git checkout -f --recurse-submodules initial
+0>2	git checkout -f -B base
+0>0	git checkout -f -B main E
+0>2	git checkout -f -b empty-base
+0>0	git checkout -f -b fails-to-rebase HEAD^
+2>0	git checkout -f -b merge-$type update-deep
+0>0	git checkout -f -b mybranch remotes/git-svn
+0>0	git checkout -f -b mybranch2 remotes/git-svn
+0>0	git checkout -f -b mybranch3 remotes/git-svn
+0>0	git checkout -f -b mybranch4 remotes/git-svn
+0>0	git checkout -f -b mybranch5 remotes/git-svn
+0>0	git checkout -f -b symlink start
+0>0	git checkout -f -b test-rmdir remotes/git-svn
+0>0	git checkout -f 06aea6a5f78339c71571e148c8f3bf2a48d4edf4
+0>0	git checkout -f HEAD
+0>0	git checkout -f HEAD -- file1
+0>0	git checkout -f HEAD~
+0>0	git checkout -f a-branch
+0>0	git checkout -f a2
+0>0	git checkout -f base
+0>0	git checkout -f change1
+0>0	git checkout -f copy
+0>0	git checkout -f delete
+0>0	git checkout -f f6438c66a065bc2a43f24f636e46e688ae0f4eee
+0>0	git checkout -f feature-branch
+0>0	git checkout -f fild file filf
+0>0	git checkout -f first
+0>0	git checkout -f foo-baz-renamed-from-foo
+0>0	git checkout -f foo-becomes-a-directory
+0>0	git checkout -f foo-becomes-binary
+0>0	git checkout -f foo-symlinked-to-bar
+0>0	git checkout -f fourth-signed^0
+0>0	git checkout -f init
+0>0	git checkout -f initial
+0>0	git checkout -f lorem2
+0>0	git checkout -f main
+0>0	git checkout -f main && git clean -f
+0>0	git checkout -f master
+0>0	git checkout -f my-topic-branch
+0>0	git checkout -f preimage^0
+0>0	git checkout -f refs/remotes/origin/_jenkins_local_branch
+0>0	git checkout -f removed
+0>0	git checkout -f rename
+0>0	git checkout -f renamer
+0>0	git checkout -f side
+0>0	git checkout -f side1
+0>0	git checkout -f simple
+0>0	git checkout -f skip-reference
+0>0	git checkout -f start
+0>0	git checkout -f start^0
+0>0	git checkout -f to-rebase"
+0>0	git checkout -f top
+0>0	git checkout -f topic
+0>0	git checkout -f unrelated-onto-branch^
+0>0	git checkout -f update
+0>0	git checkout -f yellow
+0>2	git checkout -f));
+0>0	git checkout -l --orphan eta
+0>0	git checkout -l --orphan zeta
+0>0	git checkout -lb gamma
+0>0	git checkout -m -- both.txt
+0>0	git checkout -m -- each.txt
+0>0	git checkout -m -- fild file filf
+0>0	git checkout -m HEAD -- file
+0>0	git checkout -m a
+0>0	git checkout -m arm
+0>0	git checkout -m b
+0>0	git checkout -m branch3
+0>0	git checkout -m fi/le
+0>0	git checkout -m le)
+0>0	git checkout -m main
+0>0	git checkout -m mytopic
+0>0	git checkout -m renamer
+0>0	git checkout -m side >messages
+0>0	git checkout -m simple
+0>0	git checkout -m text
+0>0	git checkout -m work
+0>0	git checkout -p
+0>0	git checkout -p $(test_oid empty_tree) --
+0>0	git checkout -p $opt >output
+0>0	git checkout -p -- dir
+0>0	git checkout -p --overlay HEAD 2>actual
+0>0	git checkout -p HEAD^
+0>0	git checkout -p HEAD^ -- dir
+0>0	git checkout -p HEAD^...
+0>0	git checkout -p added-file -- >actual
+0>0	git checkout -p dir
+0>0	git checkout -p foo 2>stderr
+0>0	git checkout -p foo)
+0>0	git checkout -q "$branch" -- || exit 1
+0>0	git checkout -q "$last_head" --
+0>0	git checkout -q "$parent1^0"
+0>2	git checkout -q $commit -- .
+0>0	git checkout -q -B "$git_ref" "origin/${git_ref}"
+0>0	git checkout -q -f main
+0>0	git checkout -q -f mode
+0>0	git checkout -q -f modeother
+0>0	git checkout -q -f squashed
+0>0	git checkout -q A^0
+0>0	git checkout -q B^0
+0>0	git checkout -q C^0
+0>0	git checkout -q E^0
+0>0	git checkout -q FETCH_HEAD
+0>0	git checkout -q HEAD^
+0>0	git checkout -q HEAD^ 2>actual
+0>0	git checkout -q HEAD^^
+0>0	git checkout -q avoid-unnecessary-update-1^0
+0>0	git checkout -q avoid-unnecessary-update-2^0
+0>0	git checkout -q br_ballast
+0>0	git checkout -q br_ballast_alias
+0>0	git checkout -q br_ballast_plus_1
+0>0	git checkout -q br_base
+0>0	git checkout -q dir-in-way^0
+0>0	git checkout -q first-rename-redo^0
+0>0	git checkout -q first-rename^0
+0>0	git checkout -q main 2>actual
+0>0	git checkout -q main^0
+0>0	git checkout -q main^{}
+0>0	git checkout -q master
+0>0	git checkout -q modeother^{}
+0>0	git checkout -q newhead^0
+0>0	git checkout -q nick-testcase^0
+0>0	git checkout -q origin/A
+0>0	git checkout -q other
+0>0	git checkout -q other^{}
+0>0	git checkout -q p4/master)
+0>0	git checkout -q rename-dest^0
+0>0	git checkout -q rename-one^0
+0>0	git checkout -q renamed-file-has-conflicts^0
+0>0	git checkout -q renamed-file-has-no-conflicts^0
+0>0	git checkout -q sub
+0>0	git checkout -q top 2>actual
+0>0	git checkout -t -b another main
+0>0	git checkout -t -b other main
+0>0	git checkout -t -b side
+0>2	git checkout .
+0>2	git checkout . 2>err
+0>0	git checkout ... ; } f"
+0>0	git checkout ...main
+0>0	git checkout .gitignore
+0>0	git checkout 0_p && git merge --no-ff 0_s -m 0_G
+0>0	git checkout 1
+0>0	git checkout 1 -b L
+0>0	git checkout 1 -b merge
+0>0	git checkout 1_p && git merge --no-ff 1_q -m 1_E
+0>0	git checkout 1_p && git merge --no-ff 1_r -m 1_G
+0>0	git checkout 2
+0>0	git checkout 2>errors
+0>0	git checkout 2_p && git merge --no-ff 2_s -m 2_K
+0>0	git checkout 2_q
+0>0	git checkout 3
+0>0	git checkout 3_p && git merge --no-ff 3_q -m 3_F
+0>0	git checkout 3_p && git merge --no-ff 3_r -m 3_H
+0>0	git checkout 3_q && git merge --no-ff 3_r -m 3_E
+0>0	git checkout 3_r && test_commit 3_G
+0>0	git checkout 4
+0>0	git checkout 4 -b crossover
+0>0	git checkout 4b186196dd )
+0>0	git checkout 5_p
+0>0	git checkout 5_q && test_commit 5_C
+0>0	git checkout 5_q && test_commit 5_F
+0>0	git checkout 5_r
+0>0	git checkout 5_r && test_commit 5_D
+0>0	git checkout 6_1
+0>0	git checkout 6_2 && test_commit 6_D
+0>0	git checkout 6_3
+0>0	git checkout 6_3 && test_commit 6_E
+0>0	git checkout 6_4 && test_commit 6_G
+0>0	git checkout ; if ... } f"
+0>0	git checkout <branch>
+0>0	git checkout <start-point>`.  This allows you to start a new history
+0>0	git checkout @^ && git merge --no-ff 0_q 0_r 0_t 0_p -m 0_H
+0>0	git checkout @^^ && git merge --no-ff 1_p -m 1_H
+0>0	git checkout @^^ && git merge --no-ff 3_p -m 3_J
+0>0	git checkout @^^ && git merge --no-ff 4_s -m 4_H
+0>0	git checkout @^^ && git merge --no-ff _p -m H
+0>0	git checkout @{-12}
+0>0	git checkout @{-1}
+0>0	git checkout @{-2}
+0>0	git checkout @{-3}
+0>0	git checkout @{-4}
+0>0	git checkout @{upstream}
+0>0	git checkout @{u}
+0>0	git checkout A
+0>0	git checkout A B
+0>0	git checkout A B C
+0>0	git checkout AA_A
+0>0	git checkout AA_B
+0>0	git checkout AA_M
+0>0	git checkout A^0
+0>0	git checkout B
+0>0	git checkout B -- b
+0>0	git checkout B1
+0>0	git checkout B2
+0>0	git checkout B^0
+0>0	git checkout C
+0>0	git checkout C -- a c
+0>0	git checkout C^0
+0>0	git checkout D
+0>0	git checkout D1^0
+0>0	git checkout D2^0
+0>0	git checkout DWIMery' '
+0>0	git checkout D^0
+0>0	git checkout E
+0>0	git checkout E1^0
+0>0	git checkout E2^0
+0>0	git checkout E^0
+0>0	git checkout F
+0>0	git checkout G
+0>0	git checkout HEAD
+0>2	git checkout HEAD -- "$file"
+0>2	git checkout HEAD -- $SPARSE_CONE/a"
+0>2	git checkout HEAD -- $test_file
+0>0	git checkout HEAD -- '*skipped'
+0>0	git checkout HEAD -- ..
+0>0	git checkout HEAD -- ../../Makefile'
+0>0	git checkout HEAD -- ../../file0 )'
+0>0	git checkout HEAD -- ../dir1/../dir1/file1
+0>0	git checkout HEAD -- ../dir2/file2
+0>0	git checkout HEAD -- ../file0
+0>0	git checkout HEAD -- ../file0'
+0>0	git checkout HEAD -- ./file0 )'
+0>0	git checkout HEAD -- baz
+0>0	git checkout HEAD -- ci/config || : ignore
+0>0	git checkout HEAD -- dir1
+0>0	git checkout HEAD -- dir1/file1
+0>0	git checkout HEAD -- file
+0>0	git checkout HEAD -- file0
+0>0	git checkout HEAD -- file1 file2
+0>0	git checkout HEAD -- unrelated
+0>0	git checkout HEAD >actual 2>&1
+0>0	git checkout HEAD file && echo >>file && git add file
+0>0	git checkout HEAD foo
+0>0	git checkout HEAD hello
+0>0	git checkout HEAD main -- 2>actual
+0>0	git checkout HEAD nonempty empty
+0>0	git checkout HEAD submodule
+0>0	git checkout HEAD@{1} po/xx.po
+0>0	git checkout HEAD^
+0>0	git checkout HEAD^ && echo 4 >elif
+0>0	git checkout HEAD^ && git rev-parse HEAD >../expected )
+0>0	git checkout HEAD^ -- .gitmodules
+0>2	git checkout HEAD^ .
+0>0	git checkout HEAD^ 2>err.out
+0>0	git checkout HEAD^ 2>stderr
+0>0	git checkout HEAD^ submodule
+0>0	git checkout HEAD^)
+0>0	git checkout HEAD^0
+0>0	git checkout HEAD^^
+0>0	git checkout HEAD^^)
+0>0	git checkout HEAD^{}
+0>0	git checkout HEAD~
+0>2	git checkout HEAD~ "${CURRENT_FILENAME}"
+0>0	git checkout HEAD~1
+0>0	git checkout HEAD~1 -- '*skipped'
+0>2	git checkout HEAD~1 .
+0>0	git checkout HEAD~2
+0>0	git checkout HEAD~3
+0>0	git checkout HEAD~4
+0>0	git checkout Initial
+0>0	git checkout L
+0>0	git checkout L1
+0>0	git checkout L1 content
+0>0	git checkout L1^0
+0>0	git checkout L2^0
+0>0	git checkout L3^0
+0>0	git checkout L^0
+0>0	git checkout MM1
+0>0	git checkout MMR
+0>0	git checkout Q
+0>0	git checkout R
+0>0	git checkout R1 content
+0>0	git checkout R1^0
+0>0	git checkout REVISION && git grep expression
+0>0	git checkout TAG_F1_1
+0>0	git checkout TAG_F1_2
+0>0	git checkout TAG_F1_ONLY
+0>0	git checkout TAG_WITH\$_SHELL_CHAR
+0>0	git checkout UU_A
+0>0	git checkout UU_ANC
+0>0	git checkout UU_B
+0>0	git checkout UU_M
+0>0	git checkout X
+0>0	git checkout _p && git merge --no-ff _q _r -m E
+0>0	git checkout _p && git merge --no-ff _r -m G
+0>0	git checkout _r && test_commit F
+0>0	git checkout `git describe --abbrev=0 --tags --match "v[0-9]*" $(git rev-list --tags --max-count=1)
+0>0	git checkout a
+0>0	git checkout a^0
+0>0	git checkout ab_resolution
+0>0	git checkout abbrevcmd
+0>0	git checkout add-add
+0>0	git checkout added-submodule
+0>0	git checkout adder^0
+0>0	git checkout ai/topic ;# or "git checkout -b ai/topic master"
+0>0	git checkout all
+0>0	git checkout already-upstream
+0>0	git checkout ambiguity 2>stderr
+0>0	git checkout ambiguous_branch_and_file 2>err
+0>0	git checkout another
+0>0	git checkout another...main
+0>0	git checkout atag
+0>0	git checkout attr-source
+0>0	git checkout autosquash
+0>0	git checkout b
+0>0	git checkout b-file
+0>0	git checkout b-symlink
+0>0	git checkout b1
+0>0	git checkout b1 >/dev/null
+0>0	git checkout b1^
+0>0	git checkout b2
+0>0	git checkout b5
+0>0	git checkout b5 >/dev/null
+0>0	git checkout b6
+0>0	git checkout b6 >/dev/null
+0>0	git checkout b^0
+0>0	git checkout bar
+0>0	git checkout base
+0>0	git checkout base -- deep/deeper2/a
+0>0	git checkout base -- foo
+0>0	git checkout baseline^0
+0>0	git checkout baz
+0>0	git checkout bc_resolution
+0>0	git checkout before_sub2
+0>0	git checkout behind
+0>0	git checkout blue
+0>0	git checkout bogus/fetched
+0>0	git checkout both
+0>0	git checkout br1
+0>0	git checkout branch
+0>0	git checkout branch 2>out
+0>0	git checkout branch foo
+0>0	git checkout branch$i
+0>0	git checkout branch-a
+0>0	git checkout branch-no-a
+0>0	git checkout branch-one
+0>0	git checkout branch-two
+0>0	git checkout branch1
+0>0	git checkout branch1-scratch
+0>0	git checkout branch2
+0>0	git checkout branch3
+0>0	git checkout branch4
+0>0	git checkout branch^
+0>0	git checkout branch^0
+0>0	git checkout broken
+0>0	git checkout c
+0>0	git checkout c1.c
+0>0	git checkout c2
+0>0	git checkout c2.c
+0>0	git checkout c^0
+0>0	git checkout change
+0>0	git checkout change+rename
+0>0	git checkout changes
+0>0	git checkout cherry_branch
+0>0	git checkout child && git checkout --detach HEAD^0 >actual 2>&1
+0>0	git checkout child && git checkout HEAD^0 >actual 2>&1
+0>0	git checkout child && git checkout HEAD^0 >expect.advice 2>&1
+0>0	git checkout child && git checkout HEAD^0 >expect.no-advice 2>&1
+0>0	git checkout child >stdout
+0>0	git checkout child^
+0>0	git checkout collateral
+0>0	git checkout collide
+0>0	git checkout commit2
+0>0	git checkout conflict
+0>0	git checkout conflict-a
+0>0	git checkout conflict-b
+0>0	git checkout conflict-branch
+0>0	git checkout conflict1
+0>0	git checkout conflict_second
+0>0	git checkout conflicting-G
+0>0	git checkout conflicting-a
+0>0	git checkout conflicts
+0>0	git checkout copiable
+0>0	git checkout copy
+0>0	git checkout crlfinrepo
+0>0	git checkout current
+0>0	git checkout d
+0>0	git checkout deepest
+0>0	git checkout default
+0>0	git checkout default-base
+0>0	git checkout delete^0
+0>0	git checkout derived
+0>0	git checkout descriptive-branch
+0>0	git checkout df-1
+0>0	git checkout df-2
+0>0	git checkout df-3
+0>0	git checkout df_conflict^{commit}
+0>0	git checkout diff-in-message
+0>0	git checkout dwim-arg
+0>0	git checkout dwim-arg2 --
+0>0	git checkout e1/e2/r1
+0>0	git checkout eggs
+0>0	git checkout empty
+0>0	git checkout empty-branch
+0>0	git checkout empty-commit^
+0>0	git checkout empty-message-merge
+0>0	git checkout f-edit^0
+0>0	git checkout f.$Adiarnfc
+0>0	git checkout f.$Odiarnfc
+0>0	git checkout f.$Odiarnfd
+0>0	git checkout fast-forward
+0>0	git checkout fd_conflict
+0>0	git checkout feature
+0>0	git checkout feature-branch
+0>0	git checkout feature_a
+0>0	git checkout feature_b
+0>0	git checkout feature_c
+0>0	git checkout ff
+0>0	git checkout fiddler-branch
+0>0	git checkout fild file filf
+0>0	git checkout file
+0>0	git checkout file0
+0>0	git checkout file1
+0>0	git checkout filemove
+0>0	git checkout first
+0>0	git checkout follower
+0>0	git checkout follower >actual
+0>0	git checkout foo
+0>0	git checkout foo 2>stderr
+0>0	git checkout foo-back-to-file
+0>0	git checkout foo/bar/baz
+0>0	git checkout foo/bar/baz^{commit}
+0>0	git checkout fooey
+0>0	git checkout force-updated
+0>0	git checkout fork
+0>0	git checkout fork^0
+0>0	git checkout from-topic_2
+0>0	git checkout fromtag
+0>0	git checkout goodbye
+0>0	git checkout heavytrack
+0>0	git checkout hello.c            <3>
+0>0	git checkout init
+0>0	git checkout initial
+0>0	git checkout initial -- foo
+0>0	git checkout initial -b more-L
+0>0	git checkout initial"
+0>0	git checkout initial-branch
+0>0	git checkout l.$Odiarnfd
+0>0	git checkout left
+0>0	git checkout left-clean^0
+0>0	git checkout left-conflict^0
+0>0	git checkout left^0
+0>0	git checkout lighttrack
+0>0	git checkout local
+0>0	git checkout local-main
+0>0	git checkout localmods
+0>0	git checkout loose >actual.raw 2>&1
+0>0	git checkout lorem2^^
+0>0	git checkout lorem^0
+0>0	git checkout main
+0>0	git checkout main && git branch -D koala/bear
+0>0	git checkout main && git sparse-checkout init"
+0>0	git checkout main --
+0>0	git checkout main -- init.t
+0>0	git checkout main -- three.t
+0>0	git checkout main -b $i || return $?
+0>0	git checkout main 2>stderr
+0>0	git checkout main dir
+0>0	git checkout main g
+0>0	git checkout main world
+0>0	git checkout main"
+0>0	git checkout main'
+0>0	git checkout main)
+0>0	git checkout main-new
+0>0	git checkout main-no-a
+0>0	git checkout main...
+0>0	git checkout main^
+0>0	git checkout main^0
+0>0	git checkout maint
+0>0	git checkout main~
+0>0	git checkout main~0
+0>0	git checkout main~1
+0>0	git checkout master
+0>0	git checkout master             <1>
+0>0	git checkout master    ;# or "git checkout maint"
+0>0	git checkout master...ai/topic ;# try to reapply to the same base
+0>0	git checkout master^^
+0>0	git checkout master~2 Makefile  <2>
+0>0	git checkout merge-left
+0>0	git checkout mirror/trunk
+0>0	git checkout modechange
+0>0	git checkout modify^0
+0>0	git checkout moves-main
+0>0	git checkout my-feature-branch
+0>0	git checkout my-topic-branch
+0>0	git checkout my9
+0>0	git checkout mytopic
+0>0	git checkout new-branch
+0>0	git checkout new-name
+0>0	git checkout newmain
+0>0	git checkout newmain 2>actual
+0>0	git checkout newside1
+0>0	git checkout newside2
+0>0	git checkout next
+0>0	git checkout no-conflict-branch^0
+0>0	git checkout no-ff-branch
+0>0	git checkout no_subtree_work_branch
+0>0	git checkout nuke
+0>0	git checkout o
+0>0	git checkout old-branch
+0>0	git checkout one
+0>0	git checkout one^0
+0>0	git checkout origin/branch-b
+0>0	git checkout origin/main
+0>0	git checkout origin/master
+0>0	git checkout origin/svnb1
+0>0	git checkout origin/svnb2
+0>0	git checkout origin/svnb4
+0>0	git checkout orphan_branch ||
+0>0	git checkout other
+0>0	git checkout other-branch
+0>0	git checkout other^
+0>0	git checkout p4/master
+0>0	git checkout parallel
+0>0	git checkout parallel-change
+0>0	git checkout parallel2
+0>0	git checkout patchid
+0>0	git checkout people
+0>0	git checkout picked -- foo
+0>0	git checkout plain
+0>0	git checkout plain-bad
+0>0	git checkout plain-fail
+0>0	git checkout plain-nokey
+0>0	git checkout plain-shallow
+0>0	git checkout plain-x509
+0>0	git checkout plain-x509-bad
+0>0	git checkout plain-x509-nokey
+0>0	git checkout previous
+0>0	git checkout previous-del
+0>0	git checkout primary
+0>0	git checkout primary"
+0>0	git checkout psuh
+0>0	git checkout rc
+0>0	git checkout rebase_i_conflicts_second
+0>0	git checkout rebuild-1
+0>0	git checkout recursive-a
+0>0	git checkout red
+0>0	git checkout refs/heads/branch
+0>0	git checkout refs/remotes/p4-unshelved/$change
+0>0	git checkout refs/remotes/p4/master
+0>0	git checkout remotes/origin/trunk
+0>0	git checkout removal
+0>0	git checkout remove
+0>0	git checkout removed
+0>0	git checkout rename
+0>2	git checkout rename -- $1-new
+0>0	git checkout rename-base
+0>2	git checkout rename-base -- .
+0>2	git checkout rename-in-to-out -- .
+0>0	git checkout rename-ln
+0>0	git checkout rename-out-to-in
+0>0	git checkout rename-plus-small-change
+0>0	git checkout rename1
+0>0	git checkout rename2
+0>0	git checkout rename^0
+0>0	git checkout renamed-file
+0>0	git checkout renamer
+0>0	git checkout renamer 2>error.log
+0>0	git checkout renamer^
+0>0	git checkout renamer^ 2>messages
+0>0	git checkout rerere_no_crash
+0>0	git checkout rerere_no_preimage
+0>0	git checkout reword-original-root-branch
+0>0	git checkout right
+0>0	git checkout same
+0>0	git checkout same-name-2/main
+0>0	git checkout sansone
+0>0	git checkout save
+0>0	git checkout second
+0>0	git checkout second-side
+0>0	git checkout second^0
+0>0	git checkout seen
+0>0	git checkout seen~4
+0>0	git checkout seen~5 ;# the parent of the problem merge
+0>0	git checkout side
+0>0	git checkout side >messages
+0>0	git checkout side world
+0>0	git checkout side-a
+0>0	git checkout side-b
+0>0	git checkout side1
+0>0	git checkout side1^0
+0>0	git checkout side1c
+0>0	git checkout side1d
+0>0	git checkout side2
+0>0	git checkout side2c
+0>0	git checkout side2d
+0>0	git checkout side3
+0>0	git checkout side4
+0>0	git checkout side^
+0>0	git checkout simple
+0>0	git checkout simple 2>errs
+0>0	git checkout simple-change
+0>0	git checkout small large
+0>0	git checkout spam
+0>0	git checkout spam --
+0>0	git checkout stable
+0>0	git checkout start
+0>0	git checkout start^0
+0>0	git checkout stash1
+0>0	git checkout strict >expect.raw 2>&1
+0>0	git checkout stuff^0
+0>0	git checkout sub
+0>0	git checkout sub-a)
+0>0	git checkout sub-b)
+0>0	git checkout sub-bc)
+0>0	git checkout sub-branch-1
+0>0	git checkout sub-c)
+0>0	git checkout sub-cb)
+0>0	git checkout sub-d)
+0>0	git checkout submod
+0>0	git checkout submodule
+0>0	git checkout submodule-topic
+0>0	git checkout subuse1
+0>0	git checkout super
+0>0	git checkout super-sub2-only
+0>0	git checkout svn
+0>0	git checkout sym-a
+0>0	git checkout t/t
+0>0	git checkout tag
+0>0	git checkout tag_tag_f1_1
+0>0	git checkout tag_tag_f1_2
+0>0	git checkout tag_tag_f1_only
+0>0	git checkout tag_tag_with\$_shell_char
+0>0	git checkout tags/frotz
+0>0	git checkout target1
+0>0	git checkout test
+0>0	git checkout test-branch
+0>0	git checkout test-rebase
+0>0	git checkout test.utf16
+0>0	git checkout test.utf16lebom
+0>0	git checkout third
+0>0	git checkout third-branch
+0>0	git checkout third-branch file
+0>0	git checkout three
+0>0	git checkout to-rebase
+0>0	git checkout top
+0>0	git checkout topic
+0>0	git checkout topic1
+0>0	git checkout topic^
+0>0	git checkout two
+0>0	git checkout two^
+0>0	git checkout two^0
+0>0	git checkout unborn
+0>0	git checkout under-rebase
+0>0	git checkout unrelated
+0>0	git checkout update
+0>0	git checkout update-deep
+0>0	git checkout update-folder1
+0>0	git checkout upstream
+0>0	git checkout v0.1.0
+0>0	git checkout v1
+0>0	git checkout v1.0.0^0
+0>0	git checkout v10.x-staging
+0>0	git checkout v2.0  # or
+0>0	git checkout v2.6.16
+0>0	git checkout v2.6.17
+0>0	git checkout vagueness 2>stderr
+0>0	git checkout version2
+0>0	git checkout white
+0>0	git checkout with-camel
+0>0	git checkout withone
+0>0	git checkout work
+0>0	git checkout world
+0>0	git checkout world --
+0>0	git checkout world -- world
+0>0	git checkout world all
+0>0	git checkout x
+0>0	git checkout xbc
+0>0	git checkout xcb
+0>0	git checkout xyzzy
+0>0	git checkout yellow
+0>0	git restore
+2>2	git restore $opts . 2>err
+0>0	git restore '*.c'
+0>0	git restore *.c
+2>2	git restore --ignore-unmerged --quiet . >output 2>&1
+0>0	git restore --pathspec-file-nul --source=HEAD^1 2>err
+0>2	git restore --pathspec-from-file=- --pathspec-file-nul --source=HEAD^1
+0>2	git restore --pathspec-from-file=- --source=HEAD^1
+0>2	git restore --pathspec-from-file=empty_list --source=HEAD^1 2>err
+0>2	git restore --pathspec-from-file=list --patch --source=HEAD^1 2>err
+0>2	git restore --pathspec-from-file=list --pathspec-file-nul --source=HEAD^1
+0>2	git restore --pathspec-from-file=list --source=HEAD^1
+0>2	git restore --pathspec-from-file=list --source=HEAD^1 -- fileA.t 2>err
+0>0	git restore --recurse-submodules a/sm
+0>0	git restore --source OLDREV --staged outside-sparse-cone/
+0>0	git restore --source master~2 Makefile  <1>
+2>2	git restore --source=HEAD --staged --worktree :/
+0>0	git restore --source=HEAD --staged --worktree hello.c
+0>0	git restore --source=HEAD^ path/to/file
+2>2	git restore --source=a -- .
+2>2	git restore --source=b -- .
+0>0	git restore --source=first
+0>0	git restore --source=first --staged --worktree first.t
+0>0	git restore --source=first --staged first.t
+0>0	git restore --source=first first.t
+0>0	git restore --staged
+2>2	git restore --staged --worktree :/
+0>0	git restore --staged . || true
+0>0	git restore --staged fails when there is no commit
+0>0	git restore --staged first.t
+0>0	git restore --staged hello.c
+0>0	git restore --staged new1
+0>0	git restore --staged nonempty empty
+0>0	git restore --worktree --merge file
+0>0	git restore --worktree --staged first.t
+0>0	git restore -S $removed
+2>2	git restore -S -W .
+2>2	git restore -S -W . && rm sub/new*
+2>2	git restore -W -S .
+0>0	git restore -p
+0>0	git restore -p -- dir
+0>0	git restore -p --source=$opt >output
+0>0	git restore -p --source=HEAD^
+0>0	git restore -p --source=HEAD^ -- dir
+0>0	git restore -p --source=HEAD^...
+2>2	git restore -p .
+2>2	git restore -p . " '
+0>0	git restore -p <cmd
+0>0	git restore -p dir
+0>0	git restore -p foo)
+0>0	git restore -s@ -SW hello.c
+2>2	git restore .
+2>2	git restore :/
+0>0	git restore [--source=<tree-ish>] --staged <pathspec>...`.
+0>0	git restore \*.c
+0>0	git restore curses/ux_audio_oss.c <2>
+0>0	git restore file1
+0>0	git restore hello.c                     <2>
+0>0	git restore one

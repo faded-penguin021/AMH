@@ -247,7 +247,8 @@
 #     not on disk to check.
 #   * THE DESTRUCTIVE RAIL IS A VERB LIST, and a short one: `rm -r -f`, `git clean -f -d`,
 #     `git rm -r -f`, the tree-mutating git verbs `worktree add|remove|move`,
-#     `reset --hard`, `checkout|switch --force`, `restore`, and `cmd.exe`'s `rd|rmdir /s` and
+#     `reset --hard`, `checkout` forced or with a pathspec, `switch --force`, `restore`, and
+#     `cmd.exe`'s `rd|rmdir /s` and
 #     `del|erase /s` behind `cmd /c` or `/k` (see `cmd_inner_deletion` for that arm's misses,
 #     a `.bat` file first among them). Anything else that empties a
 #     path reaches the filesystem unadvised — `mv` over a target, `truncate`, `dd`, `find
@@ -257,8 +258,10 @@
 #     reading of the program. Two further limits INSIDE the list: the git verbs added after
 #     `git clean` are armed only when the target is unknown at scan time (see
 #     `operands_unknown_target`), so a fully literal `git reset --hard origin/main` is
-#     deliberately silent; and `git checkout -- "$f"` carries no force flag and is not
-#     recognised at all. The rail is a speed bump on the shapes an agent actually
+#     deliberately silent; and "everything" is known by `.` and `:/` alone, so `./` and `'*'`,
+#     which discard as much, pass under `git checkout` and `git restore` alike. So do a lone
+#     `git checkout "$f"`, which may name a branch, `yes | git checkout -p .`, and a long option
+#     shortened (`--forc`) or undone (`-p --no-patch`) (AMH ledger row DD206). The rail is a speed bump on the shapes an agent actually
 #     mistypes, never an inventory of ways to lose a file.
 #     BEHIND `xargs` EVERY VERB ABOVE IS JUDGED, and always as a target unknown at scan time,
 #     because `xargs` adds operands from its input when it runs: `… | xargs rm -rf` and
@@ -2816,6 +2819,12 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		if [ "${DESTRUCTIVE_XARGS:-0}" -eq 1 ]; then
 			# shellcheck disable=SC2016 # the examples must print literally, unexpanded.
 			ADVISORY_REASON="$ADVISORY_REASON"' This runs behind `xargs`, so what it acts on is not in the command: `xargs` adds operands it reads from its input at run time, and neither this guard nor a reader of your transcript can see them. Before you rerun, run the same pipeline with `printf '"'"'[%s]\n'"'"'` in place of the destructive command and read every line it prints. Read them for SPLITTING above all: by default `xargs` splits its input at blanks as well as newlines and gives quotes and backslashes meaning, so a path containing a space arrives as two operands, and the first half names a directory you never wrote. Prefer input no file name can split — `find … -print0 | xargs -0 …` — or GNU `xargs -d '"'"'\n'"'"'`, which splits at newlines only; that rewrite is a new command text, so it is stopped once more, and that turn is cheaper than a split path. The reported incident behind this paragraph was exactly that: paths under `~/Library/Application Support` went through `xargs -n1 dirname` into `xargs rm -rf`, `dirname` of `~/Library/Application` was `~/Library`, and `~/Library` was deleted. Rerunning clears this for this exact command text, and the same text run later acts on whatever its input produces by then.'
+		fi
+		if [ "${DESTRUCTIVE_PATHSPEC_FILE:-0}" -eq 1 ]; then
+			# shellcheck disable=SC2016 # the example must print literally, unexpanded.
+			ADVISORY_REASON="$ADVISORY_REASON"' The paths this overwrites are not in the command: `--pathspec-from-file` reads them from a file, or from stdin for `-`, at run time. Before you rerun, print that list and look at `git diff -- <path>` for what it names. Rerunning clears this for this exact command text, and the same text run later acts on whatever the list holds by then.'
+		fi
+		if [ "${DESTRUCTIVE_XARGS:-0}" -eq 1 ] || [ "${DESTRUCTIVE_PATHSPEC_FILE:-0}" -eq 1 ]; then
 			if [ "${DESTRUCTIVE_UNKEYABLE:-0}" -eq 1 ]; then
 				# shellcheck disable=SC2016 # the backticked tool names must print literally.
 				ADVISORY_REASON="$ADVISORY_REASON"' No digest tool (`sha256sum`, `shasum` or `cksum`) was found to key this command on, so this advisory fires on every attempt and a rerun will not clear it: install one, or ask the owner.'
@@ -5446,10 +5455,11 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 	# `git reset --hard /main`, which git rejects with `fatal: ambiguous argument '/main':
 	# unknown revision`. No absolute path is ever addressed. The exclusion list this joins
 	# exists for exactly this reason — a rail whose whole value is being believed may not hand
-	# the agent a false instruction to check.
+	# the agent a false instruction to check. `git checkout <revision> -- <path>` takes both; it is
+	# on the list for the revision, and git refuses a path outside the repository in any case.
 	local revision_operands=1
 	case $kind in
-	git-reset-hard | git-checkout-force | git-switch-force) revision_operands=0 ;;
+	git-reset-hard | git-checkout-force | git-checkout-paths | git-switch-force)revision_operands=0 ;;
 	esac
 	# The data-plane kinds take the same exemption for a stronger version of the same reason:
 	# their recorded operands are flag names and database names, never filesystem paths, so
@@ -5624,15 +5634,20 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 	# DC004). No digest tool means no key, and this advisory then re-fires on every attempt
 	# (`DESTRUCTIVE_UNKEYABLE`): loud, the direction an advisory may fail, and what the
 	# interpreter and hook-file tiers do too (`ADVISORY_UNKEYABLE`).
-	if [ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 1 ]; then
-		DESTRUCTIVE_XARGS=1
+	#
+	# `--pathspec-from-file` is keyed the same way: with `-` its producer is in the command text
+	# too, and one rerun must not clear every list piped into it.
+	local feed=''
+	[ "${DESTRUCTIVE_VIA_PATHSPEC_FILE:-0}" -eq 0 ] || { DESTRUCTIVE_PATHSPEC_FILE=1; feed=pathspec-file; }
+	[ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 0 ] || { DESTRUCTIVE_XARGS=1; feed='xargs'; }
+	if [ -n "$feed" ]; then
 		local digest
 		fold_guarded_vars "${DESTRUCTIVE_COMMAND_TEXT:-}"
 		if digest=$(interpreter_signature "$FOLDED_TEXT") && [ -n "$digest" ]; then
-			entry="xargs:$digest $kind"
+			entry="$feed:$digest $kind"
 		else
 			DESTRUCTIVE_UNKEYABLE=1
-			entry="xargs:no-digest $kind"
+			entry="$feed:no-digest $kind"
 		fi
 		norm=()
 	fi
@@ -5676,7 +5691,8 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 # query, which no rail here may make.
 #
 # A THIRD way, which needs no operand at all: behind `xargs` the operands written here are only
-# the first ones, and the rest arrive from its input at run time (AMH ledger row DD062).
+# the first ones, and the rest arrive from its input at run time (AMH ledger row DD062). With
+# `--pathspec-from-file` all of them do, from a file or from stdin (AMH ledger row DD206).
 #
 # The leading operands may be the values of git's own directory options, one per letter in
 # DESTRUCTIVE_PLACE_KINDS. They say where git runs, not what the verb is aimed at, so only the
@@ -5688,6 +5704,7 @@ operands_unknown_target() { # operands_unknown_target <whole-tree-when-empty> <o
 	local empty_is_whole_tree=$1 w places=${DESTRUCTIVE_PLACE_KINDS:-}
 	shift
 	[ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 1 ] && return 0
+	[ "${DESTRUCTIVE_VIA_PATHSPEC_FILE:-0}" -eq 1 ] && return 0
 	while [ -n "$places" ] && [ "$#" -gt 0 ]; do
 		case $1 in *'$'*) return 0 ;; esac
 		places=${places:1}
@@ -7044,6 +7061,8 @@ is_destructive_segment() {
 	# one, and nothing outside a segment — the next PowerShell statement, judged by arms that
 	# never enter here — inherits it.
 	local DESTRUCTIVE_VIA_XARGS=0
+	# Whether its paths come from `--pathspec-from-file`; a `local` for the same reasons.
+	local DESTRUCTIVE_VIA_PATHSPEC_FILE=0
 	# Judge the words bash would pass, not the redirections around them, as `check_segment`
 	# does: a redirection before the command word (`< list.txt rm -rf ~`), or between `xargs`
 	# and its command, used to hide the deletion from this rail, its permanent denials
@@ -7351,12 +7370,99 @@ is_destructive_segment() {
 			[ "$hard" -eq 0 ] || return 1
 			kind=git-reset-hard
 			;;
-		checkout | switch)
-			# Accepted miss, stated rather than patched: `git checkout -- "$f"`
-			# overwrites the worktree copy with no force flag at all, and is not caught
-			# here. Reading a bare `--` as the destructive marker would collide with
-			# the end-of-options handling every branch above shares, and the flagged
-			# spellings are the ones an agent reaches for when it means to discard.
+		checkout)
+			# Two commands under one name: one switches branches, the other overwrites worktree
+			# copies as `git restore` does, with no force flag to say so. So the pathspec forms
+			# are gated here as `git restore` is (AMH ledger row DD206), and a form that can only
+			# be a switch is not.
+			#
+			# An option's value is skipped, or `-b new "$BASE"` would read as two operands. `-b`,
+			# `-B` and `-U` take the rest of their cluster, or the next word.
+			local patch=0 switch_only=0 paths_only=0 cluster
+			local places=(${operands[@]+"${operands[@]}"}) named=() pathspecs=()
+			while [ "$i" -lt "${#words[@]}" ]; do
+				w=${words[$i]}
+				i=$((i + 1))
+				if [ "$end_of_options" -eq 0 ]; then
+					operands+=("$w")
+					pathspecs+=("$w")
+					continue
+				fi
+				case $w in
+				--) end_of_options=0 ;;
+				--force) force=0 ;;
+				--patch) patch=1 ;;
+				--ours | --theirs) paths_only=1 ;;
+				--pathspec-from-file)
+					DESTRUCTIVE_VIA_PATHSPEC_FILE=1
+					operands+=("$w=${words[$i]:-}")
+					i=$((i + 1))
+					;;
+				--pathspec-from-file=*)
+					DESTRUCTIVE_VIA_PATHSPEC_FILE=1
+					operands+=("$w")
+					;;
+				--orphan)
+					switch_only=1
+					i=$((i + 1))
+					;;
+				--orphan=* | --detach | --track | --track=*) switch_only=1 ;;
+				--conflict | --unified | --inter-hunk-context) i=$((i + 1)) ;;
+				--*) ;;
+				-?*)
+					cluster=${w#-}
+					while [ -n "$cluster" ]; do
+						case $cluster in
+						f*) force=0 ;;
+						p*) patch=1 ;;
+						d* | t*) switch_only=1 ;;
+						2* | 3*) paths_only=1 ;;
+						[bBU]*)
+							case $cluster in [bB]*) switch_only=1 ;; esac
+							[ "${#cluster}" -gt 1 ] || i=$((i + 1))
+							break
+							;;
+						esac
+						cluster=${cluster#?}
+					done
+					;;
+				# A lone `-` is the previous branch, so it is an operand.
+				*)
+					operands+=("$w")
+					named+=("$w")
+					;;
+				esac
+			done
+			# `-p` asks about each hunk, so with no terminal to answer it nothing changes, and
+			# git refuses it beside `--force`. Accepted miss: `yes | git checkout -p .`.
+			[ "$patch" -eq 0 ] || return 1
+			if [ "$force" -eq 0 ]; then
+				kind=git-checkout-force
+			else
+				# git refuses a pathspec beside an option that creates a branch or detaches
+				# HEAD, so these overwrite nothing.
+				[ "$switch_only" -eq 0 ] || return 1
+				# Before `--` stands a revision and nothing else. Without `--`, a lone operand is
+				# read as a branch first, so only `.` and `:/`, which no branch can be called,
+				# are sure to be pathspecs; every operand after the first is one, and the first
+				# is too when it is `.` or `:/`, or behind `--ours` or `--theirs`, with which git
+				# refuses to switch. Accepted miss: a lone `"$f"`, which may be a branch.
+				if [ "$end_of_options" -ne 0 ] && [ "${#named[@]}" -gt 0 ]; then
+					case $paths_only${named[0]} in 1* | '0.' | '0:/') pathspecs+=("${named[0]}") ;; esac
+					pathspecs+=("${named[@]:1}")
+				fi
+				if [ "${#pathspecs[@]}" -eq 0 ] && [ "$DESTRUCTIVE_VIA_PATHSPEC_FILE" -eq 0 ] &&
+					[ "$DESTRUCTIVE_VIA_XARGS" -eq 0 ]; then
+					return 1
+				fi
+				operands_unknown_target 1 ${places[@]+"${places[@]}"} \
+					${pathspecs[@]+"${pathspecs[@]}"} || return 1
+				record_destructive_targets git-checkout-paths ${operands[@]+"${operands[@]}"}
+			fi
+			;;
+		switch)
+			# It takes no pathspec, and `git switch -f` with no branch is a usage error, so only
+			# a forced spelling with an unknown branch is armed.
 			for w in "${words[@]:i}"; do
 				if [ "$end_of_options" -eq 0 ]; then
 					operands+=("$w")
@@ -7377,19 +7483,36 @@ is_destructive_segment() {
 			# `git restore <path>` overwrites the worktree copy by default, so no flag
 			# is required. `--staged` ALONE only unstages and leaves the file on disk;
 			# that one is not destructive to the tree and must not be advised.
-			for w in "${words[@]:i}"; do
+			while [ "$i" -lt "${#words[@]}" ]; do
+				w=${words[$i]}
+				i=$((i + 1))
 				if [ "$end_of_options" -eq 0 ]; then
 					operands+=("$w")
 					continue
 				fi
 				case $w in
-				--staged | -S) staged=0 ;;
-				--worktree | -W) worktree_target=0 ;;
+				--staged) staged=0 ;;
+				--worktree) worktree_target=0 ;;
+				--pathspec-from-file)
+					DESTRUCTIVE_VIA_PATHSPEC_FILE=1
+					operands+=("$w=${words[$i]:-}")
+					i=$((i + 1))
+					;;
+				--pathspec-from-file=*)
+					DESTRUCTIVE_VIA_PATHSPEC_FILE=1
+					operands+=("$w")
+					;;
 				--) end_of_options=0 ;;
 				[^-]*) operands+=("$w") ;;
-				-*) ;;
+				--*) ;;
+				# A cluster (`-SW`, `-qS`), up to the `-s` or `-U` that takes the rest as its value.
+				-*)
+					w=${w#-}
+					case ${w%%[sU]*} in *S*) staged=0 ;; esac
+					case ${w%%[sU]*} in *W*) worktree_target=0 ;; esac
+					;;
 				esac
-				done
+			done
 			[ "$staged" -eq 0 ] && [ "$worktree_target" -ne 0 ] && return 1
 			kind=git-restore
 			;;
@@ -7426,13 +7549,13 @@ is_destructive_segment() {
 		# ship, and why `$` alone was not enough.
 		#
 		# The argument is whether an EMPTY operand list, git's directory options not counted,
-		# means "everything". It does for
-		# `git reset --hard`, which discards the whole worktree when given no revision;
+		# means "everything". It does for `git reset --hard` and `git checkout -f`, which
+		# discard every uncommitted change to a tracked file when given no revision;
 		# every other verb here fails with a usage error instead, and arming on those
 		# would spend the budget on a command that cannot do damage.
 		if [ -n "$kind" ]; then
 			case $kind in
-			git-reset-hard) operands_unknown_target 0 ${operands[@]+"${operands[@]}"} || return 1 ;;
+			git-reset-hard | git-checkout-force) operands_unknown_target 0 ${operands[@]+"${operands[@]}"} || return 1 ;;
 			*) operands_unknown_target 1 ${operands[@]+"${operands[@]}"} || return 1 ;;
 			esac
 			record_destructive_targets "$kind" ${operands[@]+"${operands[@]}"}
@@ -7714,6 +7837,7 @@ reset_destructive_state() {
 	DESTRUCTIVE_WORKTREE=0
 	DESTRUCTIVE_POWERSHELL=0
 	DESTRUCTIVE_XARGS=0
+	DESTRUCTIVE_PATHSPEC_FILE=0
 	DESTRUCTIVE_UNKEYABLE=0
 	DESTRUCTIVE_COMMAND_TEXT=''
 }
@@ -11175,6 +11299,65 @@ EOF'
 	st_destructive_advisory_once 'git -C repo reset --hard "$BASE"'
 	st_destructive_advisory_once 'git -C repo -C "$D" reset --hard HEAD'
 	st_destructive_advisory_once 'git --git-dir="$D" restore src/main.c'
+	# `git checkout` with a pathspec overwrites worktree copies as `git restore` does, with no
+	# force flag, so it is gated on the same three triggers (AMH ledger row DD206): behind `--`,
+	# as a lone `.` or `:/`, and behind a first operand.
+	st_destructive_advisory_once 'git checkout -- .'
+	st_destructive_advisory_once 'git checkout -- :/'
+	st_destructive_advisory_once 'git checkout -- "$f"'
+	st_destructive_advisory_once 'git checkout HEAD -- .'
+	st_destructive_advisory_once 'git checkout "$REF" -- "$f"'
+	st_destructive_advisory_once 'git checkout .'
+	st_destructive_advisory_once 'git checkout :/'
+	st_destructive_advisory_once 'git checkout HEAD .'
+	st_destructive_advisory_once 'git checkout HEAD "$f"'
+	st_destructive_advisory_once 'git checkout . src'
+	st_destructive_advisory_once 'git checkout --theirs .'
+	st_destructive_advisory_once 'git checkout --theirs "$f"'
+	st_destructive_advisory_once 'git checkout --ours "$f"'
+	st_destructive_advisory_once 'git checkout -q2 "$f"'
+	st_destructive_advisory_once 'git checkout --conflict merge .'
+	st_destructive_advisory_once 'git -C repo checkout -- .'
+	st_destructive_advisory_once 'git -C "$D" checkout -- src/app.ts'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'git checkout -- .'
+	# Forced with no revision it is `git reset --hard`, and a branch it creates is no revision.
+	st_destructive_advisory_once 'git checkout -f'
+	st_destructive_advisory_once 'git checkout --force'
+	st_destructive_advisory_once 'git checkout -qf --'
+	st_destructive_advisory_once 'git checkout -f -b new'
+	st_destructive_advisory_once 'git checkout -fbnew'
+	st_destructive_advisory_once 'git checkout -f --orphan new'
+	st_destructive_advisory_once 'git checkout -f -b new "$BASE"'
+	st_destructive_advisory_once 'git -C repo checkout -f'
+	# The paths arrive at run time, under both verbs and in both forms of the option.
+	st_destructive_advisory_once 'git checkout --pathspec-from-file=list'
+	st_destructive_advisory_once 'git checkout HEAD --pathspec-from-file list'
+	st_destructive_advisory_once 'git checkout -f --pathspec-from-file=list'
+	st_destructive_advisory_once 'git restore --pathspec-from-file=list'
+	st_destructive_advisory_once 'git restore --pathspec-from-file list'
+	st_destructive_advisory_once 'git restore -S -W --pathspec-from-file=list'
+	st_destructive_advisory_once 'git restore -S -qW --pathspec-from-file=list'
+	st_destructive_advisory_once 'git restore -SW .'
+	st_destructive_advisory_once 'git restore -sS .'
+	st_destructive_reason_names 'reads them from a file, or from stdin' 'git restore --pathspec-from-file=list'
+	st_destructive_reason_lacks 'reads them from a file, or from stdin' 'git restore .'
+	st_destructive_reason_lacks 'This runs behind `xargs`' 'git checkout --pathspec-from-file=list'
+	# Keyed on the command text, so one list does not clear the next, and the guarded rewrite does.
+	st_destructive_rearms_per_target 'ls a | git checkout --pathspec-from-file=-' \
+		'ls b | git checkout --pathspec-from-file=-'
+	st_destructive_same_target_set 'git restore --pathspec-from-file="$L"' \
+		'git restore --pathspec-from-file="${L:?}"'
+	st_destructive_xargs_unkeyable 'git checkout --pathspec-from-file=list'
+	# Behind xargs the paths are never in the command.
+	st_destructive_advisory_once 'git diff --name-only | xargs git checkout'
+	st_destructive_advisory_once 'git diff --name-only | xargs git checkout --'
+	st_destructive_advisory_once 'git diff --name-only | xargs git checkout HEAD -- src/app.ts'
+	st_destructive_advisory_once 'xargs -I{} git checkout -- {}'
+	st_destructive_rearms_per_target 'git checkout -- "$A"' 'git checkout -- "$B"'
+	st_destructive_rearms_per_target 'git restore "$A"' 'git checkout -- "$A"'
+	# Its first operand may be a revision, so the absolute-path paragraph would be false here.
+	st_destructive_reason_lacks 'is empty the command addresses an absolute path' \
+		'git checkout "$REMOTE/main" -- .'
 	# The two verbs the dispatch table left out once it stopped being `clean`-only.
 	st_destructive_advisory_once 'git rm -r -f "$X"'
 	rm -f -- "$self_destructive_advisory_state"
@@ -11848,6 +12031,44 @@ cat .env'
 	st_allowed 'git -C . worktree remove /'
 	st_allowed 'git rm -r -f build/'
 	st_allowed 'git worktree move wt other'
+	# `git checkout` is a branch switch first: a lone operand stays one whatever it holds, an
+	# option's value is no operand, and a literal path is a target already written down.
+	st_allowed 'git checkout main'
+	st_allowed 'git checkout -'
+	st_allowed 'git checkout -f -'
+	st_allowed 'git checkout --force main'
+	st_allowed 'git checkout main --'
+	st_allowed 'git checkout --quiet "$REF" 2>"$LOG"'
+	st_allowed 'git checkout -- src/app.ts'
+	st_allowed 'git checkout main -- src/'
+	st_allowed 'git checkout "$REF" -- src/app.ts'
+	st_allowed 'git checkout -b x'
+	st_allowed 'git checkout -b new "$BASE"'
+	st_allowed 'git checkout -bfix "$BASE"'
+	st_allowed 'git checkout -B new origin/main'
+	st_allowed 'git checkout "$BASE" -b "$NEW"'
+	st_allowed 'git checkout --orphan new "$BASE"'
+	st_allowed 'git checkout -t origin/feat'
+	st_allowed 'git checkout --detach "$REF"'
+	st_allowed 'git checkout --conflict merge "$REF"'
+	st_allowed 'git checkout -U 3 "$REF"'
+	st_allowed 'git checkout --unified 3 "$REF"'
+	st_allowed 'git checkout --inter-hunk-context 3 "$REF"'
+	st_allowed 'git checkout $(git describe --tags $(git rev-list --tags --max-count=1))'
+	st_allowed 'git -C repo checkout "$BRANCH"'
+	st_allowed 'git -C "$D" checkout "$BRANCH"'
+	st_allowed 'git branch | xargs git checkout -b new'
+	# With no terminal `-p` changes nothing, and git refuses it beside `--force`.
+	st_allowed 'git checkout -p .'
+	st_allowed 'git checkout --patch -- "$f"'
+	st_allowed 'git checkout -fp "$X"'
+	# Unstaging alone leaves the file on disk, wherever its paths come from.
+	st_allowed 'git restore --staged --pathspec-from-file=list'
+	st_allowed 'git restore -qS --pathspec-from-file=list'
+	st_allowed 'git checkout --theirs src/app.ts'
+	# Stated misses: these discard everything too, and both verbs let them pass.
+	st_allowed 'git checkout -- ./'
+	st_allowed "git restore '*'"
 	st_allowed 'git rm --cached "$X"'
 	st_allowed 'git rm -r -n "$X"'
 	# Prose naming a forbidden path.
@@ -12561,6 +12782,9 @@ git push --force origin main
 	st_machine allowed bash 'rm -rf build'
 	st_machine allowed bash 'git reset --hard "$BASE"'
 	st_machine allowed bash 'git -C repo reset --hard'
+	st_machine allowed bash 'git checkout -- .'
+	st_machine allowed bash 'git checkout -f'
+	st_machine allowed bash 'git restore --pathspec-from-file=list'
 	st_machine allowed bash 'ls | xargs rm -rf'
 	st_machine allowed bash 'supabase db reset'
 	st_machine allowed bash 'ls -la .env'
