@@ -136,6 +136,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 - **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
   end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
   pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.
+- **The command guard refuses to send a secret file, as it refuses to copy one.** `cp ~/.aws/credentials
+  /tmp/x` was refused, and `curl -T`, `scp` and `rsync` with the same file passed. A file on the guard's
+  list is now refused where it is the source of `curl` (`-T`, `-d` and the other `--data` options that
+  read a file, `--json`, `-F`), `wget` (`--post-file`, `--body-file`), `scp` or `rsync`, on a remote host
+  as well: `scp host:.aws/credentials .`. This holds in machine mode too. A destination, a key to log in
+  with (`scp -i id_rsa`) and text that only looks like a file (`curl --data-raw @id_rsa`) pass, and `.pem`
+  and `.key` files keep their one-time advisory. If you deploy a `.env` with `scp`, that command is now
+  refused for the agent. The script's header names what is still not read, `sftp`, `rclone` and `curl`'s
+  `file://` URLs among them.
 
 ### Upgrading
 

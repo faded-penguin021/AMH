@@ -9,7 +9,8 @@
 > **N2 is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n2-report.md`; it added N2a.
 > **N6a is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n6a-report.md`.
 > **N4a is done (2026-12-25).** Its table is `2026-11-09-cc-safety-net-borrowings-n4a-table.md`.
-> **N3 is next, then N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N3 is done (2026-12-25).** It added findings N3-F1 and N3-F2 (§9).
+> **N6b is next, then N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -659,7 +660,7 @@ table supports refusing the whole file. Being able to contain a token is not eno
 **Acceptance.** The table is committed beside this plan; every candidate has a row with a named source and
 version, or says none was found; each row says admit or defer; `--guards-only` passes.
 
-#### N3 — a listed secret sent off the machine (defect within the block tier)
+#### N3 — a listed secret sent off the machine (defect within the block tier): done 2026-12-25
 
 **Scope.** Programs that send a file elsewhere join the secret-file rail's reader list. Each is
 judged only on a **source** operand that names a file the rail already recognises, parsed by each
@@ -1120,7 +1121,7 @@ until the owner adopts a concrete scope.
   checked; it bears on how much N7b is worth for the Codex adapter.
 - Every unit's behaviour on Windows, and through the PowerShell arm.
 - Any §3 outcome by an independent party. The reviewer could not replay them (§3).
-- The fixture candidates in N3, N5 and N7a that do not yet have a guard to run against.
+- The fixture candidates in N5 and N7a that do not yet have a guard to run against.
 - Whether checkout and restore or reset agree beyond §3's one scenario.
 - How often a host wraps commands in `bash -c`, and N7b's runtime cost.
 - cc-safety-net's rulebook-pack implementations, GUI and installers, and its complete verdict table,
@@ -1152,6 +1153,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N2 done; it added N2a before N5 and four findings (§9).
 - **Rev 3, amended (2026-12-25):** N6a done; it added no unit and no finding, and a paragraph to N6b's scope.
 - **Rev 3, amended (2026-12-25):** N4a done; it added no unit and no finding, and a pointer to its table in N4b's scope.
+- **Rev 3, amended (2026-12-25):** N3 done; it added no unit and two findings, one parked and one moved (§9).
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -1208,7 +1210,8 @@ code, and the replayed verdicts only once run.
 
 ## 9. Findings
 
-What the units find outside their scope, placed by §2, item 9. Four, all from N2, whose report has the measurements.
+What the units find outside their scope, placed by §2, item 9. Six: four from N2, whose report has the measurements, and two
+from N3.
 
 - **N2-F1 — a git option with a separate value hides the verb.** Moved to the command-guard gap plan's §8 as F9.
 - **N2-F2 — a literal `-C` hides "no operand" from the unknown-target gate.** Became unit N2a (§4.1).
@@ -1226,3 +1229,10 @@ What the units find outside their scope, placed by §2, item 9. Four, all from N
   of eight endings matched none of 16 benign names. It reopens when a session is seen reading or printing such a
   copy, or when the endings are measured against the file names of real repositories. It is none of the four fork kinds:
   nothing is built. Check: `scripts/command-guard.sh --command 'cat id_rsa.bak'` — exit 0 means open.
+- **N3-F1 — `curl` reads a listed file through a `file://` URL, parked.** `curl file:///root/.aws/credentials` prints the
+  file and is ALLOW, before N3 and after it. It is a read, not a file sent off the machine, so it is outside N3's scope; the
+  guard's header names it. It reopens when a session is seen reading a listed file that way, or when a unit reads
+  curl's URL operands for another reason, as N6b does, and can judge this one at no extra cost. It is none of the four
+  fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
+  means open.
+- **N3-F2 — a key or `.env` behind a backslashed Windows path.** Moved to the command-guard gap plan's §8 as F10.

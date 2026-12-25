@@ -193,8 +193,8 @@ It keeps three things and nothing else:
 - **the permanent deletion blocks:** the filesystem root, a home directory, a Windows drive root,
   and a `cmd /c` recursive delete written with `\"` nested quotes, the spelling behind the
   reported drive wipes;
-- **the credential blocks:** reading `.env`, private keys and tools' stored logins, dumping the
-  environment, `gh auth token`, `git credential fill`;
+- **the credential blocks:** reading, copying or uploading `.env`, private keys and tools' stored
+  logins, dumping the environment, `gh auth token`, `git credential fill`;
 - **the guard's refusal to pass a command it could not read.**
 
 It leaves out everything that is AMH's own process: the push rules, the forge rule, the hook-file

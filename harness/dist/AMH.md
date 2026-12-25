@@ -2584,8 +2584,8 @@ continuation that was rebased, or cut from a newer commit than HEAD.
   `scripts/command-guard.sh`, copied once to a fixed user-level path and wired with `--machine`
   from that file, so that every session on the machine meets the two rails whose damage no
   project contains. One is a deletion of the filesystem root, a home directory or a Windows drive
-  root, or a `cmd /c` recursive deletion with `\"` nested quotes; the other is a credential read
-  or print. The reported drive wipes ran in scratch folders and took whole drives, which a
+  root, or a `cmd /c` recursive deletion with `\"` nested quotes; the other is a credential read,
+  copied, uploaded or printed. The reported drive wipes ran in scratch folders and took whole drives, which a
   project-scoped rail never sees (**DD-063**). It keeps those two and the guard's refusals to pass
   a command it could not read, and drops everything that is a project's process: the push and
   forge rails, the hook-file rail, every one-time advisory, and `amh.conf`. An advisory's state

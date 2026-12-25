@@ -882,6 +882,14 @@ the cc-safety-net plan's N2 the same day. Nine findings: eight proposed units, o
   Check: `scripts/command-guard.sh --command 'git --attr-source HEAD push --force origin main'` — exit 0 means open.
   It is none of the four fork kinds: the change is reversible, the push rail's option list is the precedent (it also holds `--super-prefix`, which git 2.43.0 no longer takes), the
   version would be a PATCH like S6e's, and no process changes.
+- **F10 — a private key or `.env` behind a backslashed Windows path (2026-12-25; found by the cc-safety-net plan's unit
+  N3), a proposed unit.** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
+  `names_env_file` do not, so no program on the list is refused there. Measured with `--powershell` on the guard as it was
+  before N3: `cat C:\Users\dev\.netrc` is refused, `cat C:\Users\dev\.ssh\id_rsa` exits 0, and `cat C:\Users\dev\.env`
+  exits 0 once its one-time advisory is spent. N3 changed neither function. It is the ordinary spelling of a path on
+  Windows. Check: `scripts/command-guard.sh --powershell 'cat C:\Users\dev\.ssh\id_rsa'` — exit 0 means open.
+  It is none of the four fork kinds: the change is reversible, `names_credential_store` is the precedent, the version
+  would be a PATCH, and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 
