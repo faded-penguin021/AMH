@@ -191,6 +191,14 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   without such a value and any `--dry-run` pass. If your scripts shrink a repository with `git reflog expire --expire=now
   --all && git gc --prune=now`, an agent that types that line is asked once. `git prune` deletes the same objects and still
   passes. Machine mode does not change.
+- **The command behind `bash -c` is judged like any other.** `bash -c 'rm -rf ~'`, `bash -lc 'cat id_rsa'` and
+  `sh -c 'git push --force origin main'` all passed, because the guard took the quoted string for an argument. The
+  string behind `bash`, `sh`, `dash`, `zsh` or `ksh` with `-c` now gets the verdict it gets typed bare, a one-time
+  advisory included; machine mode reads it too, for what it refuses. Rerunning a cleared deletion bare or wrapped is the same deletion. Two
+  levels are read, and a `bash -c` inside a `bash -c` inside a `bash -c` is refused: drop a level. A
+  string in a variable or printed by a substitution, `eval`, `xargs sh -c`, `ssh host 'bash -c …'` and script files are
+  still not read. A long string costs its own reading again, once a level, so a wrapped program of many kilobytes can
+  reach the hook's ten-second limit where it did not before; split such a program.
 - **A refusal reads two more quotings as bash does when it looks for a credential.** A token split by `$"…"`, as in
   `AK$"IA…"`, now makes the refusal withhold its names, and a `'…'` behind `$$` is no longer decoded as a `$'…'` word. No
   verdict changes.
@@ -203,7 +211,8 @@ directory. If a machine-mode copy of the guard is installed, refresh it
 as `docs/UPGRADING.md` describes. If you use Claude Code, also add the new `Read(...)` entries to
 `permissions.deny` in your `.claude/settings.json`: they are the ones in `harness/templates/configs/claude-settings.json` that your
 file lacks, from `Read(~/.claude/.credentials.json)` to the entry before `Read(~/.cargo/credentials)`. Without
-them the guard still refuses the shell commands, and the file-reading tool is not stopped. Nothing else is
+them the guard still refuses the shell commands, and the file-reading tool is not stopped. If your `AGENTS.md`
+says that a deletion behind `bash -c` is invisible to the guard, take the seed's new wording. Nothing else is
 required. The ladder's secret scan uses the same
 filter, so a file that holds one of the seven new shapes now fails it.
 

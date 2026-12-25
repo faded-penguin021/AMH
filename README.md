@@ -249,7 +249,7 @@ settings, and `--restricted` still loads them.
 Know its limits before you rely on it:
 
 - **It is a speed bump, not containment.** Everything the guard's header lists as not caught
-  gets past it: `bash -c`, interpreters, script files, `Start-Process`, `Invoke-Expression`, and
+  gets past it: `eval`, interpreters, script files, `Start-Process`, `Invoke-Expression`, and
   more. In PowerShell, `Get-Content .env` and PowerShell's other file readers pass too: the guard
   does not read them, and machine mode drops the one-time `.env` warning that stops them once in
   an AMH project. A container, a VM, or a user account that cannot write the disk is containment.

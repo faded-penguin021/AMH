@@ -557,8 +557,8 @@ invites, *the dangerous ones are handled*, is the one that loses a tree through 
 
 **The destructive rule the rails cannot hold goes in the constitution, next to the half they
 can.** A command scanner reads command text, so a deletion in a script file, a test suite that deletes when it
-runs, the same deletion behind a shell string (`bash -c` is the same blind spot as another
-language and by far the commonest one), and a path built from a variable it cannot expand are
+runs, the same deletion behind a shell it does not read into (`eval`, `xargs sh -c`; the guard here
+reads a literal `bash -c '…'`, two levels deep), and a path built from a variable it cannot expand are
 all invisible to it, and enumerating interpreters moves the miss rather than closing it — each has unbounded ways to
 spell a deletion. What a rail can still buy is a turn, and the narrowing that makes it affordable is worth more
 than the tier it enables: gate on the segment's LEADING command being an interpreter, then read

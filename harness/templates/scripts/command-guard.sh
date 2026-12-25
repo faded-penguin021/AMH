@@ -112,7 +112,7 @@
 #     Accepted misses in exchange, on top of the obvious ones: a paren-less call
 #     (`FileUtils.rm_rf "path"`), and a call spelled through an alias or built at run time. It
 #     sees no script file (`python3 cleanup.py`), no test suite (`pytest` — the shape the
-#     incident that earned this actually ran), no heredoc body, nothing behind `bash -c`, and no
+#     incident that earned this actually ran), no heredoc body, and no
 #     language or spelling off the lists, `os.system("rm -rf /")` first among them. A broader advisory
 #     over interpreter WRITES was declined once for blocking ordinary work while missing every
 #     other language (AMH ledger row DC007); this one is narrower by construction and says in
@@ -140,15 +140,15 @@
 #     `env -i rm -rf /` reaches neither the denial nor the advisory. Three shapes of
 #     that option walk are worth naming because they are the honest edges rather than the
 #     rule: `env -S 'cat .env'` and `--split-string=` hide the utility inside a string this
-#     guard cannot split, so they get past exactly as `bash -c` does; `env -u` and the other
+#     guard cannot split, so they get past; `env -u` and the other
 #     missing-argument spellings are usage errors that run nothing and fail OPEN; and the
 #     options that take a SEPARATE argument are a LIST, not a category — `-u`, `-C`, `-P`,
 #     `-a` and long-option abbreviations of `--unset`, `--chdir` and `--argv0`. An option
 #     outside it is read as a flag, so an `env` implementation with one this list does not
 #     model would have `env -X VALUE cat .env` judge `VALUE` and miss the read. What gets
 #     past is otherwise every wrapper outside that set: `xargs cat .env`, `timeout 5 cat .env`,
-#     `ssh host cat .env`, `bash -c 'cat .env'`, and any shell function or alias standing in
-#     for the command. `xargs` is that kind of miss for these rails only: the destructive rail
+#     `ssh host cat .env`, and any shell function or alias standing in for the command; the
+#     string behind `bash -c` is the next bullet's. `xargs` is that kind of miss for these rails only: the destructive rail
 #     reads through it (the destructive bullet below says how far). Do not read this bullet as
 #     "wrappers defeat the guard" — several do
 #     not, and deleting the strip loop because a comment said it was useless would remove
@@ -162,6 +162,22 @@
 #     for the `cmd` and PowerShell arms that read it. Not folded: the same name with no
 #     suffix in another case (`RM`, `Printenv`), which a case-insensitive Windows filesystem
 #     also finds, and the other runnable suffixes (`.com`, `.bat`, `.cmd`).
+#   * THE STRING BEHIND `bash -c` IS READ, TWO LEVELS DEEP. Where `bash`, `sh`, `dash`, `zsh` or
+#     `ksh` leads a segment with a `c` among its options, the string it runs is judged as a command
+#     of its own, with the verdict, the reason and the one-time advisory it gets typed bare, so
+#     `bash -lc 'rm -rf ~'` is denied for good and clearing `rm -rf build` clears `bash -c 'rm -rf
+#     build'` too. A shell string inside the second level is refused unread. The
+#     string is judged as typed, never as expanded. Not read, and passing: `bash $OPTS -c 'x'`; a
+#     string held in a variable (`bash -c "$CMD"`) or printed by a substitution, a heredoc's body
+#     included (`bash -c "$(cat <<'EOF' … EOF)"`); what stands behind a quote nested inside `"$(…)"`;
+#     a shell in a wrapper this guard does not peel (`xargs sh -c`, `find -exec sh -c`, `timeout 5
+#     bash -c`, `ssh host "bash -c …"`, `env -S`); `eval`; `bash script.sh`, and a program on standard
+#     input (`bash -s`, `bash <<EOF`); a `bash -c` inside `powershell -Command` text; and every
+#     other shell (`fish`, `su -c`). The outer command is judged first, so its one-time advisory can
+#     come before a permanent denial inside, which the rerun then meets. Each level costs about what
+#     its text costs bare: measured on one host, 8 KB of ordinary commands took 1.3s bare, 2.7s in
+#     one `bash -c` and 4.2s in two, and 8 KB of commented text with a `$'…'` word 3.8s, 6.6s and
+#     12.6s, over the hook timeout of ten (AMH ledger row DD210).
 #   * RESERVED WORDS ARE READ AS PREFIXES. `if`, `then`, `else`, `elif`, `while`, `until`, `do`
 #     and `!` leading a segment are skipped like the wrappers above, so the command after one
 #     is judged by every rail — `if true; then git push --force origin main; fi` and
@@ -287,9 +303,9 @@
 #     the verb is still judged, so `xargs rm -rf ~` is denied like `rm -rf ~` (AMH ledger row
 #     DD062). Its options are skipped by a LIST, GNU's and BSD's together (see the `xargs` arm
 #     in `is_destructive_segment`); `gxargs` is read as `xargs`. Not read: a prefix that arm
-#     does not peel on EITHER side of `xargs` — `timeout`, `bash -c`, a prefix carrying
-#     `env` options (`xargs env -i rm -rf`) — `xargs sh -c 'rm -rf "$@"'`,
-#     which is `sh -c` again, the interpreter tier's inline-program advisory, which does not look
+#     does not peel on EITHER side of `xargs` — `timeout`, a prefix carrying `env`
+#     options (`xargs env -i rm -rf`) — `xargs sh -c 'rm -rf "$@"'`, whose shell
+#     does not lead the segment, the interpreter tier's inline-program advisory, which does not look
 #     behind `xargs`, and `parallel`, which is not `xargs`.
 #     ONE TARGET LIST INSIDE IT IS NOT A SPEED BUMP. An `rm -r -f`, a `git clean -f -d` or a
 #     `cmd /c` recursive deletion whose operand names the filesystem root, a home directory, or
@@ -320,11 +336,10 @@
 #     file's own fixtures deletes `/etc` and expects the ordinary one-time advisory), an operand
 #     whose glob is not anchored (`rm -rf *` names a directory this guard cannot see, and
 #     folding it to the root would deny the commonest deletion there is), a path this guard
-#     cannot expand — `"$R"` holding `/` is still just a variable here — and EVERY ONE OF THESE
-#     BEHIND A SHELL STRING OR AN INTERPRETER. Read that last one literally, because the obvious
-#     reading is too narrow: `bash -c 'rm -rf /'` and `sh -c` are silent here exactly as
-#     `python3 -c` is, for the reason the WRAPPERS bullet above already gives, and a harness that
-#     wraps every command in `bash -lc` gets no verdict from this list at all. It stops the
+#     cannot expand — `"$R"` holding `/` is still just a variable here — and EVERY PATH
+#     ON THE LIST BEHIND AN INTERPRETER, or behind a shell this guard does not read into: `bash -c
+#     'rm -rf /'` is denied like the bare command, and `eval 'rm -rf /'`, `xargs sh -c` and a script
+#     file are silent here, as `python3 -c` is. It stops the
 #     literal spelling of the accident; the interpreter half of the reported incident it was
 #     built from went straight past it (AMH ledger row DD018).
 #     One configuration is worth knowing before it surprises someone: where `HOME` IS the work
@@ -369,7 +384,7 @@
 #     tracks separately. The forge/API rail below closes the command shapes it can actually
 #     parse: `gh api`, direct forge API URLs passed to `curl`, their explicit methods, and
 #     inline GraphQL mutation documents. It cannot see mutations initiated inside application
-#     code, an opaque script, an alias, a shell string such as `bash -c`, or an external UI.
+#     code, an opaque script, an alias, or an external UI.
 #     Those remain a server-side problem: use least-privilege tokens, protected environments,
 #     required approvals, and credentials separate from destructive administration.
 #     THE LIMIT THAT MATTERS MOST IS NOT THE LIST. This tier cannot tell production from local
@@ -492,7 +507,7 @@
 # run — an AMH repository on a machine with the user-level hook — it repeats a refusal the
 # project guard already gave and adds none. At different versions the two can disagree, which is
 # the price of a copy no ladder checks: nothing inside a repository can see a user-level hook.
-# Read what it does NOT change. It is still this guard, with every miss listed above (`bash -c`,
+# Read what it does NOT change. It is still this guard, with every miss listed above (`eval`,
 # interpreters, script files, `Start-Process`, `Invoke-Expression`, `.NET` deletions), and a host
 # mode that skips settings hooks skips a user-level one too: Claude Code's `--safe-mode` and
 # `--bare` skip every settings hook, and `--restricted` ignores the user settings file, though not
@@ -1520,6 +1535,9 @@ brace_word_start() { # brace_word_start <the character before the brace>
 # HEREDOC_PEND_INB (1 when a backtick substitution was open as it was read) beside it. At most
 # one backtick substitution is ever open, because any backtick inside one ends it.
 HEREDOC_PEND_INB=()
+# Where the first operator read since this was emptied stands, as its line, its place there and its
+# length (see `drop_live_heredocs`).
+HEREDOC_FIRST=()
 HEREDOC_PEND_DELIM=()
 HEREDOC_PEND_DASH=()
 HEREDOC_PEND_UNQUOTED=()
@@ -1741,6 +1759,7 @@ heredoc_operator() { # heredoc_operator <line index> <character index> <depth> <
 	# shift whose `((` the stack did not see close, not a delimiter, unless it is quoted.
 	'' | [0-9]*) [ "$HEREDOC_WORD_QUOTED" -eq 1 ] || return 0 ;;
 	esac
+	[ "${#HEREDOC_FIRST[@]}" -gt 0 ] || HEREDOC_FIRST=("$1" "$2" "$HEREDOC_OP_LENGTH")
 	HEREDOC_PEND_DELIM+=("$HEREDOC_WORD")
 	HEREDOC_PEND_DASH+=("$dash")
 	HEREDOC_PEND_UNQUOTED+=($((1 - HEREDOC_WORD_QUOTED)))
@@ -2124,7 +2143,7 @@ heredoc_walk() { # heredoc_walk <text>
 # `echo a # it's <<B` opens none, as before. The quote ends with the line and opens nothing in
 # the stack: the newline ends the comment.
 heredoc_comment_operators() { # heredoc_comment_operators <line index> <character index> <frames> <length>
-	local text=${HEREDOC_LINES[$1]:$2:$4} pre p=0 pair dash level=0 rest=${3%[sb]*} x q='' inb=0
+	local text=${HEREDOC_LINES[$1]:$2:$4} pre p=0 at pair dash level=0 rest=${3%[sb]*} x q='' inb=0
 	[ "$rest" != "$3" ] && level=$((${#rest} + 1))
 	case $3 in *b*) inb=1 ;; esac
 	while :; do
@@ -2143,7 +2162,8 @@ heredoc_comment_operators() { # heredoc_comment_operators <line index> <characte
 			esac
 			x=$((x + 1))
 		done
-		p=$((p + ${#pre} + 2))
+		at=$((p + ${#pre}))
+		p=$((at + 2))
 		if [ -n "$q" ] || [ "${text:p:1}" = '<' ]; then
 			[ -z "$q" ] && p=$((p + 1))
 			continue
@@ -2156,6 +2176,7 @@ heredoc_comment_operators() { # heredoc_comment_operators <line index> <characte
 		case $HEREDOC_WORD in
 		'' | [0-9]*) [ "$HEREDOC_WORD_QUOTED" -eq 1 ] || continue ;;
 		esac
+		[ "${#HEREDOC_FIRST[@]}" -gt 0 ] || HEREDOC_FIRST=("$1" "$(($2 + at))" "$((p - at))")
 		HEREDOC_PEND_DELIM+=("$HEREDOC_WORD")
 		HEREDOC_PEND_DASH+=("$dash")
 		HEREDOC_PEND_UNQUOTED+=($((1 - HEREDOC_WORD_QUOTED)))
@@ -2596,7 +2617,7 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		# shellcheck disable=SC2016 # the backticked spellings must print literally.
 		ADVISORY_REASON="$ADVISORY_REASON"' Do NOT retry this deletion in another spelling — another shell, a `cmd /c` or `powershell -Command` wrapper, an interpreter, a script file. A refused deletion is a stop, not a quoting puzzle; the constitution says so, and the incident that put a Windows drive on this list was a blocked cleanup retried as a separate `cmd /c rmdir`.'
 		# shellcheck disable=SC2016 # the example paths must print literally, unexpanded.
-		ADVISORY_REASON="$ADVISORY_REASON"' What clearing this would NOT have bought, so that a stop here does not read as coverage: the list this fired on is a short one of literal spellings. `.`, `..`, any parent of the work tree, the system directories, an unanchored glob such as `rm -rf *`, a path this guard cannot expand — `"$R"` holding `/` is a variable at scan time and nothing more — and any of these behind a shell string or an interpreter reach the filesystem with no verdict at all: `bash -c "rm -rf /"` is silent here, and an inline `python3 -c "shutil.rmtree(p)"` gets only the one-time interpreter advisory that a rerun clears — so the shape that earned this rail is stopped permanently in its `rm` spelling and for one turn in its interpreter spelling. It caught a spelling, not a category, and the rule that covers the rest is in the constitution, not in this script.'
+		ADVISORY_REASON="$ADVISORY_REASON"' What clearing this would NOT have bought, so that a stop here does not read as coverage: the list this fired on is a short one of literal spellings. `.`, `..`, any parent of the work tree, the system directories, an unanchored glob such as `rm -rf *`, a path this guard cannot expand — `"$R"` holding `/` is a variable at scan time and nothing more — and any of these inside a script file or behind `eval` or `xargs sh -c` reach the filesystem with no verdict at all, and an inline `python3 -c "shutil.rmtree(p)"` gets only the one-time interpreter advisory that a rerun clears — so the shape that earned this rail is stopped permanently in its `rm` spelling and for one turn in its interpreter spelling. It caught a spelling, not a category, and the rule that covers the rest is in the constitution, not in this script.'
 		return 0
 	fi
 	# The second permanent verdict, and it denies a SPELLING rather than a target: a recursive
@@ -2756,7 +2777,7 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		# shellcheck disable=SC2016 # the example calls must print literally, unexpanded.
 		ADVISORY_REASON="This command hands \`${INTERPRETER_LEAD}\` a program that names \`${INTERPRETER_CALL}\`, and the command guard is stopping it once. Deletions written inside an interpreter are the half of the destructive rail no command scanner reaches: the verb tiers judge a command, and this is program text, so nothing here knows what path that call resolves to at run time. Spend the turn on that question. The harness rule is that an unguarded destructive path is exercised against a fixture tree — a fresh \`mktemp -d\`, a directory the test itself made — and never against the working tree, a home directory or anything whose loss would matter, and that a safety check is never removed from the source to observe what it prevents."
 		# shellcheck disable=SC2016 # the examples must print literally, unexpanded.
-		ADVISORY_REASON="$ADVISORY_REASON"' Rerun the same command to proceed; a different one-liner gets its own advisory. Then read what this does NOT see, because a cleared prompt is not a safe command: a deletion inside a SCRIPT FILE or a test suite (`python3 cleanup.py`, `pytest` — the shape of the most widely reported incident of this kind, in which an agent asked to add a delete feature removed its own guard, ran the test against a live path, and the user lost a repository, a home directory, SSH private keys and a GPG keyring), a heredoc body, anything behind `bash -c` or `xargs`, and every language and spelling off this list — `os.system("rm -rf /")` above all. This rail saw a word in a command line. It did not read your program. And read the asymmetry with the tier above rather than around it: `rm -rf /` is denied permanently and never clears, while this spelling of the same deletion clears on your rerun — not because it is safer, but because judging program text cannot be made safe enough to deny on, so the rerun is the only thing standing between this command and the filesystem.'
+		ADVISORY_REASON="$ADVISORY_REASON"' Rerun the same command to proceed; a different one-liner gets its own advisory. Then read what this does NOT see, because a cleared prompt is not a safe command: a deletion inside a SCRIPT FILE or a test suite (`python3 cleanup.py`, `pytest` — the shape of the most widely reported incident of this kind, in which an agent asked to add a delete feature removed its own guard, ran the test against a live path, and the user lost a repository, a home directory, SSH private keys and a GPG keyring), a heredoc body, anything behind `xargs`, and every language and spelling off this list — `os.system("rm -rf /")` above all. This rail saw a word in a command line. It did not read your program. And read the asymmetry with the tier above rather than around it: `rm -rf /` is denied permanently and never clears, while this spelling of the same deletion clears on your rerun — not because it is safer, but because judging program text cannot be made safe enough to deny on, so the rerun is the only thing standing between this command and the filesystem.'
 		;;
 	hookfile)
 		# The plan for this rail said "it is reinstalled at the next boot", and that is true of
@@ -3920,8 +3941,7 @@ env_prefix_width() {
 			# environment, so a dump reason would be false about them.
 			# `--split-string` supplies the utility INSIDE its own string — in this
 			# word for the `=` form, in the next for the spaced one — which this guard
-			# cannot split: the accepted miss `bash -c 'cat .env'` already is, not a
-			# dump. Deliberately NOT here: `--list-signal-handling`, which prints the
+			# cannot split: an accepted miss, not a dump. Deliberately NOT here: `--list-signal-handling`, which prints the
 			# handling AND the environment, and the optional-argument signal options
 			# (`--block-signal` and friends), whose argument never consumes the next
 			# word. Both are plain flags below, and both are dumps with nothing to run.
@@ -4387,6 +4407,7 @@ check_segment() {
 	command_word "${words[$i]}"
 	local cmd=$COMMAND_WORD
 	local args=("${words[@]:$((i + 1))}")
+	case $cmd in bash | sh | dash | zsh | ksh) keep_shell_segment "$raw" ;; esac
 
 	# The forge/API rail, the `core.hooksPath` arms and the push rails below encode AMH's
 	# publication process, a project's choice; machine mode skips all three (see MACHINE MODE).
@@ -4916,8 +4937,8 @@ LEADING_TARGETS=()
 # quotes inside it kept. SPLIT_WORDS is never that program, because it has lost every quote: from
 # `bash -c 'echo "ok; printenv"'` it makes `echo ok; printenv`, which runs something else. Takes one
 # segment of `split_segments` and sets SHELL_STRING, which may be empty; returns 1 when the segment
-# hands no shell a string, or the shell would run none of it (AMH ledger row DD209). NO RAIL READS IT
-# YET: every miss the header lists for `bash -c` still stands.
+# hands no shell a string, or the shell would run none of it (AMH ledger row DD209).
+# `judge_shell_strings` hands it to the rails.
 #
 # What licenses the look is the command, never a `-c` seen in some text: `bash`, `sh`, `dash`, `zsh`
 # or `ksh` leading the segment, a `c` in an option in front of the first operand, and an operand. The
@@ -4996,6 +5017,89 @@ shell_string() { # shell_string <segment> -> SHELL_STRING
 	SHELL_STRING=$word
 }
 SHELL_STRING=''
+
+# The segments of the command being judged that lead with a shell, as `check_segment` meets them,
+# each behind the ANSI_RULE it was cut under. Nothing is read from them until the command has passed
+# every reading (`judge_shell_strings`), so a long string cannot delay a refusal the outer command
+# has earned. The comment readings mostly cut the same segments, and one is kept once.
+SHELL_SEGMENTS=()
+keep_shell_segment() { # keep_shell_segment <segment>
+	local entry=$ANSI_RULE$1 kept
+	for kept in ${SHELL_SEGMENTS[@]+"${SHELL_SEGMENTS[@]}"}; do
+		[ "$kept" != "$entry" ] || return 0
+	done
+	SHELL_SEGMENTS+=("$entry")
+}
+
+# A segment without the heredoc operators that are live in it, as in `bash -c "$(cat <<'EOF' … EOF)"`.
+# The bodies are gone from every segment, taken out before the split, so such an operator, handed on
+# inside the string, would read as a heredoc left open, a refusal of a command that is complete. The
+# walker says which are live: a `<<` that is still text here, `bash -c 'cat <<EOF …'`, belongs to the
+# string and keeps its body. The body taken out, text that `cat` prints and the shell then runs, is
+# not judged.
+drop_live_heredocs() { # drop_live_heredocs <segment> -> LIVE_DROPPED
+	local line k off
+	LIVE_DROPPED=$1
+	while :; do
+		case $LIVE_DROPPED in *'<<'* | *"<\\"$'\n'*) ;; *) return 0 ;; esac
+		HEREDOC_FIRST=()
+		heredoc_walk "$LIVE_DROPPED"
+		[ "${#HEREDOC_FIRST[@]}" -gt 0 ] || return 0
+		line=${HEREDOC_FIRST[0]}
+		off=$((HEREDOC_FIRST[1] + line))
+		for ((k = 0; k < line; k++)); do off=$((off + ${#HEREDOC_LINES[k]})); done
+		LIVE_DROPPED=${LIVE_DROPPED:0:off}${LIVE_DROPPED:off+HEREDOC_FIRST[2]}
+	done
+}
+LIVE_DROPPED=''
+
+# The strings in those segments, each once. With ANSI_RULE at 0 a segment that holds a `$'…'` word
+# with a `\'` in it is left out: that reading ends the word early, and what it then takes for the
+# string can run on into the operands behind it, which are data. The other reading has it whole.
+SHELL_STRINGS=()
+read_shell_strings() { # sets SHELL_STRINGS, from SHELL_SEGMENTS
+	local entry text kept rule
+	SHELL_STRINGS=()
+	for entry in "${SHELL_SEGMENTS[@]}"; do
+		rule=${entry:0:1}
+		entry=${entry:1}
+		[ "$rule" -eq 1 ] || case $entry in *"\$'"*"\\'"*) continue ;; esac
+		[ "$ANSI_RULE" = "$rule" ] || ansi_rule "$rule"
+		drop_live_heredocs "$entry"
+		shell_string "$LIVE_DROPPED" || continue
+		text=$SHELL_STRING
+		for kept in ${SHELL_STRINGS[@]+"${SHELL_STRINGS[@]}"}; do
+			[ "$kept" != "$text" ] || continue 2
+		done
+		SHELL_STRINGS+=("$text")
+	done
+	[ "$ANSI_RULE" -eq 1 ] || ansi_rule 1
+}
+
+# Judges each string as a command of its own, so the verdict, the reason and the names in it
+# are the ones that string gets when it is typed bare, its one-time advisories and their keys
+# included (AMH ledger row DD210). Run once the outer command has passed every reading: nothing of
+# the outer one is needed any more but its warning, and a string is judged once however many
+# readings found it, so a level of nesting adds its cost to the others and does not multiply them.
+# <depth> is how many shell strings the command being judged stands in.
+SHELL_DEPTH_MAX=2
+judge_shell_strings() { # judge_shell_strings <depth>
+	local depth=$1 warn=$WARN_REASON text
+	[ "${#SHELL_SEGMENTS[@]}" -gt 0 ] || return 0
+	read_shell_strings
+	[ "${#SHELL_STRINGS[@]}" -gt 0 ] || return 0
+	if [ "$depth" -ge "$SHELL_DEPTH_MAX" ]; then
+		# shellcheck disable=SC2016 # the backticked names must print literally.
+		BLOCK_REASON='This command nests shell programs more than two levels deep (`bash -c` inside `bash -c` inside `bash -c`). The command guard reads two levels and no further, so what the innermost one runs was not checked, and nothing may be allowed on that basis. Drop a level, so that it can be read: run the inner command directly, or behind one `bash -c`. Re-running the same text will not help.'
+		return 1
+	fi
+	local strings=("${SHELL_STRINGS[@]}")
+	for text in "${strings[@]}"; do
+		check_command "$text" $((depth + 1)) || return 1
+		[ -n "$warn" ] || warn=$WARN_REASON
+	done
+	WARN_REASON=$warn
+}
 
 # Normalise ONE operand for the signature. `$d`, `${d}` and `${d:?}` name the same target,
 # and after 8.0.0 they must produce the same signature, because the advisory now ASKS for the
@@ -5412,7 +5516,7 @@ names_catastrophic_path() { # names_catastrophic_path <operand> <posix-globs:0|1
 #   * A SCRIPT FILE. `python3 cleanup.py` carries no call text, and no scanner here opens a
 #     file to classify it (AMH ledger row DB027). Same for a test suite: `pytest` is the shape
 #     the reported incident actually ran, and it is invisible here by construction.
-#   * A HEREDOC BODY, stripped before any scan, and anything behind `bash -c`, `xargs` or a
+#   * A HEREDOC BODY, stripped before any scan, and anything behind `xargs` or a
 #     wrapper outside the transparent-prefix list.
 #   * ANY LANGUAGE OR SPELLING OFF THE LISTS. `os.system('rm -rf /')`, a base64 payload, an
 #     import alias, a deletion written as a loop of `os.rmdir`. Enumerating interpreters cannot
@@ -7136,7 +7240,7 @@ is_ps_hook_file_command() {
 # the interpreter advisory and the bash segment rails — the push rails above all, since
 # `git push --force origin main` is the same command in either shell.
 check_powershell_command() {
-	local cmd=$1 k c rc=0
+	local cmd=$1 k c rc=0 kept w quoted quote="'\\''"
 	local stmts=()
 	BLOCK_REASON=''
 	WARN_REASON=''
@@ -7147,6 +7251,7 @@ check_powershell_command() {
 	ANSI_COMMAND=$1
 	DOTENV_ADVISORY_REASON=''
 	KEYMATERIAL_ADVISORY_REASON=''
+	SHELL_SEGMENTS=()
 	if needs_one_time_advisory dotenv "$cmd"; then
 		BLOCK_REASON=$ADVISORY_REASON
 		return 1
@@ -7185,10 +7290,19 @@ check_powershell_command() {
 				BLOCK_REASON=$ADVISORY_REASON
 				return 1
 			fi
+			kept=${#SHELL_SEGMENTS[@]}
 			check_segment "$PS_REQUOTED" || return 1
+			[ "${#SHELL_SEGMENTS[@]}" -gt "$kept" ] || continue
+			# A shell's string is decoded, and `ps_requote` may have put it in double quotes, where bash
+			# would take the backslashes PowerShell leaves alone. Single quotes hold every character.
+			ps_words "$c"
+			quoted=''
+			for w in "${PS_WORDS[@]}"; do quoted="$quoted '${w//\'/$quote}'"; done
+			SHELL_SEGMENTS[kept]=1${quoted# }
 		done
 	done
-	return 0
+	# A `bash -c` typed into PowerShell runs bash, so its string is bash text and is judged as such.
+	judge_shell_strings 0
 }
 GUARD_SHELL=bash
 
@@ -8363,7 +8477,16 @@ warn_ladder_tail() {
 # second reading that records a different signature costs one more.
 #
 # Where the walkers may misplace a `$'`, both are run again with ANSI_RULE off, on the same terms.
-check_command() { # check_command <command>
+#
+# Last come the programs the command hands a shell (see `judge_shell_strings`), judged by this same
+# function. The outer command goes first, so its own permanent denial is met first; its one-time
+# advisory is too, and a permanent denial inside then waits for the rerun.
+check_command() { # check_command <command> [<how many shell strings it stands in>]
+	SHELL_SEGMENTS=()
+	check_command_ansi "$1" || return 1
+	judge_shell_strings "${2:-0}"
+}
+check_command_ansi() { # check_command_ansi <command>
 	local warn rc
 	check_command_comments "$1" || return 1
 	ansi_quote_unsure "$1" || return 0
@@ -9990,6 +10113,31 @@ st_shell_string() { # st_shell_string <command> <each string it must yield>...
 	ST_FAILS=$((ST_FAILS + 1))
 }
 # Where the delimiter word that starts <text> ends, in raw characters.
+# One command, attempted once for each <expected>, on advisory state no other fixture touched: what
+# the refusal a session would read must say each time, or an empty word where it must pass in
+# silence. Only a sequence shows that an advisory clears, and what the rerun then meets.
+st_attempts() { # st_attempts <command> <expected>...
+	st_mine || return 0
+	local cmd=$1 want dir n=0
+	shift
+	dir=$(mktemp -d "${TMPDIR:-/tmp}/amh-attempts-test.XXXXXX") || exit 1
+	local DESTRUCTIVE_ADVISORY_STATE=$dir/d INTERPRETER_ADVISORY_STATE=$dir/i HOOKFILE_ADVISORY_STATE=$dir/h
+	for want in "$@"; do
+		n=$((n + 1))
+		EMITTED=''
+		if st_check "$cmd"; then
+			[ -z "$want" ] && [ -z "$WARN_REASON" ] && continue
+		else
+			compose_reason "$BLOCK_HEADING" "$BLOCK_REASON"
+			[ -n "$want" ] && [ "${EMITTED#*"$want"}" != "$EMITTED" ] && continue
+		fi
+		printf 'SELF-TEST FAIL: attempt %s should have given %q: %s\n   refusal: %s\n' "$n" "$want" "$cmd" "$EMITTED" >&2
+		ST_FAILS=$((ST_FAILS + 1))
+		break
+	done
+	rm -f -- "$dir/d" "$dir/i" "$dir/h"
+	rmdir -- "$dir"
+}
 st_heredoc_word() { # st_heredoc_word <text> <length>
 	st_mine || return 0
 	heredoc_word "$1"
@@ -11470,11 +11618,9 @@ EOF'
 	# The refusal has to keep saying what it does NOT cover. A permanent denial is the most
 	# authoritative thing this guard ever prints, and the reading it invites — "the dangerous
 	# ones are handled" — is the one that gets a tree deleted through an interpreter.
-	st_destructive_never_clears 'rm -rf /' 'behind a shell string or an interpreter'
-	# And it must name the SHELL STRING, not just the other-language interpreter. A reader who
-	# maps "interpreter" onto Python alone walks straight into `bash -c`, which is the wrapper
-	# an agent is likeliest to type next and which this rail does not see.
-	st_destructive_never_clears 'rm -rf /' 'bash -c'
+	st_destructive_never_clears 'rm -rf /' 'inside a script file or behind `eval` or `xargs sh -c`'
+	# And it must name the other-language interpreter, the spelling the reported incident used.
+	st_destructive_never_clears 'rm -rf /' 'python3 -c'
 	# The boundaries of the list, all of which must stay ORDINARY one-time advisories. Each is
 	# a deliberate exclusion rather than an oversight, and this is where that is recorded:
 	# a subdirectory of home is ordinary work, `/etc` is outside the list (see the header),
@@ -13408,7 +13554,7 @@ git push --force origin main
 		unset HOOKFILE_ADVISORY_STATE
 	fi
 
-	# --- the program behind `bash -c`, as the shell reads it (`shell_string`); no rail reads it ---
+	# --- the program behind `bash -c`, as the shell reads it (`shell_string`) ---
 	# Inner syntax survives: `split_words` alone would make a second command of these.
 	st_shell_string "bash -c 'echo \"ok; printenv\"'" 'echo "ok; printenv"'
 	st_shell_string "bash -c \"echo 'ok; printenv'\"" "echo 'ok; printenv'"
@@ -13508,8 +13654,94 @@ git push --force origin main
 	st_shell_string "fish -c 'x'"
 	st_shell_string "xargs sh -c 'x'"
 	st_shell_string "env -S \"bash -c 'x'\""
-	# No rail reads it yet.
-	st_allowed "bash -c 'printenv'"
+	# --- and the rails judge it as a command of its own (`judge_shell_strings`) ---
+	local once='stopping this ONCE' forever='does NOT clear on a rerun' deep='two levels and no further'
+	st_attempts "bash -c 'rm -rf ~'" "$forever" "$forever"
+	st_attempts "sh -c 'rm -rf /'" "$forever"
+	st_attempts 'bash -c "rm -rf $HOME"' 'your home directory'
+	st_attempts "sh -c 'git push --force origin main'" 'orce'
+	st_attempts "bash -c 'printenv'" '`printenv` prints'
+	st_attempts "bash -lc 'rm -rf build'" "$once" ''
+	# The name in the refusal is the inner command's.
+	st_attempts "bash -lc 'cat id_rsa'" '`id_rsa`'
+	st_attempts "bash -c \$'cat \\x2eenv'" '`.env`'
+	st_attempts "sudo -u x env -i bash -c 'printenv'" '`printenv` prints'
+	st_attempts "true; if bash -c 'printenv'; then :; fi" '`printenv` prints'
+	st_attempts "bash -c 'python3 -c \"shutil.rmtree(p)\"'" 'rmtree' ''
+	st_attempts "bash -c 'rm .git/hooks/pre-push'" 'pre-push' ''
+	# What stays as it was: nothing runs, a script runs, or the shell is only described.
+	st_attempts 'bash -n x.sh' ''
+	st_attempts 'bash x.sh' ''
+	st_attempts "bash -n -c 'printenv'" ''
+	st_attempts "bash -c 'echo ok'" ''
+	st_attempts "bash -c 'echo \"ok; printenv\"'" ''
+	st_attempts "echo \"bash -c 'rm -rf ~'\"" ''
+	st_attempts "git commit -m \"bash -c 'rm -rf ~'\"" ''
+	st_attempts 'bash -c "$CMD"' ''
+	st_attempts "bash -c ''" ''
+	st_attempts "bash -c ' '" ''
+	# The comment readings, the `$'…'` readings and the heredoc readers run again inside.
+	st_attempts "bash -c 'echo a # b'" ''
+	st_attempts "bash -c 'echo a # don'\\''t"$'\n'"printenv'" '`printenv` prints'
+	st_attempts "bash -c \"echo \\\$'it\\'s'; printenv\"" '`printenv` prints'
+	st_attempts "bash -c \"echo \\\$'it\\'s'; printenv\"; bash -c 'echo ok'" '`printenv` prints'
+	st_attempts "bash -c 'cat <<EOF"$'\n'"printenv"$'\n'"EOF'" ''
+	st_attempts "bash -c 'cat <<EOF"$'\n'"x"$'\n'"EOF"$'\n'"printenv'" '`printenv` prints'
+	st_attempts "bash -c 'cat <<EOF"$'\n'"x'" 'could not find the end of a heredoc'
+	# Where the outer command's own heredoc filled the string, its body is text and what stands
+	# around it is code.
+	st_attempts "bash -c \"\$(cat <<'EOF'"$'\n'"rm -rf ~"$'\n'"EOF"$'\n'")\"" ''
+	st_attempts "bash -c \"\$(cat <<-EOF"$'\n'"x"$'\n'"EOF"$'\n'")\"; bash -c 'printenv'" '`printenv` prints'
+	st_attempts "bash -c \"\$(cat <<'EOF'"$'\n'"x"$'\n'"EOF"$'\n'"); printenv\"" '`printenv` prints'
+	st_attempts "bash -c \"\$(cat <<<x; cat <<'EOF'"$'\n'"x"$'\n'"EOF"$'\n'")\"" ''
+	st_attempts "cat <<A"$'\n'"x"$'\n'"A"$'\n'"bash -c 'cat <<EOF"$'\n'"x'" 'could not find the end of a heredoc'
+	st_attempts "bash -c 'echo \$(date); cat <<EOF"$'\n'"x'" 'could not find the end of a heredoc'
+	# A string that one `$'…'` reading cuts in its heredoc's body is whole in the other.
+	st_attempts "bash -c \$'cat <<EOF\\nit\\'s\\nEOF' \"x\"" ''
+	st_attempts "bash -c \"\$(cat <<'EOF'"$'\n'"x"$'\n'"EOF"$'\n'"); cat <<'BODY'"$'\n'"don't"$'\n'"BODY"$'\n'"printenv\"" '`printenv` prints'
+	st_attempts "bash -c \"\$(cat <<EOF"$'\n'"x"$'\n'"EOF"$'\n'"); cat <<EOF"$'\n'"printenv"$'\n'"EOF\"" ''
+	st_attempts "bash -c \"\$(cat <<'id_rsa'"$'\n'"x"$'\n'"id_rsa"$'\n'")\"" ''
+	st_attempts "bash -c \"\$(cat <<A - <<-B"$'\n'"x"$'\n'"A"$'\n'"y"$'\n'"B"$'\n'"); printenv\"" '`printenv` prints'
+	st_attempts "cat <<A"$'\n'"x"$'\n'"A"$'\n'"bash -c 'echo \$(date); cat <<EOF"$'\n'"x'" 'could not find the end of a heredoc'
+	st_attempts "bash -c 'cat <<EOF"$'\n'"printenv"$'\n'"EOF' <<EOF"$'\n'"x"$'\n'"EOF" ''
+	# What follows the string is its `$0` and its arguments, data in either `$'…'` reading.
+	st_attempts "bash -c \$'echo \\'hi\\'' \"; printenv\"" ''
+	st_attempts "echo \"\$(printf \"\$'x\\'\")\"; bash -c 'printenv'" '`printenv` prints'
+	# Two levels are read, a third is refused, and siblings are no depth.
+	st_attempts "bash -c 'bash -c \"echo hi\"'" ''
+	st_attempts "bash -c 'sh -c \"printenv\"'" '`printenv` prints'
+	st_attempts "bash -c 'sh -c \"rm -rf build\"'" "$once" ''
+	st_attempts "bash -c 'bash -c \"bash -c ls\"'" "$deep" "$deep"
+	st_attempts "bash -c 'bash -c \"bash -n -c ls\"'" ''
+	st_attempts "bash -c 'echo a'; bash -c 'echo b'; bash -c 'echo c'; bash -c 'echo d'" ''
+	st_attempts "bash -c 'bash -c \"echo a\"; bash -c \"echo b\"'; bash -c 'printenv'" '`printenv` prints'
+	# Each sibling's advisory clears on its own rerun; a bare deletion's advisory and the wrapped
+	# one's are the same; and an outer advisory comes before a permanent denial inside.
+	st_attempts "bash -c 'rm -rf a' && bash -c 'rm -rf b'" "$once" "$once" ''
+	st_attempts "rm -rf build && bash -c 'rm -rf build'" "$once" ''
+	st_attempts "rm -rf build && bash -c 'rm -rf ~'" "$once" "$forever" "$forever"
+	st_attempts "bash -c 'rm -rf build'; rm -rf ~" "$forever"
+	# A warning is kept, from any string.
+	st_warn_allowed "bash -c 'scripts/ladder.sh | tail'"
+	st_warn_allowed "bash -c 'scripts/ladder.sh | tail'; bash -c 'echo ok'"
+	st_warn_allowed "scripts/ladder.sh | tail; bash -c 'echo ok'"
+	# From PowerShell the string is bash text; from bash, the PowerShell reader is reached inside.
+	ST_CHECKER=check_powershell_command st_attempts "bash -c 'rm -rf ~'" "$forever"
+	ST_CHECKER=check_powershell_command st_attempts "bash -lc 'rm -rf build'" "$once" ''
+	ST_CHECKER=check_powershell_command st_attempts "Get-Date; sh -c 'printenv'" '`printenv` prints'
+	ST_CHECKER=check_powershell_command st_attempts "bash -c 'echo ok'" ''
+	# A backslash is PowerShell's own character, and reaches bash as it stands.
+	ST_CHECKER=check_powershell_command st_attempts "bash -c \"echo 'a' \\\\; printenv\"" '`printenv` prints'
+	ST_CHECKER=check_powershell_command st_attempts "bash -c \"echo 'hi'; echo \\\`\$API_KEY\"" ''
+	st_attempts "bash -c 'pwsh -c \"Remove-Item C:\\ -Recurse -Force\"'" "$forever"
+	# Machine mode keeps its own three kinds of refusal inside the string and drops the rest.
+	st_machine blocked bash "bash -c 'rm -rf ~'" "$forever"
+	st_machine blocked bash "bash -lc 'cat id_rsa'"
+	st_machine blocked bash "bash -c 'bash -c \"bash -c ls\"'" "$deep"
+	st_machine blocked powershell "bash -c 'rm -rf ~'" "$forever"
+	st_machine allowed bash "bash -c 'rm -rf build'"
+	st_machine allowed bash "bash -c 'git push --force origin main'"
+	st_machine allowed bash "bash -c 'scripts/ladder.sh | tail'"
 
 	# Antigravity's denial carries the reason as a JSON string, so the escaping is checked byte
 	# for byte, without a JSON reader: a quote, a backslash, the three named controls, two others

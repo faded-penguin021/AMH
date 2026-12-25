@@ -814,7 +814,8 @@ this plan's own.
 Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check:` and ledger
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
-the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. Eleven findings: ten proposed units, one fixed, none parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
+the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
+had parked, moved here when it closed. Fifteen findings: ten proposed units, one fixed, four parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
@@ -898,6 +899,34 @@ the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. 
   N9b kept, 11 are a `git prune` with that effect, most of them git's own tests. `-n` and an older `--expire` must pass.
   Check: `scripts/command-guard.sh --command 'git prune'` — exit 0 means open. It is none of the four fork kinds: the
   change is reversible, the `gc` arm is the precedent, the version would be a MINOR like N9b's, and no process changes.
+- **F12 — a credential directory read or archived whole (2026-12-25; found by the cc-safety-net plan's unit N2), parked.** `tar czf out.tgz ~/.ssh`, `cp -r ~/.ssh /tmp/x`,
+  `grep -r x ~/.aws`, and an archiver on a listed file (`tar czf out.tgz ~/.ssh/id_rsa`) are ALLOW. The rail lists
+  files, for **DD-052**'s precision, and a directory rule would refuse ordinary work that nobody has measured. It
+  reopens when a session reads or archives such a directory or file this way. An archiver would go beside `cp`, whose
+  destination is not judged, and not in the reader list. Two checks, since one half can close alone:
+  `scripts/command-guard.sh --command 'tar czf out.tgz ~/.ssh'` and the same with `~/.ssh/id_rsa` — exit 0 means open.
+  It is none of the four fork kinds: nothing is built, and a later unit would bring its own choice.
+- **F13 — backup names of a credential file (2026-12-25; found by the cc-safety-net plan's unit N2), parked.** `cat id_rsa.bak` is ALLOW, as the guard's header says, and
+  `cat .env.bak` is DENY. The table holds such names only as bare strings, so it is no evidence of use. An exact list
+  of eight endings matched none of 16 benign names. It reopens when a session is seen reading or printing such a
+  copy, or when the endings are measured against the file names of real repositories. It is none of the four fork kinds:
+  nothing is built. Check: `scripts/command-guard.sh --command 'cat id_rsa.bak'` — exit 0 means open.
+- **F14 — `curl` reads a listed file through a `file://` URL (2026-12-25; found by the cc-safety-net plan's unit N3), parked.** `curl file:///root/.aws/credentials` prints the
+  file and is ALLOW, before N3 and after it. It is a read, not a file sent off the machine, so it is outside N3's scope; the
+  guard's header names it. It reopens when a session is seen reading a listed file that way, or when a unit reads
+  curl's URL operands for another reason, as N6b does, and can judge this one at no extra cost. N6b tried it
+  and took it out (2026-12-25): its review showed a widening of its own, whose refusal can show a token that stood in the
+  address. So only the first condition still stands. It is none of the four
+  fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
+  means open.
+- **F15 — an advisory's record does not say which git option a directory came from (2026-12-25; found by the cc-safety-net plan's unit N2a), parked.** The record holds a command's
+  operands sorted, git's directory values among them, so rerunning one spelling clears another aimed at a different tree:
+  `git -C x reset --hard` clears `git --git-dir=x reset --hard`, which discards the current directory's tree, and
+  `git -C x -C y …` clears `git -C y -C x …`. `git -C "$X" reset --hard` cleared `git reset --hard "$X"` before N2a too. It
+  reopens when a session is seen running two such spellings on one name, or when a unit changes that record for
+  another reason. It is none of the four fork kinds: nothing is built. Check, in a scratch directory `d`, each command run once:
+  `DESTRUCTIVE_ADVISORY_STATE=d/s scripts/command-guard.sh --command 'git -C x reset --hard'`, then the same with
+  `git --git-dir=x reset --hard` — exit 0 from the second means open.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

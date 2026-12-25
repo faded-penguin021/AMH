@@ -17,7 +17,8 @@
 > **N9a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`; it added no finding.
 > **N9b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n9b-corpus.txt`; it added finding N9b-F1 (§9).
 > **N7a is done (2026-12-25).** The extraction is `shell_string` in the command guard, and no rail reads it; it added no finding.
-> **N7b is next, and last; it is approved and does not wait for a go-ahead.**
+> **N7b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n7b-corpus.txt`; it added no finding.
+> **The plan is finished: every unit in §4.1 is done.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -993,7 +994,7 @@ inside that scope, on what bash 5.2.21 and dash did that day:
   `scripts/command-guard.sh --command` before and after.
 
 
-#### N7b — judge the extracted string (rail change; the largest unit)
+#### N7b — judge the extracted string (rail change; the largest unit): done 2026-12-25
 
 **It is a mistake-bearing surface (§8, F8).** Ordinary literal shell wrappers are not evasion merely
 by being wrappers: the header records a harness that wraps every command in `bash -lc` getting no
@@ -1057,6 +1058,24 @@ leaves unsandboxed, and for what a sandbox allows inside the tree, such as `rm -
 push.
 
 **Prefixes.** `sudo -u x bash -c '…'` reaches the inner check, since **DD-182** steps over the options.
+
+**As built (2026-12-25).** `check_segment` keeps each segment that leads with a shell, and `judge_shell_strings` judges its string with
+`check_command` once the outer command has passed all its readings (**DD-210**). Settled inside the scope:
+- A string is judged once however many readings found it, so a level adds its cost and does not multiply it. Nothing of the
+  outer command has to be restored but its warning, because it has already passed.
+- Where the outer command's heredoc filled the string, the operators live in the segment are dropped, so `bash -c "$(cat <<'EOF' … EOF)"`
+  passes and code beside the substitution is judged.
+- The second `$'…'` reading yields no string from a segment with a `\'` in such a word, the first reading having it whole.
+- One Gemini 4 Neon rule review at `-e high` reported; each of its three code findings was reproduced, fixed and given a
+  fixture, and the corrected diff was not reviewed again.
+- Of 4,272 distinct lines naming `sh -c` or its kin in 24 public projects, 141 reach the reading; one is newly stopped,
+  `/bin/bash -c "/bin/rm -rf /var/lib/containers/*"`, and none nests. The longest string is 711 characters.
+- **Both forks, chosen by Gemini 4 Carbon on 2026-12-25:** a third level is refused, in machine mode too, because an unread
+  program is not a clean one and the refusal costs one rewrite; and a string has no size limit, because bytes predict the time
+  badly: a limit low enough for the worst shape would refuse ordinary heredocs, and one that let longer text pass would be
+  a way past the rail. It would add a limit if ordinary commands under 16 KB in one `bash -c` were seen over ten seconds on
+  Windows Git Bash or macOS's bash 3.2, which nobody has timed.
+- Its other point was taken: no string is extracted until the outer command has passed, so a long one cannot delay a refusal.
 
 ### 4.2 Deferred
 
@@ -1300,40 +1319,16 @@ code, and the replayed verdicts only once run.
 ## 9. Findings
 
 What the units find outside their scope, placed by §2, item 9. Eight: four from N2, whose report has the measurements, two
-from N3, one from N2a and one from N9b.
+from N3, one from N2a and one from N9b. All are placed: one became N2a, and seven stand in the command-guard gap plan's §8,
+where the owner asked on 2026-12-25 for open findings about the guard to go.
 
 - **N2-F1 — a git option with a separate value hides the verb.** Moved to the command-guard gap plan's §8 as F9.
 - **N2-F2 — a literal `-C` hides "no operand" from the unknown-target gate.** Became unit N2a (§4.1).
   It is none of the four fork kinds: the change is reversible, the gate's own comment is the spec, the
   version would be a PATCH, and no process changes.
-- **N2-F3 — a credential directory read or archived whole, parked.** `tar czf out.tgz ~/.ssh`, `cp -r ~/.ssh /tmp/x`,
-  `grep -r x ~/.aws`, and an archiver on a listed file (`tar czf out.tgz ~/.ssh/id_rsa`) are ALLOW. The rail lists
-  files, for **DD-052**'s precision, and a directory rule would refuse ordinary work that nobody has measured. It
-  reopens when a session reads or archives such a directory or file this way. An archiver would go beside `cp`, whose
-  destination is not judged, and not in the reader list. Two checks, since one half can close alone:
-  `scripts/command-guard.sh --command 'tar czf out.tgz ~/.ssh'` and the same with `~/.ssh/id_rsa` — exit 0 means open.
-  It is none of the four fork kinds: nothing is built, and a later unit would bring its own choice.
-- **N2-F4 — backup names of a credential file, parked.** `cat id_rsa.bak` is ALLOW, as the guard's header says, and
-  `cat .env.bak` is DENY. The table holds such names only as bare strings, so it is no evidence of use. An exact list
-  of eight endings matched none of 16 benign names. It reopens when a session is seen reading or printing such a
-  copy, or when the endings are measured against the file names of real repositories. It is none of the four fork kinds:
-  nothing is built. Check: `scripts/command-guard.sh --command 'cat id_rsa.bak'` — exit 0 means open.
-- **N3-F1 — `curl` reads a listed file through a `file://` URL, parked.** `curl file:///root/.aws/credentials` prints the
-  file and is ALLOW, before N3 and after it. It is a read, not a file sent off the machine, so it is outside N3's scope; the
-  guard's header names it. It reopens when a session is seen reading a listed file that way, or when a unit reads
-  curl's URL operands for another reason, as N6b does, and can judge this one at no extra cost. N6b tried it
-  and took it out (2026-12-25): its review showed a widening of its own, whose refusal can show a token that stood in the
-  address. So only the first condition still stands. It is none of the four
-  fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
-  means open.
+- **N2-F3 — a credential directory read or archived whole.** Moved to the command-guard gap plan's §8 as F12, still parked.
+- **N2-F4 — backup names of a credential file.** Moved to the command-guard gap plan's §8 as F13, still parked.
+- **N3-F1 — `curl` reads a listed file through a `file://` URL.** Moved to the command-guard gap plan's §8 as F14, still parked.
 - **N3-F2 — a key or `.env` behind a backslashed Windows path.** Moved to the command-guard gap plan's §8 as F10.
-- **N9b-F1 — `git prune` deletes what `git gc --prune=now` does, and passes.** Moved to the command-guard gap plan's §8 as F11,
-  where the owner asked on 2026-12-25 for open findings about the guard to go.
-- **N2a-F1 — an advisory's record does not say which git option a directory came from, parked.** The record holds a command's
-  operands sorted, git's directory values among them, so rerunning one spelling clears another aimed at a different tree:
-  `git -C x reset --hard` clears `git --git-dir=x reset --hard`, which discards the current directory's tree, and
-  `git -C x -C y …` clears `git -C y -C x …`. `git -C "$X" reset --hard` cleared `git reset --hard "$X"` before N2a too. It
-  reopens when a session is seen running two such spellings on one name, or when a unit changes that record for
-  another reason. It is none of the four fork kinds: nothing is built. Check, in a scratch directory `d`, each command run once:
-  `DESTRUCTIVE_ADVISORY_STATE=d/s scripts/command-guard.sh --command 'git -C x reset --hard'`, then the same with
-  `git --git-dir=x reset --hard` — exit 0 from the second means open.
+- **N9b-F1 — `git prune` deletes what `git gc --prune=now` does, and passes.** Moved to the command-guard gap plan's §8 as F11.
+- **N2a-F1 — an advisory's record does not say which git option a directory came from.** Moved to the command-guard gap plan's §8 as F15, still parked.

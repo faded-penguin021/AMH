@@ -103,7 +103,7 @@ definition of that scope.
   itself names or ask the owner. A one-time advisory is different by design — it clears when the
   SAME command is rerun after the check it asks for, and a respelling made only to dodge it is the
   sidestep its own text names (**DD-038**). A path
-  built from a variable the guard cannot expand, the same deletion behind `bash -c`, one inside
+  built from a variable the guard cannot expand, the same deletion behind `eval` or `xargs sh -c`, one inside
   a script file, and a test suite that deletes when it runs are prose-only and bind you, not a
   script (**DD-018**).
 - Never use self-reported attestations as machine-consumed evidence. A statement, checkbox,
