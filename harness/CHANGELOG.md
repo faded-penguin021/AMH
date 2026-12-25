@@ -163,6 +163,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   `scp ~/.codex/auth.json`; that is refused for the agent, so do it yourself. Test data named like one of
   these files, `.pgpass` for example, is refused as well. `~/.npmrc` written with Windows' `USERPROFILE`
   variable is now refused too. `sqlite3` on a gcloud database is not read.
+- **`git -C repo reset --hard` gets the advisory `git reset --hard` gets.** With no revision it discards every
+  uncommitted change, and the guard took the value of `-C`, `--git-dir` or `--work-tree` for its target and let it
+  pass. It is now stopped once. A command that names a literal revision passes as before, and
+  `git -C . reset --hard HEAD~1`, which was stopped because of the `.`, now passes too. So do `git -C . rm -r -f ~` and
+  `git -C . worktree remove ~`, refused before for that `.` alone; without the `-C .` they always passed, and git
+  itself refuses a path outside the repository.
 
 ### Upgrading
 

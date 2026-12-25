@@ -12,7 +12,8 @@
 > **N3 is done (2026-12-25).** It added findings N3-F1 and N3-F2 (§9).
 > **N6b is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`.
 > **N4b is done (2026-12-25).** It added no finding.
-> **N2a is next, then N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N2a is done (2026-12-25).** The commands it measured are in `2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`; it added finding N2a-F1 (§9).
+> **N5 is next, then N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -140,7 +141,7 @@ proposes a literal `cd` (G9b) and more self-protection for the guard's files (G1
    change a shipped script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a
    if it changes a shipped script.
 5. **Version semantics** stay provisional until each unit's final behavioural change is known
-   (**Session discipline** 7(c)). Every proposed unit adds refusals and, but for one false advisory in N2a, removes none. The unit then
+   (**Session discipline** 7(c)). Every proposed unit adds refusals and, but for the verdicts N2a drops behind a literal `-C .`, removes none. The unit then
    follows `CONTRIBUTING.md`, folds its entry into the changelog's top version while that has no tag
    on `origin`, and raises that version when its own change calls for more. An ambiguous call is a
    fork (item 6).
@@ -790,7 +791,7 @@ template. `scripts/guards/adapter-set.sh` fails if the machine template lacks on
 - `sqlite3` stays outside the reader list, and the guard's header says so.
 - Adapter: `~/…` for a fixed path, `%APPDATA%` as `~/AppData/Roaming`, `**/name` beside the documented paths for *Name*, `dir/**` for *Below*.
 
-#### N2a — a literal `-C` does not hide "no operand" (defect in the unknown-target gate; found by N2)
+#### N2a — a literal `-C` does not hide "no operand" (defect in the unknown-target gate; found by N2): done 2026-12-25
 
 **Scope.** `git reset --hard` with no revision gets ADV because it discards the whole tree. The git arm keeps the
 value of `-C`, `--git-dir` and `--work-tree` in the operand list, so with any of them the list is never empty and
@@ -811,7 +812,10 @@ without it (§2, item 9).
 **Fixtures.**
 - ADV: `git -C repo reset --hard`, `git --git-dir=.git reset --hard`, `git --work-tree repo reset --hard`, and
   `git -C . reset --hard`, which is ADV today.
-- `git -C . reset --hard HEAD~1` becomes ALLOW: it is ADV today only because the gate reads the `.` as a target (the one advisory this plan removes).
+- `git -C . reset --hard HEAD~1` becomes ALLOW: it is ADV today only because the gate reads the `.` as a target.
+  **As built (2026-12-25):** the same holds for every gated verb behind a `.` or `:/` in any of the three options. So `git -C . rm -r -f ~` and
+  `git -C . worktree remove ~` lose a permanent denial, in machine mode too, that the bare spellings never had, and `git -C . checkout -f` is ALLOW, as
+  `git checkout -f` is, until N5 gives both ADV.
 - N5 adds `git -C repo checkout -f` (ADV) and `git -C repo checkout "$BRANCH"` (ALLOW).
 - Controls stay ALLOW: `git -C build reset --hard HEAD~1` (a fixture today), `git -C repo reset --hard origin/main`,
   `git -C repo reset`, `git -C repo checkout -f main`.
@@ -1175,6 +1179,7 @@ until the owner adopts a concrete scope.
 - **Rev 3, amended (2026-12-25):** N3 done; it added no unit and two findings, one parked and one moved (§9).
 - **Rev 3, amended (2026-12-25):** N6b done; it added no unit and no finding, settled its scope's open points, and left N3-F1 parked.
 - **Rev 3, amended (2026-12-25):** N4b done; it added no unit and no finding, and settled what the table's part 3 left to it.
+- **Rev 3, amended (2026-12-25):** N2a done; it added no unit and one finding, parked (§9).
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
@@ -1231,8 +1236,8 @@ code, and the replayed verdicts only once run.
 
 ## 9. Findings
 
-What the units find outside their scope, placed by §2, item 9. Six: four from N2, whose report has the measurements, and two
-from N3.
+What the units find outside their scope, placed by §2, item 9. Seven: four from N2, whose report has the measurements, two
+from N3 and one from N2a.
 
 - **N2-F1 — a git option with a separate value hides the verb.** Moved to the command-guard gap plan's §8 as F9.
 - **N2-F2 — a literal `-C` hides "no operand" from the unknown-target gate.** Became unit N2a (§4.1).
@@ -1259,3 +1264,11 @@ from N3.
   fork kinds: nothing is built. Check: `scripts/command-guard.sh --command 'curl file:///root/.aws/credentials'` — exit 0
   means open.
 - **N3-F2 — a key or `.env` behind a backslashed Windows path.** Moved to the command-guard gap plan's §8 as F10.
+- **N2a-F1 — an advisory's record does not say which git option a directory came from, parked.** The record holds a command's
+  operands sorted, git's directory values among them, so rerunning one spelling clears another aimed at a different tree:
+  `git -C x reset --hard` clears `git --git-dir=x reset --hard`, which discards the current directory's tree, and
+  `git -C x -C y …` clears `git -C y -C x …`. `git -C "$X" reset --hard` cleared `git reset --hard "$X"` before N2a too. It
+  reopens when a session is seen running two such spellings on one name, or when a unit changes that record for
+  another reason. It is none of the four fork kinds: nothing is built. Check, in a scratch directory `d`, each command run once:
+  `DESTRUCTIVE_ADVISORY_STATE=d/s scripts/command-guard.sh --command 'git -C x reset --hard'`, then the same with
+  `git --git-dir=x reset --hard` — exit 0 from the second means open.

@@ -5677,12 +5677,23 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 #
 # A THIRD way, which needs no operand at all: behind `xargs` the operands written here are only
 # the first ones, and the rest arrive from its input at run time (AMH ledger row DD062).
+#
+# The leading operands may be the values of git's own directory options, one per letter in
+# DESTRUCTIVE_PLACE_KINDS. They say where git runs, not what the verb is aimed at, so only the
+# `$` test reads them: an unexpanded one can still turn the command on another repository.
+# Counted with the rest, a literal one hid "no operand at all" — `git -C repo reset --hard`
+# discards every uncommitted change in `repo` and was silent — and the `.` of `git -C . reset
+# --hard HEAD~1` was taken for a target (AMH ledger row DD205).
 operands_unknown_target() { # operands_unknown_target <whole-tree-when-empty> <operand>...
-	local empty_is_whole_tree=$1
+	local empty_is_whole_tree=$1 w places=${DESTRUCTIVE_PLACE_KINDS:-}
 	shift
 	[ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 1 ] && return 0
+	while [ -n "$places" ] && [ "$#" -gt 0 ]; do
+		case $1 in *'$'*) return 0 ;; esac
+		places=${places:1}
+		shift
+	done
 	[ "$#" -eq 0 ] && return "$empty_is_whole_tree"
-	local w
 	for w in "$@"; do
 		case $w in
 		*'$'* | '.' | ':/') return 0 ;;
@@ -7241,7 +7252,8 @@ is_destructive_segment() {
 		# know the difference. `git -C "$HOME" clean -fd -- build` cleans one directory inside
 		# a repository, and reading its `-C` value as a deletion target denied it forever as
 		# a deletion of the home directory. `record_destructive_targets` says how each letter
-		# is read.
+		# is read, and `operands_unknown_target` steps over them before it asks whether the
+		# verb was given a target at all.
 		while [ "$i" -lt "${#words[@]}" ]; do
 			w=${words[$i]}
 			case $w in
@@ -7413,7 +7425,8 @@ is_destructive_segment() {
 		# time — see `operands_unknown_target` for why that narrowing is what lets them
 		# ship, and why `$` alone was not enough.
 		#
-		# The argument is whether an EMPTY operand list means "everything". It does for
+		# The argument is whether an EMPTY operand list, git's directory options not counted,
+		# means "everything". It does for
 		# `git reset --hard`, which discards the whole worktree when given no revision;
 		# every other verb here fails with a usage error instead, and arming on those
 		# would spend the budget on a command that cannot do damage.
@@ -11142,6 +11155,26 @@ EOF'
 	rm -f -- "$self_destructive_advisory_state"
 	st_destructive_advisory_once 'git --work-tree="$W" checkout -f main'
 	rm -f -- "$self_destructive_advisory_state"
+	# A LITERAL directory option does not hide "no operand" either: these discard the whole tree
+	# exactly as the bare spelling does, whichever repository they do it in.
+	st_destructive_advisory_once 'git -C repo reset --hard'
+	st_destructive_advisory_once 'git -C repo reset -q --hard --'
+	st_destructive_advisory_once 'git -C a -C b reset --hard'
+	st_destructive_advisory_once 'git --git-dir=.git reset --hard'
+	st_destructive_advisory_once 'git --git-dir .git reset --hard'
+	st_destructive_advisory_once 'git --work-tree repo reset --hard'
+	st_destructive_advisory_once 'git --git-dir=.git --work-tree=repo reset --hard'
+	st_destructive_advisory_once 'git -C . reset --hard'
+	st_destructive_advisory_once "git -C '' reset --hard"
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'git -C repo reset --hard'
+	st_destructive_rearms_per_target 'git -C a reset --hard' 'git -C b reset --hard'
+	# Behind such an option the operands after the verb are read as they are without one, and an
+	# unexpanded option value still arms the gate beside a literal revision or path.
+	st_destructive_advisory_once 'git -C repo restore .'
+	st_destructive_advisory_once 'git -C repo checkout -f :/'
+	st_destructive_advisory_once 'git -C repo reset --hard "$BASE"'
+	st_destructive_advisory_once 'git -C repo -C "$D" reset --hard HEAD'
+	st_destructive_advisory_once 'git --git-dir="$D" restore src/main.c'
 	# The two verbs the dispatch table left out once it stopped being `clean`-only.
 	st_destructive_advisory_once 'git rm -r -f "$X"'
 	rm -f -- "$self_destructive_advisory_state"
@@ -11795,9 +11828,24 @@ cat .env'
 	st_allowed 'git worktree list'
 	st_allowed 'git worktree prune'
 	st_allowed 'git worktree repair'
-	# The whole-tree widening must not swallow the ordinary literal spellings, and a global
-	# option with a LITERAL value is still a known target.
+	# The whole-tree widening must not swallow the ordinary literal spellings, and a directory
+	# option with a LITERAL value leaves a literal operand a known target. That holds for `-C .`
+	# too: its `.` names where git runs, not the whole tree as a target.
 	st_allowed 'git -C build reset --hard HEAD~1'
+	st_allowed 'git -C repo reset --hard origin/main'
+	st_allowed 'git -C . reset --hard HEAD~1'
+	st_allowed 'git --work-tree=. checkout -f main'
+	st_allowed 'git -C . restore src/main.c'
+	st_allowed 'git -C repo reset'
+	st_allowed 'git -C repo checkout -f main'
+	# With no operand these verbs fail or change nothing, behind a directory option as without.
+	st_allowed 'git -C repo switch -f'
+	st_allowed 'git -C . switch -f'
+	st_allowed 'git -C repo restore'
+	# Silent without the option, so silent behind `-C .`: its `.` once armed the gate, and that
+	# alone took these to the permanent denial. git refuses a path outside the repository.
+	st_allowed 'git -C . rm -r -f /'
+	st_allowed 'git -C . worktree remove /'
 	st_allowed 'git rm -r -f build/'
 	st_allowed 'git worktree move wt other'
 	st_allowed 'git rm --cached "$X"'
@@ -12512,6 +12560,7 @@ git push --force origin main
 	# Every one-time tier, and the ladder warning (`st_machine allowed` refuses a warning too).
 	st_machine allowed bash 'rm -rf build'
 	st_machine allowed bash 'git reset --hard "$BASE"'
+	st_machine allowed bash 'git -C repo reset --hard'
 	st_machine allowed bash 'ls | xargs rm -rf'
 	st_machine allowed bash 'supabase db reset'
 	st_machine allowed bash 'ls -la .env'
