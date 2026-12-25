@@ -26,9 +26,10 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2 done (its report:
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md`), 4 findings listed (one a unit, one moved, two
-  parked); N6a, N4a, N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
+- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, N2 and N6a done (reports:
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md` and
+  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6a-report.md`), 4 findings listed (one a unit, one moved, two
+  parked); N4a, N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
   (its §2, items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**).
 - `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 9 findings listed, eight
   proposed units and one fixed. Its adoption is in the Owner queue.
@@ -93,6 +94,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-25 — **Cc-safety-net plan N6a: the metadata endpoints that return a credential, from vendor sources, and
+  the public reports of an agent reading one** (**DD-200**).
 - 2026-12-25 — **Cc-safety-net plan N2: its verdict table run against the command guard, 2,571 of 6,983 rows
   compared; two defects in reading git's options, one now unit N2a, one the gap plan's F9** (**DD-199**).
 - 2026-12-25 — **G1, one Neon review of the cc-safety-net plan and the command-guard gap plan, folded into both:

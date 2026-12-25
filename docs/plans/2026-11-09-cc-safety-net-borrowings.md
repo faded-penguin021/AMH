@@ -7,7 +7,8 @@
 > **N1 is done (2026-11-09).**
 > **G1 is done (2026-12-25).**
 > **N2 is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n2-report.md`; it added N2a.
-> **N6a is next, then N4a, N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N6a is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n6a-report.md`.
+> **N4a is next, then N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -613,7 +614,7 @@ item 7). N2 does not have N1's authority.
 - its partition counts sum to the number of rows read;
 - `--guards-only` passes.
 
-#### N6a — cloud instance-metadata evidence (docs-only; no live request)
+#### N6a — cloud instance-metadata evidence (docs-only; no live request): done 2026-12-25
 
 **What it does.**
 - Verifies against versioned vendor documentation which metadata endpoints return credentials, and
@@ -726,6 +727,13 @@ does not hide the path, and the bracketed IPv6 spellings count. Candidates:
 - ECS `169.254.170.2/v2/credentials`, EKS `169.254.170.23/v1/credentials` and `[fd00:ec2::23]/v1/credentials`;
 - GCP `…/service-accounts/…/token` and `…/identity`; Azure `/metadata/identity/oauth2/token`;
 - Alibaba `100.100.100.200/latest/meta-data/ram/security-credentials/<role>`.
+
+**N6a's report changes this list** (its parts 1 to 3): the bare ECS path returns no credential without an ID; Google
+also documents `[fd20:ce::254]` and the short name `metadata`; AWS's own ECS command, `curl
+169.254.170.2$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`, puts the path in a variable, which "not covered" below would let
+through; ECS v1 selects the credential in its query string; AWS takes a dated version for `latest`; a `spiffe://`
+account sits raw in Google's path; and only a third party shows Google's `?recursive=true` returning a token. This unit
+settles each before it writes a fixture, and that settlement wins over the sentences around this paragraph.
 
 A path N6a could not verify is dropped. Whether the AWS listing with no role after it, which is documented to
 name the role only, is refused too follows from what N6a records.
@@ -1100,7 +1108,8 @@ until the owner adopts a concrete scope.
   its code was not run.
 - Each §3.4 path: whether it exists and holds credentials on current tool versions. N4a does the vendor
   verification. The "drafting session" rows are from memory.
-- Each §3.5 host and each credential path N6b names.
+- Whether Google's recursive metadata listing includes the token on an ordinary VM. N6a checked the §3.5 hosts and
+  N6b's paths against vendor sources, and none it read settles this one.
 - Whether any metadata endpoint is reachable from this cloud session. Checking would mean making
   the very fetch N6b would refuse.
 - Public incidents for any §3.6 shape. None was searched for.
@@ -1138,6 +1147,7 @@ until the owner adopts a concrete scope.
 - **Rev 2, amended (2026-12-25):** adopted and made ready for the plan runner: §2, items 1 and 3 to 9,
   the Status block, G1 as this plan's next unit, and §9. No unit's scope changed.
 - **Rev 3, amended (2026-12-25):** N2 done; it added N2a before N5 and four findings (§9).
+- **Rev 3, amended (2026-12-25):** N6a done; it added no unit and no finding, and a paragraph to N6b's scope.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
