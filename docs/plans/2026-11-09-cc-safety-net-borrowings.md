@@ -8,7 +8,8 @@
 > **G1 is done (2026-12-25).**
 > **N2 is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n2-report.md`; it added N2a.
 > **N6a is done (2026-12-25).** Its report is `2026-11-09-cc-safety-net-borrowings-n6a-report.md`.
-> **N4a is next, then N3, N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> **N4a is done (2026-12-25).** Its table is `2026-11-09-cc-safety-net-borrowings-n4a-table.md`.
+> **N3 is next, then N6b, N4b, N2a, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
 > N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
@@ -630,7 +631,7 @@ N6b does (§4.1).
 **Acceptance.** The evidence is committed beside this plan with a named source and version for each
 endpoint, and `--guards-only` passes.
 
-#### N4a — the vendor-source table for credential stores at a fixed path (evidence; docs-only)
+#### N4a — the vendor-source table for credential stores at a fixed path (evidence; docs-only): done 2026-12-25
 
 **Why it is its own unit.** G1 split N4: the documentation of a dozen tools, the guard, three adapter files and
 their fixtures do not fit one session.
@@ -753,6 +754,8 @@ spellings of the IPv4 address. Those stay with the host sandbox's network allowl
 
 **Scope.** `names_credential_store` learns the stores N4a's table admits, at the scope the table gives each,
 and nothing else. If the table admits none, the unit says so and still owes its review.
+The table is `2026-11-09-cc-safety-net-borrowings-n4a-table.md`: 29 of its 40 rows are admitted, and its part 3 lists what
+this unit settles first (Windows spellings, the Codex guide's own `scp` of `auth.json`, `sqlite3`, adapter patterns).
 
 **No separate public incident is needed per verified class member** (§8, F5). **DD-052** admitted
 stores at a fixed path as a class and listed more than the three its incident printed.
@@ -1106,8 +1109,8 @@ until the owner adopts a concrete scope.
 
 - cc-safety-net's behaviour. Its verdicts were read from its source and its committed table, and
   its code was not run.
-- Each §3.4 path: whether it exists and holds credentials on current tool versions. N4a does the vendor
-  verification. The "drafting session" rows are from memory.
+- Whether any §3.4 store exists on a user's machine. N4a checked the paths against vendor sources, ran no tool, and found
+  no file for the Antigravity CLI's session login.
 - Whether Google's recursive metadata listing includes the token on an ordinary VM. N6a checked the §3.5 hosts and
   N6b's paths against vendor sources, and none it read settles this one.
 - Whether any metadata endpoint is reachable from this cloud session. Checking would mean making
@@ -1148,6 +1151,7 @@ until the owner adopts a concrete scope.
   the Status block, G1 as this plan's next unit, and §9. No unit's scope changed.
 - **Rev 3, amended (2026-12-25):** N2 done; it added N2a before N5 and four findings (§9).
 - **Rev 3, amended (2026-12-25):** N6a done; it added no unit and no finding, and a paragraph to N6b's scope.
+- **Rev 3, amended (2026-12-25):** N4a done; it added no unit and no finding, and a pointer to its table in N4b's scope.
 
 ## 8. Review of rev 1 and how rev 2 answers it
 
