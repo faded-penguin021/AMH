@@ -1554,7 +1554,7 @@ rm -f "$mh/.claude/scripts/redact.sh" "$mh/sibling-ran"
 # which holds only text from the script itself, a count, or `amh.conf`. A new site that writes a
 # word of the command straight into its reason fails here.
 rl_vars=$(grep -E '^[[:space:]]*[A-Z_]*REASON="' "$ROOT/scripts/command-guard.sh" | sed -e 's/\\\$//g' -e "s/\\(ADVISORY_REASON\"\\)'.*/\\1/" |
-	grep -oE '\$\{?[A-Za-z_][A-Za-z_0-9]*' | sed 's/[${]//g' | LC_ALL=C sort -u)
+	grep -oE '\$\{?[A-Za-z_][A-Za-z_0-9]*' | sed 's/[{$]//g' | LC_ALL=C sort -u)
 rl_seen=$(grep -cx REASON_SLOT <<<"$rl_vars") # none means the search read nothing
 rl_vars=$(grep -vxE 'REASON_SLOT|ADVISORY_REASON|DEFAULT_BRANCH|BRANCH_PREFIX|DESTRUCTIVE_CATASTROPHIC_CLASS|INTERPRETER_LEAD|INTERPRETER_CALL|FORGE_CLIENT|FORGE_METHOD|FORGE_CLASS|cmd|ops|verb|flag|ref_count|sent_kind|unreadable' <<<"$rl_vars")
 # The other ways to write one would hide it from that search.
