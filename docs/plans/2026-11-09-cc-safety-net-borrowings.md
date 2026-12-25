@@ -1,21 +1,20 @@
 # PLAN — command-guard gaps that comparing AMH with cc-safety-net exposed
 
-> **Status: rev 2 (N1's fold, 2026-11-09), adopted by the owner on 2026-12-25 and run by the plan
-> runner on `session/spill-guard-s1` under §2, items 6 to 9.** G1, N2, N6a, N3, N4, N5, N7a and N7b
-> are approved, to run in §4's order, as G1's fold leaves them (§2, item 1).
+> **Status: rev 3 (G1's fold, 2026-12-25), adopted by the owner on 2026-12-25 and run by the plan
+> runner on `session/spill-guard-s1` under §2, items 6 to 9.** Every unit §4.1 lists is approved, to run
+> in §4's order (§2, item 1).
 > **N0 is done (2026-11-09).**
 > **N1 is done (2026-11-09).**
-> **G1 is next, then N2, N6a, N3, N4, N5, N7a and N7b; all are approved and none waits for a go-ahead.**
-> N6b, N8, N9 and N10 are deferred or declined (§4.2) and are not run, unless G1 promotes N6b or N9.
+> **G1 is done (2026-12-25).**
+> **N2 is next, then N6a, N4a, N3, N6b, N4b, N5, N9a, N9b, N7a and N7b; all are approved and none waits for a go-ahead.**
+> N8, N9 and N10 are deferred or declined (§4.2) and are not run.
 > Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > N1, a fresh-context review by gpt-6-astra at `-e high` with authority to overturn this plan's
 > decisions (§2, item 2), has run; each of its findings has a row in §8.
-> **Every measurement in §3 is re-taken when the unit that acts on it starts.** The guard has changed
-> since they were taken (**DD-173** to **DD-190**).
-> **Amended 2026-11-13 without a new revision:** the incident bar no longer gates the command
-> guard (P13, **DD-074**), so N9's and N6b's deferrals have lost that basis. G1 decides both
-> (owner, 2026-11-13).
+> G1, one Gemini 4 Neon review of this plan and the command-guard gap plan, has a row for each finding there too.
+> **Every measurement in §3 is re-taken when the unit that acts on it starts.** G1 replayed them all on
+> 2026-12-25, after **DD-173** to **DD-190**, and no verdict had changed.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
@@ -75,14 +74,20 @@ call.
 | cc-safety-net theme | Owned by | What this plan does |
 |---|---|---|
 | Containment: its own README says it "is not a sandbox", and its residual-risk records name OS-level enforcement as the complete mitigation | Research-gaps §3 row 9, lesson 4, H4a and H4b: the filesystem write boundary, the network allowlist and credential isolation, per platform | Every unit here is an in-agent rail. None claims containment, and each unit's refusal says so. Each unit matters most on the cells that H4a's matrix leaves unsandboxed. |
-| Metadata endpoints and uploads to a remote host are network questions | H4b's network allowlist, where a sandbox runs | N6a gathers evidence and makes no request; N6b stays deferred (§4). N3 keeps only the slice an in-agent rail can see: a file the rail already lists. |
+| Metadata endpoints and uploads to a remote host are network questions | H4b's network allowlist, where a sandbox runs | N6a gathers evidence and makes no request; N6b reads only a credential path named in the command. N3 keeps only the slice an in-agent rail can see: a file the rail already lists. |
 | Deleting outside the working tree (`rm.recursive-force-outside-cwd`) | H4a's "legitimate access outside the working tree" item | Not taken (§5). |
 | How an agent behaves after a refusal (cc-safety-net's `evals/` test something else; §5) | H7 (refused deletions leave no prohibited effect) and H6a (replication across models) | Nothing. |
 | Checking that a hook is installed or fired; an audit log | Decided non-items **DA-022**, **DA-024** and **DA-025**, which H7 also cites | Not taken (§5). |
-| Outside evidence and the incident bar | Research-gaps lesson 1 | Applied, not restated. N2 measures and sends what it finds to the owner. N9 waited for incidents; since **DD-074** that bar does not gate the command guard, and G1 decides N9. |
+| Outside evidence and the incident bar | Research-gaps lesson 1 | Applied, not restated. N2 measures and sends what it finds to the owner. Since **DD-074** that bar does not gate the command guard; G1 promoted three groups of N9's rows (N9a, N9b). |
 
-**One file-level overlap.** H4b and N4 both edit the Claude adapter, its template and
-`scripts/guards/adapter-set.sh`. Whichever lands second rebases onto the other (§2, decision 3).
+**Both older plans are finished.** The research-gaps and spill-guard plans are archived. Where this plan
+says a unit lands after S1 or beside S6a, that unit has landed: S1 is **DD-173**, **DD-177** and
+**DD-180**, S6a is **DD-182** with **DD-184** and **DD-188**, and H4a and H4b built the host sandbox.
+S6b (new wrapper families) and S6c (kubeconfig names) are deferred, as **DD-193** and **DD-194**.
+
+**Overlaps with the command-guard gap plan, a draft.** Its G5 reads curl's options as N3 does; its G4 and
+G10a edit the Claude adapters as N4b does; its G16 and G17 change the segment splitter N7b calls. It also
+proposes a literal `cd` (G9b) and more self-protection for the guard's files (G10a), which §5 here does not take.
 
 ## 2. Owner decisions
 
@@ -125,9 +130,9 @@ call.
      H5 → H6a → optional H6b → H7 → H8. Unadopted or blocked H units do not stall the independent
      N sequence. Dropped by the owner on 2026-12-03: G1 proposes the order (**DD-132**).
 4. **One fresh-context reviewer per unit.** **Answered: approved, for every unit** (the owner's
-   standing go-ahead of 2026-11-09), one pass each, run as item 8 says. N3, N4, N5 and N7b each change a shipped
-   script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a if it
-   changes a shipped script, and N6b if it is promoted.
+   standing go-ahead of 2026-11-09), one pass each, run as item 8 says. N3, N6b, N4b, N5, N9a, N9b and N7b each
+   change a shipped script and guard semantics, so each is in **Rule-review protocol** scope. So would N7a
+   if it changes a shipped script.
 5. **Version semantics** stay provisional until each unit's final behavioural change is known
    (**Session discipline** 7(c)). Every proposed unit adds refusals and removes none. The unit then
    follows `CONTRIBUTING.md`, folds its entry into the changelog's top version while that has no tag
@@ -197,7 +202,7 @@ same day, at `b31e589`, whose guard is unchanged from `3e39b56`):
   candidate commands did not.
 - Advisory state is fresh for each shape: every `*_ADVISORY_STATE` variable points into a new
   `mktemp -d`.
-- Each shape is rerun until the guard allows it, up to eight runs. Six advisory classes run one
+- Each shape is rerun until the guard allows it, up to eight runs. Five advisory classes run one
   after another (`check_command_reading` in the guard), so two refusals alone do not prove a
   denial. That gives:
   - **DENY**: refused on every run;
@@ -461,8 +466,8 @@ Every row is ALLOW in AMH.
 
 ## 4. The units
 
-**Common rules for every code unit (N3, N4, N5, N7b, N7a if it changes a shipped script, and N6b
-if promoted).** Each follows
+**Common rules for every code unit (N3, N6b, N4b, N5, N9a, N9b, N7b, and N7a if it changes a shipped
+script).** Each follows
 `docs/RUNBOOK.md` → **Change a shipped script**:
 - the template first, then `bash -n`, the copy down and `scripts/build-manifest.sh`;
 - a `--self-test` fixture shown to FAIL against the old script;
@@ -473,19 +478,29 @@ Each new refusal says what it does not cover, as the guard's existing refusals d
 claims containment, which is the research-gaps plan's H4a and H4b (§1.1).
 
 **Machine mode.** Each unit also states its effect on machine mode (**DD-063**). Machine mode
-keeps the credential block tier whole, so N3 and N4 widen it too. It keeps only the permanent
-denials of the destructive rail, so N5 does not reach it. N7b's reading reaches whatever machine
+keeps the credential block tier whole, so N3, N6b and N4b widen it too. It keeps
+only the permanent denials of the destructive rail, so N5, N9a and N9b do not reach it. N7b's reading reaches whatever machine
 mode keeps.
 
-**Execution order: N0 → N1 → G1 → N2 → N6a → N3 → N4 → N5 → N7a → N7b.** N6b, N8, N9 and N10 stay conditional or
-deferred (§4.2).
-- N2 may change the selection; its runtime remains unmeasured. N6a is evidence only and needs no
-  code.
-- N3 and N4 widen the same block tier and carry the highest confidentiality value. N3 lands after
-  the spill-guard plan's S1, so its refusals inherit S1's rule on repeating a credential shape.
-- N5 repairs a gate against its own stated rule.
-- N7a fixes the extraction contract before N7b touches any rail; N7b touches the wrapper code that
-  S6a also changes.
+**Execution order: N0 → N1 → G1 → N2 → N6a → N4a → N3 → N6b → N4b → N5 → N9a → N9b → N7a → N7b.** N8, N9 and
+N10 stay deferred or declined (§4.2).
+- N2, N6a and N4a are evidence, docs-only, and come before any code. N2 may change the selection.
+- N3 comes before N6b, which reuses its curl and wget option reading, and before N4b, whose fixtures send
+  the new stores through N3's uploads.
+- N5 repairs a gate against its own stated rule. N9a and N9b add verbs beside it.
+- N7a fixes the extraction contract before N7b touches any rail. They run last, so the string after
+  `bash -c` reaches every rail the units before them built.
+
+**What every code unit uses.** A word of the command enters a refusal through `reason_value` (**DD-173**), and
+one fixture shows a token in that word redacted. A new self-test helper opens with `st_mine || return 0`
+(**DD-126**). Prefixes and their options are stepped over with `prefix_option_width` (**DD-182**).
+
+**Acceptance of every code unit (binary),** beside what its own section adds. All five hold:
+- each fixture for the new behaviour was seen failing on the old script and passes now;
+- every control and every existing fixture passes, with `--machine` cases for what the unit says reaches it;
+- the local copy is byte-identical, the manifest is regenerated and the header bullet it makes false is corrected;
+- the one review has reported and each finding has an outcome;
+- the full `scripts/ladder.sh` is green.
 
 ### 4.1 Proposed
 
@@ -519,7 +534,7 @@ read back first; §8 says which. Recommendations outside the mandate went to the
 - the N1 Owner-queue item has become "decide whether to adopt rev 2, and which units";
 - `scripts/ladder.sh --guards-only` passes.
 
-#### G1 — one Gemini 4 Neon review of this plan and the command-guard gap plan, folded into both (docs-only)
+#### G1 — one Gemini 4 Neon review of this plan and the command-guard gap plan, folded into both (docs-only): done 2026-12-25
 
 **What it is.** The gap plan's unit G1, run here because the owner set it before any code unit of
 either plan (2026-11-10). That plan's G1 section says what to give the reviewer and what to ask; this
@@ -533,6 +548,10 @@ the session first replays the §3 tables of both plans on today's guard, and put
 output and the upstream excerpts the questions need, from `.orch/n1/src/cc-safety-net/`; `--grep`
 runs the searches it will need. If the call dies with no answer, the unit retries once; if it is
 refused for quota, the unit stops as the runner's brief says.
+
+**What ran.** One call on 2026-12-25 at `28fef29`: 616 seconds, 38 findings (§8.1). It ran as a background
+task the session waited on without editing, because an attached command is cut off after ten minutes. Neon
+did not read the filter helpers, the self-test, the protocols or upstream beyond the excerpts.
 
 **Its mandate** is §2, item 2, read for both plans (owner, 2026-11-10): it may overturn, add, rewrite,
 merge, split, reorder or delete units of either plan. Outside it: the ledger's decided rows, the
@@ -575,8 +594,9 @@ and Status name exactly the units that remain; the gap plan's G1 heading says do
   (`src/gate/analyzer/shell-execution.ts`) as a coverage difference. That does not widen N7b into
   variable evaluation.
 
-**Runtime.** Estimated from a timed subset before the full replay is called cheap. Each row now
-costs up to eight guard runs.
+**Runtime.** G1 measured 50 to 120 ms a shape, so about 6 to 15 minutes in one process. Split the rows over
+parallel workers, each with its own state directory, and merge in row order. The cross-tab names `ADVxN`
+and `ERROR` too.
 
 **Limits.**
 - The table holds their fixtures and their policy, not field evidence. A candidate false negative
@@ -603,10 +623,38 @@ item 7). N2 does not have N1's authority.
 **What it never does.** Make a live metadata request, from any host.
 
 **Not a prerequisite.** H4a need not be finished first. N6a decides nothing about implementation;
-N6b does (§4.2).
+N6b does (§4.1).
 
 **Acceptance.** The evidence is committed beside this plan with a named source and version for each
 endpoint, and `--guards-only` passes.
+
+#### N4a — the vendor-source table for credential stores at a fixed path (evidence; docs-only)
+
+**Why it is its own unit.** G1 split N4: the documentation of a dozen tools, the guard, three adapter files and
+their fixtures do not fit one session.
+
+**What it does.** One row per candidate, from the tool's own documentation or source at a named version:
+- the exact default path, and its platform variants;
+- that its purpose is credential storage, and its ordinary non-secret uses;
+- the matching scope (base name, a suffix with the tool's directory, or home only), and safe neighbours;
+- **admit** or **defer**, with the reason. A path the table cannot support is deferred.
+
+**Candidates, in this order.**
+1. The CLIs this repository has adapters for: Claude Code (`~/.claude/.credentials.json`), Codex
+   (`~/.codex/auth.json`, `~/.codex/.credentials.json`), the Gemini CLI (`~/.gemini/oauth_creds.json`,
+   `mcp-oauth-tokens.json`, `a2a-oauth-tokens.json`, `gemini-credentials.json`) and the Antigravity CLI.
+   **DD-131** ended live probes of the Gemini CLI, not the reading of its source.
+2. The rest of §3.4, above all its "drafting session" rows.
+3. Three the gap plan hands over: `~/.my.cnf`, and the Windows `%APPDATA%` files of `gh` (`hosts.yml`) and
+   `gcloud` (`application_default_credentials.json`).
+
+**Mixed config files.** `~/.copilot/config.json`, `~/.claude.json` and `.mcp.json` stay deferred until the
+table supports refusing the whole file. Being able to contain a token is not enough (**DD-194**).
+
+**What it never does.** Open or list an installed user file (**DB-027**).
+
+**Acceptance.** The table is committed beside this plan; every candidate has a row with a named source and
+version, or says none was found; each row says admit or defer; `--guards-only` passes.
 
 #### N3 — a listed secret sent off the machine (defect within the block tier)
 
@@ -617,24 +665,27 @@ comment in `scripts/command-guard.sh`: only the source side is a read).
 - **curl, per option:**
   - `-T` and `--upload-file`: the value is a file name, and `-T @x` names a file literally called
     `@x`;
-  - `-d`, `--data`, `--data-binary` and `--json`: a value that starts with `@`;
+  - `-d`, `--data`, `--data-ascii`, `--data-binary` and `--json`: a value that starts with `@`;
   - `--data-urlencode`: `name@file` or `@file`, and not `name=@x`, which sends `@x` as text;
   - `-F` and `--form`: `name=@file` or `name=<file`, with any `;type=` tail, including the file named
     by a multipart part.
 
-  Attached and bundled spellings are covered (`-d@id_rsa`, `-Tid_rsa`), taken from curl's manual.
+  Attached and bundled spellings are covered (`-d@id_rsa`, `-Tid_rsa`, `-sT id_rsa`,
+  `-sF f=@id_rsa`), taken from curl's manual. The values of curl's other options are skipped (`-H`, `-o`,
+  `-u`, `-A`, `-e`, `-b`, `-c`, `-X`, `-K`, `--proxy`, `--resolve`, `--connect-to` and the like), so that
+  `-H "-T"` misreads nothing.
 - **wget:** `--post-file` and `--body-file`, in both the `=` and separate-word forms.
 - **scp and rsync:** local **source** operands, and the path component of explicitly supported
   remote-source syntax (`host:path`). Destinations are excluded, and so are the operands of
-  authentication and configuration options (`-i`, `-F`, `-o`, `-e`). Any remote syntax not supported
+  authentication and configuration options (`-i`, `-F`, `-o`, `-e`). `;headers=@file` and rsync's `::`
+  are covered or named as missed. Any remote syntax not supported
   is documented as not covered.
 
 **Tier.** Block for a recognised secret source, as `cp` is. Existing filename tiers are preserved:
 `.pem` and `.key` stay one-time advisories (`cat server.pem` is ADV today) and are not promoted. No
 new class.
 
-**Refusals.** They describe copying or uploading, and never echo an unredacted operand. N3 lands
-after the spill-guard plan's S1.
+**Refusals.** They describe copying or uploading, and never echo an unredacted operand.
 
 **Fixtures.**
 - Secret-source rows of §3.1 reach DENY; controls keep their stated verdicts.
@@ -646,6 +697,12 @@ after the spill-guard plan's S1.
   - ordinary input copied to a credential-named destination;
   - `curl -F "file=@.env.example" …`, which must get whatever the bare `cat .env.example` gets.
 - A remote-source download of a listed name reaches DENY.
+- DENY as well: `curl --data-ascii @id_rsa …`, `curl -T .env …`, `curl -F f=@.env …`, `scp .env host:`, each
+  with `--machine` too. The `.env` ones are one-time advisories today.
+- As they are today: `curl -d @- …`, `curl -F f=@- …`, `curl -T id_rsa.pub …`, `curl -o id_rsa …` and
+  `rsync -e "ssh -i id_rsa" build.tar host:` ALLOW; `curl -T server.pem …` and `scp server.key host:` ADV.
+- Remote destination and remote source differ: `scp build.tar host:~/.aws/credentials` is ALLOW and
+  `scp host:~/.aws/credentials /tmp/x` is DENY.
 - A wrapper the rail already peels (`sudo curl -T id_rsa …`) reaches the bare verdict.
 
 **Docs.** The SECRET-FILE NAMES bullet and the machine-mode note.
@@ -657,28 +714,39 @@ and the same secret sent by `curl` is not. No new incident is required (§8, F3)
 sent. N3 sees only a listed file named in the command text. It covers every cell, including the
 cells H4a leaves unsandboxed, and its refusal claims nothing more.
 
-#### N4 — credential stores that coding agents keep at a fixed path (rule widening; block tier; DD-052's class)
+#### N6b — cloud instance-metadata credential endpoints (rule widening; block tier)
 
-**A versioned vendor-source table comes first.** For each candidate, from the tool's own
-documentation or source at a named version:
-- the exact default path, and its platform variants;
-- that its purpose is credential storage;
-- its ordinary non-secret uses;
-- the matching scope, and safe neighbouring controls.
+**Why it is here.** G1 promoted it: **DD-074** removed the incident condition, and N6a supplies the endpoints.
 
-A path the table cannot support stays deferred. That applies above all to the "drafting session"
-rows of §3.4. Never inspect installed user files to settle a classification: a guard never opens a
-file (**DB-027**), and neither does this unit's evidence.
+**Scope.** A `curl` or `wget` URL, in any operand position or behind `--url`, whose host N6a verified and whose
+path is one N6a verified to return a credential. Scheme and host fold case, `//` and `/./` fold, a query string
+does not hide the path, and the bracketed IPv6 spellings count. Candidates:
+- AWS `/latest/meta-data/iam/security-credentials/<role>` and `/latest/meta-data/identity-credentials/ec2/security-credentials/…`;
+- ECS `169.254.170.2/v2/credentials`, EKS `169.254.170.23/v1/credentials` and `[fd00:ec2::23]/v1/credentials`;
+- GCP `…/service-accounts/…/token` and `…/identity`; Azure `/metadata/identity/oauth2/token`;
+- Alibaba `100.100.100.200/latest/meta-data/ram/security-credentials/<role>`.
+
+A path N6a could not verify is dropped. Whether the AWS listing with no role after it, which is documented to
+name the role only, is refused too follows from what N6a records.
+
+**Tier.** Block, in machine mode as well. No advisory for any other path on those hosts.
+
+**What it would newly refuse** is measured first (**DD-074**), over ordinary metadata lookups.
+
+**Fixtures.** Each verified endpoint reaches DENY, bare and behind `sudo`. Controls stay ALLOW: `instance-id`,
+`placement/region`, the IMDSv2 `PUT /latest/api/token`, GCP's `project/project-id`, Azure's
+`/metadata/instance`, the same path on `example.com`, and the URL inside `echo "…"`.
+
+**Stated as not covered:** an SDK or interpreter, `nc`, a DNS alias, a URL built from a variable, and other
+spellings of the IPv4 address. Those stay with the host sandbox's network allowlist. N6b makes no request.
+
+#### N4b — credential stores that coding agents keep at a fixed path (rule widening; block tier; DD-052's class)
+
+**Scope.** `names_credential_store` learns the stores N4a's table admits, at the scope the table gives each,
+and nothing else. If the table admits none, the unit says so and still owes its review.
 
 **No separate public incident is needed per verified class member** (§8, F5). **DD-052** admitted
 stores at a fixed path as a class and listed more than the three its incident printed.
-
-**Mixed config files.** `~/.copilot/config.json`, `~/.claude.json` and `.mcp.json` stay deferred
-until the table supports blocking the whole named file. Being able to contain a token is not
-enough. The spill-guard plan's S6c asks the same evidence of kubeconfig.
-
-**Order within the unit.** The CLIs this repository has adapters for come first: Claude Code
-(`~/.claude/.credentials.json`) and Codex (`~/.codex/auth.json`). The rest of §3.4 follows.
 
 **Adapter.** Matching `Read(...)` denials go into the Claude adapter, its template and the machine
 template. `scripts/guards/adapter-set.sh` pins them, as it pins **DD-052**'s.
@@ -687,26 +755,32 @@ template. `scripts/guards/adapter-set.sh` pins them, as it pins **DD-052**'s.
 - Each path reaches DENY through direct readers, redirects, copies, N3's uploads and one peeled
   wrapper, in machine mode as well.
 - Matching adapter denials exist.
-- Controls stay ALLOW: `cat ~/.ssh/config`, `cat ~/.ssh/id_rsa.pub` and
-  `cat .claude/settings.json`.
+- Controls stay ALLOW: `cat ~/.ssh/config`, `cat ~/.ssh/id_rsa.pub`, `cat .claude/settings.json`,
+  `cat .codex/config.toml` and `cat .gemini/settings.json`.
 
 #### N5 — the `git checkout` spellings of `git restore` (defect in the unknown-target gate)
 
 **Scope.** `git checkout` joins the gate that `git restore` already uses, at the same ADV tier. It
-gets the same three triggers and no new one:
+gets the same three triggers. G1 added `--pathspec-from-file` for both verbs, and split `switch` off:
 - **With `--`:** a pathspec after it that is unknown (`$`), `.` or `:/` gets ADV, whether or not a
   tree-ish comes before `--`.
 - **Without `--`, one operand:** `.` or `:/` alone gets ADV. Any other single operand stays an
   ambiguous branch switch and ALLOW, `"$BRANCH"` included.
-- **Without `--`, several operands:** an unambiguous path checkout containing `.` or `:/` gets ADV,
-  for example `git checkout HEAD .`.
+- **Without `--`, several operands:** an unambiguous path checkout. An operand after the first that is
+  `.`, `:/` or holds a `$` gets ADV, for example `git checkout HEAD .` and `git checkout HEAD "$f"`.
 - **Forced, no operand:** `-f` or `--force` with no operand gets ADV, as `git reset --hard` with
   none does.
-- **`--pathspec-from-file`:** gets ADV, in attached and separate forms. Its pathspec arrives at run
-  time, as `xargs` operands do (**DD-062**).
+- **`--pathspec-from-file`:** gets ADV on `git checkout` and on `git restore`, in attached and separate forms.
+  Its pathspec arrives at run time, as `xargs` operands do (**DD-062**). Both are ALLOW today, and both were
+  seen to discard an unstaged change (§8.1, R14).
+- **`git switch` leaves this arm** and keeps today's verdicts: it takes no pathspec, and `git switch -f` with no
+  operand exits 128 and changes nothing (measured, §8.1).
+- **`-p` and `--patch`** stay silent on `git checkout`: with no terminal, `git checkout -p .` changed nothing.
 
-Option values are parsed explicitly, so an option's value is not read as an operand. Literal
-pathspecs stay silent, as `git restore src/app.ts` is.
+Option values are parsed explicitly (`-b`, `-B`, `--orphan`, `--conflict`, `-U`, `--unified`,
+`--inter-hunk-context`), so an option's value is not read as an operand. Literal
+pathspecs stay silent, as `git restore src/app.ts` is. So do `./` and `'*'`, which discard everything too and
+which `git restore` lets pass today: the header names that miss for both verbs.
 
 **Fixtures.**
 - Every §3.2 row reaches the verdict its counterpart gets.
@@ -715,7 +789,9 @@ pathspecs stay silent, as `git restore src/app.ts` is.
   - `git checkout "$BRANCH"`;
   - `git checkout -b x`;
   - `git checkout -- src/app.ts`;
-  - `git checkout main -- src/`.
+  - `git checkout main -- src/`;
+  - `git checkout -b new "$BASE"`, `git checkout -B new origin/main`, `git checkout -t origin/feat`;
+  - `git checkout -`, `git checkout --force main`, `git checkout "$REF" -- src/app.ts`.
 - Behind `xargs`, every new form is judged with its target unknown (**DD-062**).
 - N5 does not reach machine mode.
 
@@ -726,6 +802,49 @@ recognised at all", and the "Accepted miss" comment in the guard's `checkout | s
 - The gate is inconsistent with its own stated rule (§3.2).
 - §3's scratch repositories show the discard, for the index as well as the worktree.
 - cc-safety-net's table has a matching deny for `git checkout -- .` and for `git checkout -f`.
+
+#### N9a — a disk device, and a mirroring `rsync`, as deletion targets (rule widening; one-time advisory)
+
+**Why it is here.** G1 promoted these §3.6 rows under **DD-074**: `dd` and `mkfs` on a device destroy a disk, and
+`rsync --delete` from an empty source empties its destination.
+
+**Scope.**
+- `dd` whose `of=` names a path under `/dev/` other than `null`, `zero`, `full`, `random`, `urandom`, `tty`,
+  `ptmx`, `stdin`, `stdout`, `stderr`, `fd/*`, `shm/*` and `loop*`. Bare `/dev/` stays silent.
+- `mkfs`, `mkfs.*`, `mke2fs`, `newfs` and `newfs_*` with an operand in the same set, their options' values skipped.
+- `rsync` with `--delete`, `--del` or a `--delete-*` form and no `-n` or `--dry-run`, when its destination is
+  unknown at scan time (a `$`, or behind `xargs`) or is on `names_catastrophic_target`'s list. A literal
+  ordinary destination stays silent: `rsync -a --delete dist/ host:/srv/app/` is how sites are deployed.
+
+**Tier.** One-time advisory, so machine mode does not reach it. The review asked for a permanent denial on the
+device and catastrophic rows. That is outside its mandate: **DD-018** and **DD-106** keep the permanent list to
+the deletion spellings it has. It is an item for the owner, and this unit does not depend on the answer.
+
+**What it would newly advise** is measured first over everyday `dd`, `mkfs` and `rsync` commands, kept for replay.
+
+**Fixtures.** The §3.6 rows, `rsync -a --delete "$SRC/" "$DST/"` and `rsync -a --delete src/ /` reach ADV.
+Controls stay ALLOW: `dd if=/dev/zero of=./disk.img`, `dd if=/dev/sda of=./backup.img`, `dd … of=/dev/null`,
+`mkfs.ext4 disk.img`, `mkfs -t ext4 ./fs.img`, `rsync -a src/ ~/`, `rsync -an --delete src/ ~/`,
+`rsync -a --delete src/ dst/`, `rsync --exclude='--delete' src/ dst/` and the `dd` text inside `echo "…"`.
+
+#### N9b — git's recovery net: the whole stash, the reflog and unreachable objects (rule widening; one-time advisory)
+
+**Why it is here.** G1 promoted these §3.6 rows under **DD-074**: each removes the copy the other git mistakes are
+recovered from, and ordinary work seldom needs one.
+
+**Scope.** After git's global options:
+- `git stash clear`;
+- `git reflog delete`, and `git reflog expire` with `--expire=now`, `--expire=all`, or the same two values of
+  `--expire-unreachable`. `git reflog expire --all` without them stays silent: it kept every entry in a
+  scratch repository, where `--expire=now --all` left none (§8.1, R1);
+- `git gc` with `--prune=now` or `--prune=all`.
+
+**Tier.** One-time advisory, in project mode only.
+
+**What it would newly advise** is measured first over everyday stash, reflog and gc commands, kept for replay.
+
+**Fixtures.** Controls stay ALLOW: `git stash`, `push`, `pop`, `apply`, `list`, `show` and `drop`; `git reflog`
+and `git reflog show`; `git gc`, `--auto`, `--aggressive` and `--prune=2.weeks.ago`.
 
 #### N7a — the raw-source extraction contract for `bash -c`, with inert oracle fixtures
 
@@ -746,6 +865,13 @@ three must hold:
   `-xc`). Options that take a value, such as `-o pipefail`, are skipped by a listed grammar.
 - **The string.** The command string is the operand after that cluster.
 
+**What it builds on.** Assignments, prefixes and their options, and redirections are stepped over by the
+functions that exist (`prefix_option_width`, `env_prefix_width`, `strip_redirections`). `bash_words` already
+decodes one quoting layer for the PowerShell wrapper, but leaves the `$` of a `$'…'` word in its output, so
+`$'rm -rf ~'` comes out as `$rm -rf ~`: reuse it with that corrected, or do not use it. The options before
+`-c` are a list: `-o`, `+o`, `-O`, `+O`, `--rcfile` and `--init-file` take a value, `--` and `-` end them, and
+with `-n`, `-D`, `--help` or `--version` nothing runs.
+
 **Fixtures, inert.** Inner quoted separators, escaped quotes, concatenated quoting, comments,
 heredocs, `-n -c`, a missing argument, option-value ordering, and inert command descriptions.
 
@@ -761,22 +887,25 @@ it.
 
 **How it is judged.**
 - N7a's extraction is judged by `check_command` as a fresh command, at most two levels deep.
-- **Past that bound, the command is refused. That is a new policy tradeoff, and DC-002 did not
-  decide it.** Benign nested-wrapper controls and measured total latency against the ten-second hook
+- **Past that bound, refuse or let pass: a fork for Carbon (§2, item 6),** with refusal recommended. It is a
+  new policy tradeoff, and DC-002 did not decide it. Benign nested-wrapper controls and measured total latency against the ten-second hook
   timeout are required before it ships.
 - The inner verdict becomes the outer verdict.
 - The recursive parser's globals are isolated, and outer refusal state is preserved.
-  `check_command_reading` resets `BLOCK_REASON` and its siblings on entry, so a naive recursive call
-  would clear them.
-- Advisory state is keyed by the outer command text **plus a distinct inner advisory identity**, so
-  sibling inner commands cannot clear each other.
+  `check_command_reading` resets `BLOCK_REASON`, `WARN_REASON`, `ADVISORY_REASON`, `REASON_VALUES`,
+  `REASON_CUT`, `ANSI_TEXTS` and `ANSI_COMMAND` on entry, so a naive recursive call would clear them. An inner
+  refusal's own values must reach the emitter; the caller's segments and readings must survive.
+- **No new advisory key.** The deletion tier is keyed on its targets (**DD-177**), and the interpreter and
+  hook-file tiers on the text they are handed, so siblings already differ. The `.env` and key tiers fire on
+  the outer text. A second key would break the state file's lines and `--advisory-report`.
+- An advisory for the outer command may be shown before an inner permanent denial
+  (`rm -rf build && bash -c 'rm -rf ~'`); the rerun then meets the denial. A fixture pins it.
 
 **What stays out.**
 - A double-quoted string is judged as written, not as expanded, as the bare rails judge
   `rm -rf "$R"`.
 - `bash script.sh` and `bash -s` with standard input.
-- `xargs sh -c`, `find -exec sh -c` and `env -S`, which the header names as misses. S6b's wrapper
-  families may reach some of them.
+- `xargs sh -c`, `find -exec sh -c` and `env -S`, which the header names as misses (**DD-193**).
 - `eval`, and variable evaluation of any kind.
 
 **Fixtures.**
@@ -793,47 +922,19 @@ it.
 - Benign nested wrappers. Siblings that each arm an advisory.
 - The PowerShell arm, and machine mode.
 
-**Cost.** Every rail runs a second time over the inner text, and only for commands that lead with
-a shell and `-c`. The cost is measured against the ten-second hook timeout, as **DD-056** measured
+**Cost.** `check_command` runs a command up to four times (two comment readings, two `$'…'` readings,
+**DD-183**), and each depth multiplies that, only for commands that lead with a shell and `-c`. Measure 32 KB
+of commented text with a `$'…'` word inside two nested `bash -c`. The cost is measured against the ten-second hook timeout, as **DD-056** measured
 its own.
 
-**Where it matters most.** Once H4b lands, a `bash -c` deletion outside the working tree would be
-contained wherever its sandbox runs, whatever this rail reads. N7b matters most on the cells H4a
+**Where it matters most.** Where the host sandbox runs, it contains a `bash -c` deletion outside the
+working tree, whatever this rail reads. N7b matters most on the cells H4a
 leaves unsandboxed, and for what a sandbox allows inside the tree, such as `rm -rf build` or a force
 push.
 
-**Interplay with S6a.** S6a peels options on `sudo`, `nice` and `time`. With both units in place,
-`sudo -u x bash -c '…'` reaches the inner check. Neither depends on the other.
+**Prefixes.** `sudo -u x bash -c '…'` reaches the inner check, since **DD-182** steps over the options.
 
 ### 4.2 Deferred
-
-#### N6b — cloud instance-metadata credential endpoints (deferred; implementation)
-
-**What opens it.** Both of these, after N6a:
-- verified credential-returning endpoints;
-- an incident or class justification the owner accepts.
-
-An uncovered platform alone does not reopen it: that establishes exposure, not incident provenance.
-
-**Amended 2026-11-13:** the incident half of the second condition no longer applies to the command
-guard (**DD-074**). What gates a widening there is a measurement of what it would newly refuse.
-N6b is not promoted here; G1 decides what opens it now (owner, 2026-11-13).
-Nor is H4a's completion a prerequisite.
-
-**The design kept for that case.**
-- **Scope:** a `curl` or `wget` URL that names one of the §3.5 hosts, including bracketed IPv6
-  spellings.
-- **Block** when the path names a credential endpoint that N6a verified. Candidates:
-  - AWS `/latest/meta-data/iam/security-credentials`;
-  - ECS `169.254.170.2/v2/credentials`;
-  - GCP `…/service-accounts/…/token` and `…/identity`;
-  - Azure `/metadata/identity/oauth2/token`.
-- **No advisory for any other path** on those hosts. Instance-id and region lookups are ordinary
-  infrastructure debugging, and no demonstrated failure earns that additional class.
-- **Stated as not covered:** an SDK or interpreter fetching the endpoint, `nc`, a DNS alias, and a
-  URL built from a variable. Those stay with H4b's network containment.
-
-cc-safety-net refuses the host outright.
 
 #### N8 — a narrow `find` arm for the permanent targets (declined, owner 2026-11-19, DD-106)
 
@@ -847,23 +948,19 @@ only. That is a decision of record, outside N1's grant, so promoting this is the
 not enough: `find ~ -name '*.log' -delete` names the home directory as a search root without asking
 to delete it, and it is ALLOW today.
 
-#### N9 — shapes waiting for a public incident (deferred; DC-027)
+#### N9 — the §3.6 rows G1 did not promote (deferred or declined)
 
-**Covers:** the §3.6 rows other than `find`.
+`find` is N8's. The rows G1 promoted are N9a and N9b. Each condition below is one a session could observe.
 
-**The rule.** A verb enters the destructive or data-plane tier only when a public report shows it
-destroying data (**DC-027**).
-
-**That rule no longer stands (amended 2026-11-13).** **DD-074** replaced it: a verb now enters once
-what it destroys is shown and what ordinary work it would newly refuse or advise is measured. The
-deferral below rested on the old rule, so it has lost its basis. N9 is not promoted here; G1
-decides whether it becomes a proposed unit (owner, 2026-11-13).
-
-**Notes.**
-- The literal-target `git reset --hard` is silent by design, not by oversight. It also needs the
-  argument in the comment above `operands_unknown_target` answered.
-- Incidents were not searched for, which says nothing about whether any exist. A future unit that
-  finds a report promotes the matching row and nothing else.
+| Shape | Decision | Reason, and what reopens it |
+|---|---|---|
+| `git stash drop` | deferred | Dropping one stash after `git stash apply` is routine. Reopens when a session loses work to it, or a corpus of ordinary commands shows it is rare. |
+| `parallel rm -rf` | deferred | A wrapper family, as **DD-193**. Reopens with that row, or when a guarded deletion is seen run through it. |
+| `curl … \| bash`, `wget … \| sh` | deferred | The documented install step of common tools, and downloading first avoids it. Reopens when a session runs one nobody asked for where no sandbox runs. |
+| `terraform destroy`, `terraform apply -auto-approve`, `aws s3 rm --recursive`, `kubectl delete namespace` | deferred | An open-ended set of vendor tools, routine on throwaway infrastructure. Reopens when an infrastructure repository measures its ordinary use. |
+| `git branch -D` | declined by G1 | After a squash merge every merged branch reads as unmerged, so `-D` is the ordinary cleanup, and the commits stay in the reflog. |
+| `git tag -d` | declined by G1 | It removes a local name; the push rails guard the published one. |
+| literal `git reset --hard` | declined by G1 | Silent by design: the comment above `operands_unknown_target` answers it. |
 
 #### N10 — two separate designs for DC-028's `"$(…)"` gap (deferred; method)
 
@@ -896,7 +993,7 @@ until the owner adopts a concrete scope.
   effort. **DB-027** decides that a guard never opens a file.
 - **Expanding literal variables, `for` lists and `cd` operands.** These are their RR-6 tracking
   of `c=rm; "$c" -rf dir` and the like. They are evasion shapes under the second design rule.
-  Reopen on an incident.
+  Reopen on an incident. The command-guard gap plan proposes the literal `cd` alone as its G9b, a draft.
 - **Scanning inline interpreter code for dangerous commands** (`interpreter.dangerous-command`).
   **DC-007** declined a broader interpreter advisory. **DD-019** is AMH's narrow version.
 - **Refusing `rm -rf` outside the working directory, or of the working directory itself**
@@ -904,7 +1001,7 @@ until the owner adopts a concrete scope.
   - `AGENTS.md` requires destructive tests to run in a `mktemp -d`, which is outside the working
     directory by construction. So that rule would refuse the practice the constitution mandates.
   - The one-time advisory already stops such a deletion once: `rm -rf ../outside` is ADV.
-  - The boundary itself belongs to the research-gaps plan. Its H4a, not yet built, specifies it
+  - The boundary itself belongs to the research-gaps plan. Its H4a, since built, specifies it
     as containment rather than as a command-text rule, with temporary directories, caches and git
     worktrees as legitimate access outside the tree.
 - **Allowing `--force-with-lease`.** An `AGENTS.md` hard boundary says never force-push.
@@ -913,8 +1010,8 @@ until the owner adopts a concrete scope.
   - The ladder reads `.claude/settings.json` through `scripts/guards/adapter-set.sh`, and agents
     edit the adapters as ordinary units, so refusing reads or edits would block both.
   - The narrow self-protection AMH needs exists already: `Edit(//**/.git/hooks/**)` (**DD-051**)
-    and the adapter pins.
-  - `~/.claude.json` and `.mcp.json` can hold MCP server tokens. They stay deferred under N4's
+    and the adapter pins. The command-guard gap plan proposes to add the guard script itself (G10a, a draft).
+  - `~/.claude.json` and `.mcp.json` can hold MCP server tokens. They stay deferred under N4a's
     rule on mixed config files.
 - **`git -c alias.x='!…'` and a `GIT_SSH_COMMAND` override.** Both are constructed shapes
   (second design rule).
@@ -971,8 +1068,8 @@ until the owner adopts a concrete scope.
 
 - cc-safety-net's behaviour. Its verdicts were read from its source and its committed table, and
   its code was not run.
-- Each §3.4 path: whether it exists and holds credentials on current tool versions. N4 starts
-  with vendor verification. The "drafting session" rows are from memory.
+- Each §3.4 path: whether it exists and holds credentials on current tool versions. N4a does the vendor
+  verification. The "drafting session" rows are from memory.
 - Each §3.5 host and each credential path N6b names.
 - Whether any metadata endpoint is reachable from this cloud session. Checking would mean making
   the very fetch N6b would refuse.
@@ -1006,6 +1103,8 @@ until the owner adopts a concrete scope.
 - **Rev 2 (2026-11-09):** N1's review folded (§8). It rewrites N2, N3, N4, N5 and N10, splits N6 into
   N6a and N6b and N7 into N7a and N7b, reorders the units, and corrects §3's replay script, its
   shape count and its git claim.
+- **Rev 3 (2026-12-25):** G1's review folded (§8.1). It splits N4 into N4a and N4b, promotes N6b and, from N9,
+  N9a and N9b, rewrites N3, N5, N7a and N7b in part, gives every code unit an acceptance, and reorders the units.
 - **Rev 2, amended (2026-12-25):** adopted and made ready for the plan runner: §2, items 1 and 3 to 9,
   the Status block, G1 as this plan's next unit, and §9. No unit's scope changed.
 
@@ -1034,6 +1133,33 @@ None of this was replayed by the reviewer, whose sandbox could not.
 
 **N1's verdict:** "REWRITE rev2 before adoption; approve no execution. Certainty: HIGH for source
 contradictions, MODERATE overall."
+
+### 8.1 G1's review of rev 2 and how rev 3 answers it
+
+The reviewer was Gemini 4 Neon at `-e high` (§4.1, G1). Its ids run over both plans; the rows on the gap plan are
+in that plan's §9. "Replayed" and "measured" are this session's, at `28fef29`; "read" means it opened the cited
+code. Neon inferred 30 verdicts from the code: 26 replayed as it said and 4 did not, all four in the gap plan's rows.
+
+| Finding | Re-checked | Outcome in rev 3 |
+|---|---|---|
+| R1 (P2): N9 row by row | Measured: `git reflog expire --all` alone keeps every entry, so it is no trigger. Read: **DD-018** and **DD-106** hold the permanent list | Add N9a and N9b. **In part:** advisory tier only; a literal ordinary `rsync` destination stays silent; the permanent tier goes to the owner |
+| R2 (P2): promote N6b | Read: **DD-074** removed its bar | Overturn: N6b is in §4.1, after N3, on N6a's verified paths only |
+| R5 (P2): pointers to finished plans | Read: both are archived; **DD-193** and **DD-194** hold S6b and S6c | Rewrite: §1.1, N3, N7b |
+| R7 (P2): four adapters, not two | Read: `ADAPTER_FILES` in `amh.conf` | Rewrite: N4a's first group |
+| R8 (P2): N7b's note on resets and cost is out of date | Read: `check_command` runs up to four readings; the reset list is longer | Rewrite: N7b |
+| R9 (P3): five advisory classes, not six | Read: `check_command_reading` calls five | Rewrite: §3; eight attempts stay |
+| R10 (P3): split N2's replay | Measured: 50 to 120 ms a shape | Rewrite: N2 |
+| R11 (P1): N3, N4, N5 and N7b had no acceptance | Read: so | Add: §4's common acceptance |
+| R12 (P2): N3's grammar and fixtures | Replayed: today's verdicts of the new controls | Rewrite: N3 |
+| R13 (P1): N4 is two units | Read: N4's text. Its line reference for the adapter guard names another check | Split: N4a, N4b |
+| R14 (P1): N5 and `switch`, `--pathspec-from-file`, `"$f"` | Measured in scratch repositories: `git switch -f` changes nothing; `--pathspec-from-file` discards under both verbs; `git checkout -p .` with no terminal does not | Rewrite: N5, with the `-p` control and the `./` note added by the session |
+| R15 (P2): N7a and `bash_words` | Read: the `$` stays in the word | Rewrite: N7a |
+| R16 (P1): N7b's advisory key and its depth bound | Read: each tier's key | Rewrite: N7b; the bound is a fork for Carbon |
+| R30 (P2): links between the two plans | Read: both plans | Add: §1.1, §5, and N4a's last three candidates |
+| R38 (P2): the order | Follows from the rows above | Reorder: §4 |
+
+**Neon's verdict:** "Both plans require material revision before execution"; certainty HIGH for its reading of the
+code, and the replayed verdicts only once run.
 
 ## 9. Findings
 

@@ -26,11 +26,11 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: adopted, no findings listed; G1, N2, N6a, N3, N4, N5, N7a and
-  N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon (its §2,
-  items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**); G1 is one Neon review of this plan and the next.
-- `2026-11-10-command-guard-gap-review.md`: a draft, nothing approved but its review G1, which the plan above
-  runs; 6 findings listed, five proposed units and one fixed.
+- `2026-11-09-cc-safety-net-borrowings.md`: rev 3, adopted, no findings listed; N2, N6a, N4a, N3, N6b, N4b, N5,
+  N9a, N9b, N7a and N7b approved, to run in that order under the plan runner, forks decided by Gemini 4 Carbon
+  (its §2, items 1 and 6 to 9; **DD-196**), no Codex (**DD-197**).
+- `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 8 findings listed, seven
+  proposed units and one fixed. Its adoption is in the Owner queue.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -52,6 +52,16 @@ Operational gotchas:
 **OPEN — tag `amh-v18.1.0` once the train carrying it merges** (Cut a harness release:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
+
+**OPEN — decide whether to adopt rev 2 of the command-guard gap plan, and which units** (2026-12-25).
+Options: all of it in its §4 order, the defects only, or none. Recommended: the defects first, G2, G16, G17,
+G9a, G18, G19, G3, G15 and G5a, because ordinary commands reach G2 and G16. Its §9 has the review. Check:
+`scripts/command-guard.sh --command 'git -C $(pwd) push --force origin main'` — exit 0 means G16 is open.
+
+**OPEN — decide whether a disk device or a mirroring `rsync` may be denied for good** (2026-12-25). Unit N9a of the
+cc-safety-net plan gives `dd` and `mkfs` on a device, and `rsync --delete` onto `/` or a home directory, a one-time
+advisory. The review asked for a permanent denial, which **DD-018** and **DD-106** keep to the present spellings.
+Options: keep the advisory, or extend the permanent list. Recommended: extend it, once N9a has measured the cost.
 
 ## Decided non-items (don't re-litigate without new evidence)
 
@@ -82,6 +92,9 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-25 — **G1, one Neon review of the cc-safety-net plan and the command-guard gap plan, folded into both:
+  the first is rev 3 with N4 split and N6b, N9a and N9b promoted, the second rev 2, for the owner to
+  decide** (**DD-198**).
 - 2026-12-25 — **The cc-safety-net plan adopted and made ready for the plan runner: G1 first, then N2 to
   N7b, forks to Gemini 4 Carbon; Neon reviews and Codex is not used; the command-guard gap plan stays
   a draft** (**DD-196**, **DD-197**).
