@@ -162,6 +162,13 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   behind `pwsh -Exec Bypass -Command` is judged, because options are now read by the prefixes PowerShell itself takes, `--Command`
   among them. `-Command:` is judged as `-Command`, though pwsh itself knows no such spelling. Words behind `-File` belong to the script and
   are no longer judged. The text behind `-CommandWithArgs` is still not read.
+- **Three more spellings of a `cmd.exe` deletion are read,** in machine mode too. `cmd /c "rd,/s,/q,C:\"` passed, because the guard
+  did not end a word at `,`, `;` or `=`, as `cmd.exe` does; `cmd //c"rd /s /q C:\"` passed, because `//c` was read only with a blank behind it;
+  and `\*`, `\Users` and `\Users\<name>`, which got an advisory, are denied for good as they are behind a drive letter. Behind `cmd /c`
+  only a deletion is judged, so `cmd /c "git push --force origin main"` still passes.
+- **A quote inside `"${…}"` is read as bash reads it when the guard looks for heredocs.** `echo "${x:-"a <<EOF"}"` opens no heredoc and was refused as one
+  that never ends; and where a later line happened to match, the lines up to it were not judged. A single quote there is plain
+  text to `sh` and not to bash, so a command that has one is judged both ways and the stricter verdict wins.
 - **Two more spellings of a deletion are read.** `git -C sub -C 'C:\Users\me' clean -fdx` got an advisory, because the guard joined
   the Windows path to the directory before it; it is now denied for good, as with a path that starts with `/`. And
   `python3.12 -c "shutil.rmtree(d)"`, `pypy3` and any other listed interpreter with a version in its name get

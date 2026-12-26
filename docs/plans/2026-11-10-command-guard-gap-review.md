@@ -12,7 +12,8 @@
 > **G9a is done (2026-12-26).** The commands it measured are in `2026-11-10-command-guard-gap-review-g9a-corpus.txt`; it added no finding.
 > **G18a is done (2026-12-26).** It added no finding.
 > **G18b is done (2026-12-26).** It added findings F17 and F18, now unit G24.
-> The next unit is G19.
+> **G19 is done (2026-12-26).** It added findings F19 to F21, now unit G25.
+> The next unit is G3.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -474,10 +475,10 @@ measured over ordinary commands and written in the commit body, with the near-mi
 stay allowed pinned as fixtures.
 
 **Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a,
-G15 to G21, G23, G24 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
+G15 to G21, G23 to G25 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
 rails it drops. G4, G12b and G14 say for themselves.
 
-**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G12a → G8 →
+**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G25 → G12a → G8 →
 G9b → G22 → G11 → G12b → G5b → G10b → G24 → G13 → G14 → G6.** The sections of §4.1 stand in this order.
 Defects come first, by what they lose, then widenings that cost ordinary work nothing, then those whose cost is
 measured first. G2 is the one measured case in which a rail allowed the loss of someone else's commits; an
@@ -607,7 +608,7 @@ fixture passes unchanged. No Windows host has run it, and the commit says so. It
 **Acceptance.** Each other §3.13 PowerShell row reaches its control's verdict, every existing fixture passes unchanged. No
 Windows host has run it, and the commit says so. It reaches machine mode.
 
-#### G19 — the `cmd.exe` reader, and a quote inside `"${…}"` (defect; finding F8)
+#### G19 — the `cmd.exe` reader, and a quote inside `"${…}"` (defect; finding F8): done 2026-12-26
 
 **Scope.** `cmd_tokenize` ends a word at `,`, `;` and `=` as `cmd.exe` does; `cmd //c"…"` is read like `cmd /c"…"`; `\*` as in
 G18b; and `heredoc_walk` nests the quotes inside `"${x:-"…"}"`, so that valid bash is not refused. **Not in it:** the
@@ -743,6 +744,17 @@ The hook drops the newline before any rail reads the text, so there a lone backs
 **Fixtures,** seen failing first: F16's commands, one of them behind `bash -c` and one as a hook payload.
 Controls: `git push -u origin session/x`, `ls` and `cat notes.md`, each with the ending. It reaches machine mode.
 **Acceptance.** F16's commands reach the verdict each has without the ending, every existing fixture passes unchanged.
+
+#### G25 — three more misreadings in the `cmd.exe` arm (defect; findings F19 to F21)
+
+**Scope.** `cmd_wrapper_deletion` finds `/c`, `/k` or `/r` behind another switch in the same word (`/d/c`, `/s/c`), and reads `/r` as `/c`;
+`*.*` as the last part of a target counts as `*` in the `cmd.exe` arm only, where it matches every name; and the command line behind
+`/c` keeps the double quotes bash passes on, so that a quoted path with a blank in it stays one target.
+**Must not change:** `Remove-Item -Recurse C:\*.*` and `rm -rf /*.*`, where `*.*` wants a dot, and the denial of `\"` nested quotes.
+**Fixtures,** seen failing first: the commands of F19 to F21, one of them behind `bash -c`. Controls: `cmd /d /c`, `C:\*`, `C:\*.tmp`,
+and `cmd /c 'rd /s /q "C:\Users\John Smith"'`, still denied. It reaches machine mode.
+**Acceptance.** F19's and F20's commands are denied for good, F21's gets the one-time advisory, every existing fixture passes unchanged. No
+Windows host has run it, and the commit says so; the unit first checks `/r` and `*.*` against Microsoft's own text.
 
 #### G12a — plain readers (rule widening)
 
@@ -946,8 +958,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17 and F17 and F18 from G18b. Eighteen findings: eight with an approved unit
-(F2(a) is G3, F4 G15, F8 G19, F10 G21, F11 G22, F16 G23, F17 and F18 G24), six fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F9 by G20), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: ten with an approved unit
+(F2(a) is G3, F4 G15, F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), seven fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -1002,9 +1014,10 @@ the owner's adoption on 2026-12-26 approved it.
   `scripts/command-guard.sh --command 'pwsh -Exec Bypass -Command "Remove-Item -Recurse C:\"'` — exit 0 means open; it now gives exit 2. It was none of the
   four fork kinds: the change is reversible, PowerShell's own grammar is the spec, the version would be a PATCH
   like S6f's, and no process changes.
-- **F8 — `cmd.exe` shapes that pass, and a false refusal in bash (2026-12-25; found by G1), a proposed unit, G19.** The `cmd` rows and
-  the last row of §3.13. Check: `scripts/command-guard.sh --command 'cmd /c "rd,/s,/q,C:\"'` — exit 0 means open. It is
-  none of the four fork kinds, for the reasons F7 gives.
+- **F8 — `cmd.exe` shapes that pass, and a false refusal in bash (2026-12-25; found by G1), unit G19.** The `cmd` rows and
+  the last row of §3.13. Check: `scripts/command-guard.sh --command 'cmd /c "rd,/s,/q,C:\"'` — exit 0 means open. It was
+  none of the four fork kinds, for the reasons F7 gives. **Disposition:** fixed on 2026-12-26 by G19 (**DD-222**); the same check now
+  gives exit 2. The other rails behind `cmd /c` stay a miss the guard's header names.
 - **F9 — a git option with a separate value hides the verb (2026-12-25; found by the cc-safety-net plan's unit
   N2), unit G20.** The deletion rail steps over the value of `-c`, `-C`, `--git-dir` and `--work-tree` only,
   and reads the value of `--config-env`, `--namespace` and `--attr-source` as the subcommand, so the permanent denial
@@ -1080,6 +1093,18 @@ the owner's adoption on 2026-12-26 approved it.
   denied for good since G18b. Check: `scripts/command-guard.sh --machine --powershell 'Remove-Item -Recurse /Users/bob'` — exit 0 means
   open. It is none of the four fork kinds: the change is reversible, PowerShell's path rule is the spec, the version would be a PATCH,
   and no process changes.
+- **F19 — `cmd` switches run together, and `/r` (2026-12-26; found by G19), unit G25.** `cmd /d/c "rd /s /q C:\\"`, `cmd /s/c …` and
+  `cmd /r …` exit 0, before G19 and after it, and `cmd /d /c …` exits 2. That `cmd.exe` takes switches run together, and `/r` for `/c`, is what
+  is known of it and was not checked. Check: `scripts/command-guard.sh --command 'cmd /d/c "rd /s /q C:\\"'` — exit 0 means open.
+  It is none of the four fork kinds: the change is reversible, `cmd.exe`'s own help is the spec, the version would be a PATCH, and no process changes.
+- **F20 — `*.*` in a `cmd.exe` deletion (2026-12-26; found by G19), unit G25.** `cmd /c "del /s /q C:\*.*"` gets the one-time advisory, before
+  G19 and after it, and `C:\*` is denied for good. To `cmd.exe` `*.*` matches a name with no dot too, which is what is known of it and was not checked. Check:
+  `scripts/command-guard.sh --machine --command 'cmd /c "del /s /q C:\*.*"'` — exit 0 means open. It is none of the four fork kinds, for the reasons F19 gives.
+- **F21 — a quoted path with a blank, inside a quoted `cmd` line, is refused for good (2026-12-26; found by G19), unit G25.**
+  `cmd /c 'rd /s /q "C:\Users\John Smith\proj"'` is denied for good as a home directory, before G19 and after it, and the same path as a word of its own
+  gets the one-time advisory, as both do from PowerShell. `split_words` drops every quote before the arm reads the text. Since G19 a `,`, `;` or `=`
+  in such a path does the same; as a word of its own, `"C:\Users,x\proj"` is rightly split, since `cmd.exe` gets it unquoted. Check: `scripts/command-guard.sh --machine --command 'cmd /c '\''rd /s /q "C:\Users\John Smith\proj"'\'` —
+  exit 2 means open. It is none of the four fork kinds: the change is reversible, `cmd.exe`'s quoting is the spec, the version would be a PATCH, and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

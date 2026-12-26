@@ -28,8 +28,8 @@ that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
   plan runner in its §4 order; its Status names the next unit. G9a's commands are in
-  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 18 findings listed: eight with an approved unit, four
-  parked and six fixed.
+  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: ten with an approved unit, four
+  parked and seven fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -88,6 +88,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Command-guard gap plan G19: `cmd /c "rd,/s,/q,C:\"`, `cmd //c"rd …"` no longer hide a deletion, `\*` there is denied for good, and `echo "${x:-"a <<EOF"}"`
+  is not refused; three misreadings found beside them are unit G25** (**DD-222**).
 - 2026-12-26 — **Command-guard gap plan G18b: in PowerShell an empty here-string, `-Path:C:\` in front of a pipe, `\*` and
   `\Users`, and `pwsh -Exec Bypass -Command` no longer hide a deletion from the command guard; two misses found beside them are unit G24** (**DD-221**).
 - 2026-12-26 — **Command-guard gap plan G18a: a redirection in a PowerShell command, glued, in front or `2>&1`, no longer

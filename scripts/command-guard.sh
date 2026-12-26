@@ -219,7 +219,8 @@
 #     a substitution opened after the operator does not start it: `cat <<EOF \⏎&& printenv`,
 #     `cat <<EOF "x⏎y"; printenv` and `echo <<EOF $(printf x⏎); printenv` are judged. Quotes
 #     nest inside `"$(…)"` as bash nests them, so the commit-message heredoc opens its body and
-#     a `<<` in the message opens none. The delimiter word gets bash's quote removal, wherever
+#     a `<<` in the message opens none; they nest inside `"${…}"` too, so `echo "${x:-"a <<EOF"}"`
+#     opens none (AMH ledger row DD222). The delimiter word gets bash's quote removal, wherever
 #     its quotes sit (`<<E"O"F`, `<<'E'OF` and `<<$'EOF'` wait for `EOF`, `<<''` for an empty
 #     line). Inside `$(…)` a body also ends at `EOF)`, the rest of that line is code, and a
 #     substitution that closes with a body still waiting hands it to the next newline; a
@@ -284,7 +285,8 @@
 #     `reset --hard`, `checkout` forced or with a pathspec, `switch --force`, `restore`, and
 #     `cmd.exe`'s `rd|rmdir /s` and
 #     `del|erase /s` behind `cmd /c` or `/k` (see `cmd_inner_deletion` for that arm's misses,
-#     a `.bat` file first among them). Anything else that empties a
+#     a `.bat` file first among them; no other rail reads the text there, so
+#     `cmd /c "git push --force origin main"` and `cmd /c "set"` pass). Anything else that empties a
 #     path reaches the filesystem unadvised — `mv` over a target, `truncate`, `dd` onto a file, `find
 #     -delete`, `find -exec rm -rf {} +`, `shred`, a `>` redirection, and every one of these
 #     run through an interpreter — though an interpreter handed a deletion INLINE now gets its
@@ -1389,6 +1391,16 @@ tick_rule() { # tick_rule <0|1>: set it, and drop the answers kept under the oth
 	ansi_rule "$ANSI_RULE"
 }
 
+# --- a single quote inside `"${…}"` ---------------------------------------------
+# In `echo "${x:-'a <<E'}"` bash takes the `'` for one that opens a string. `bash --posix` and `dash`
+# take it for a plain character there, so `sh -c` runs `echo "${x:-it's}"`, which bash refuses. Read
+# bash's way alone, that quote would hide a real `<<` behind it, and the body, judged as commands, could
+# hide what follows it. Only `heredoc_walk` nests quotes there. PARAM_RULE at 1 reads as bash does; a walk
+# that met such a quote sets PARAM_ACTED, and the command is then judged a second time at 0, where the
+# quote is plain. The stricter verdict wins, as with TICK_RULE (AMH ledger row DD222).
+PARAM_RULE=1
+PARAM_ACTED=0
+
 # --- substitutions ----------------------------------------------------------
 # A SUBSTITUTION IS A WORD OF THE COMMAND AROUND IT, and what is inside it a command of its own. An
 # unquoted `$(…)`, `<(…)`, `>(…)` or backtick pair gives both: the commands inside become segments,
@@ -1775,9 +1787,9 @@ brace_word_start() { # brace_word_start <the character before the brace>
 # The stack nests quotes as bash does where the walkers do not: inside `"$(…)"` a quote opens a
 # new string. That is deliberate — this pass decides where the walkers' text comes from, and
 # the walkers' own reading of `"$(…)"` is the gap the header names (AMH ledger row DC028) —
-# and it holds only for `$(`, `<(`, `>(` and backticks; inside `"…"` a `${` is read as the
-# walkers read it, as text. A `'` ends at the next `'`, and a `$'…'`, a `$` in the stack, at the
-# next one no backslash takes, also as they read it (see `ansi_quote_opens`).
+# and it holds for `$(`, `<(`, `>(`, backticks and `${`: a `"` inside `"${x:-"…"}"` opens a new
+# string, and a `'` there does or does not (see PARAM_RULE). A `'` ends at the next `'`, and a
+# `$'…'`, a `$` in the stack, at the next one no backslash takes, also as they read it (see `ansi_quote_opens`).
 # A comment ends at its newline, or with the backticks it is in, and its quotes open nothing, under both comment readings, as
 # `join_continuations` reads one; under the first reading a `<<` in it still opens a body.
 #
@@ -2152,9 +2164,10 @@ split_text() { # split_text <separators> <text>
 
 # The walk itself: HEREDOC_OUT gets every line of $1 that is no body line. The stack `frames`
 # holds one character per open context: `'` and `"`, `s` for `$(`, `<(` or `>(`, `b` for a
-# backtick, `c` for a subshell's `(`, `p` for `${`, `a` for arithmetic, one per paren, and `k`
-# for `$[`. Code is read where the top is none of the quotes, `p`, `a` or `k`; a newline is a
-# token where the top is none, `s`, `c` or `b`, at the level of the nearest `s` or `b`.
+# backtick, `c` for a subshell's `(`, `p` for `${`, `P` for one in double quotes (see PARAM_RULE),
+# `a` for arithmetic, one per paren, and `k` for `$[`. Code is read where the top is none of the
+# quotes, `p`, `P`, `a` or `k`; a newline is a token where the top is none, `s`, `c` or `b`, at
+# the level of the nearest `s` or `b`.
 HEREDOC_OUT=()
 heredoc_walk() { # heredoc_walk <text>
 	local s=$1 t=0 m last=-1 line n i c prev top frames='' cont from=0 level kind skip rest
@@ -2203,7 +2216,7 @@ heredoc_walk() { # heredoc_walk <text>
 			"'") case $frames in *b*) pattern="['\\\\\`]" ;; *) pattern="[']" ;; esac ;;
 			'$') case $frames in *b*) pattern="['\\\\\`]" ;; *) pattern="['\\\\]" ;; esac ;;
 			'"') pattern='["\\$`]' ;;
-			p | a | k) pattern='[]'"'"'"\\$`()}]' ;;
+			p | P | a | k) pattern='[]'"'"'"\\$`()}]' ;;
 			*) pattern='[]'"'"'"\\#$`()}<]' ;;
 			esac
 			rest=${wbuf:i-wbase}
@@ -2289,12 +2302,16 @@ heredoc_walk() { # heredoc_walk <text>
 					continue
 					;;
 				'{')
-					if [ "$top" != '"' ]; then
-						frames+=p
+					# The second `$` of `$$` opens nothing inside double quotes.
+					case $top$prev in
+					'"$' | 'P$') ;;
+					*)
+						case $top in '"' | P) frames+=P ;; *) frames+=p ;; esac
 						prev='{'
 						i=$((i + 2))
 						continue
-					fi
+						;;
+					esac
 					;;
 				'[')
 					if [ "$top" != '"' ]; then
@@ -2317,11 +2334,20 @@ heredoc_walk() { # heredoc_walk <text>
 				continue
 			fi
 			case $c in
-			"'") if [ "$prev" = '$' ] && [ "$ANSI_RULE" -eq 1 ]; then frames+='$'; else frames+=$c; fi ;;
+			"'")
+				[ "$top" = P ] && PARAM_ACTED=1
+				if [ "$top$PARAM_RULE" = P0 ]; then
+					: # a plain character
+				elif [ "$prev" = '$' ] && [ "$ANSI_RULE" -eq 1 ]; then
+					frames+='$'
+				else
+					frames+=$c
+				fi
+				;;
 			'"') frames+=$c ;;
 			'(')
 				case $top in
-				p | k) ;;
+				p | P | k) ;;
 				a) frames+=a ;;
 				*)
 					[ "${wbuf:i-wbase+1:1}" = '(' ] && heredoc_ahead "$t" $((i + 2))
@@ -2345,10 +2371,10 @@ heredoc_walk() { # heredoc_walk <text>
 				c | a) frames=${frames%?} ;;
 				esac
 				;;
-			'}') [ "$top" = p ] && frames=${frames%?} ;;
+			'}') case $top in p | P) frames=${frames%?} ;; esac ;;
 			']') [ "$top" = k ] && frames=${frames%?} ;;
 			'#')
-				# Only in code, where the top is none of `p`, `a` and `k`: the pattern sees to that.
+				# Only in code, where the top is none of `p`, `P`, `a` and `k`: the pattern sees to that.
 				if comment_starts_after "$prev"; then
 					# Inside a backtick substitution the comment ends at the first backtick no
 					# backslash escapes, because bash finds that backtick before it reads the
@@ -6213,9 +6239,9 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 				# Judged where it lands: `-- build` under `-C "$HOME"` is `$HOME/build`, and
 				# `-- .` under the same `-C` is the home directory itself.
 				git_place_join "$place" "$w"
-				# One leading `\` is the root of the current drive to PowerShell, whichever drive that
-				# is. The letter is for the list alone: the entry recorded below keeps the path as typed.
-				case $kind in ps-*) case $JOINED in \\[!\\]*) JOINED=C:$JOINED ;; esac ;; esac
+				# One leading `\` is the root of the current drive to PowerShell and to `cmd.exe`, whichever
+				# drive that is. The letter is for the list alone: the entry recorded below keeps the path as typed.
+				case $kind in ps-* | cmd-*) case $JOINED in \\[!\\]*) JOINED=C:$JOINED ;; esac ;; esac
 				names_catastrophic_target "$JOINED" "$braces" && DESTRUCTIVE_CATASTROPHIC=1
 				# Run from outside a `--work-tree`, git reads a pathspec from the TOP of that
 				# tree, and where the command stands is invisible here — so the pathspec is
@@ -6472,12 +6498,16 @@ data_plane_flags() { # data_plane_flags <record-bare-operands:0|1> <word>...
 #
 # `cmd_wrapper_deletion` rebuilds the command line `cmd.exe` receives from the words behind
 # `/c` or `/k`; `cmd_tokenize` reads it the way `cmd.exe` does — `"` toggles quoting and is
-# dropped, `^` escapes, `&`, `|`, parentheses and line ends separate commands, and a redirection
-# takes its target with it — and `cmd_judge_piece` judges each command. A quoted path holding a
-# space stays ONE operand: splitting it read `"C:\Users\John Smith\build"` as a home directory
-# and denied it forever.
+# dropped, `^` escapes, a blank, `,`, `;` and `=` end a word, `&`, `|`, parentheses and line ends
+# separate commands, and a redirection takes its target with it — and `cmd_judge_piece` judges
+# each command. A quoted path holding a space stays ONE operand: splitting it read
+# `"C:\Users\John Smith\build"` as a home directory and denied it forever. From bash that holds only
+# where the quoted path is a word of its own: `split_words` drops every quote, so
+# `cmd /c 'rd /s /q "C:\Users\John Smith\build"'` is still split, and denied. A quoted word that holds a
+# `,`, `;` or `=` and no blank is split too, because it is handed to `cmd.exe` with no quotes around it.
 #
-# Accepted misses: a deletion in a `.bat` or `.cmd` file, `cmd` with no `/c` or `/k` reading from
+# Accepted misses: every rail but this one, so `cmd /c "git push --force origin main"` and
+# `cmd /c "set"` pass; a deletion in a `.bat` or `.cmd` file, `cmd` with no `/c` or `/k` reading from
 # stdin, the body of a `for` loop, a `cmd /c` nested inside another, `%VAR%` targets (recorded as
 # written, never expanded), and a prefix outside `@`, `call`, `start` and the `exist`, `defined`
 # and `errorlevel` forms of `if`.
@@ -6520,7 +6550,7 @@ cmd_tokenize() { # cmd_tokenize <cmd.exe command line> -> sets CMD_PIECES (words
 			word=$word${s:i:1}
 			inword=1
 			;;
-		' ' | $'\t' | $'\r' | '&' | '|' | '(' | ')' | $'\n' | '<' | '>')
+		' ' | $'\t' | $'\r' | ',' | ';' | '=' | '&' | '|' | '(' | ')' | $'\n' | '<' | '>')
 			if [ "$inword" -eq 1 ]; then
 				if [ "$skip" -eq 1 ]; then
 					skip=0
@@ -6546,7 +6576,7 @@ cmd_tokenize() { # cmd_tokenize <cmd.exe command line> -> sets CMD_PIECES (words
 				*) skip=1 ;;
 				esac
 				;;
-			' ' | $'\t' | $'\r') ;;
+			' ' | $'\t' | $'\r' | ',' | ';' | '=') ;;
 			*)
 				[ -n "$piece" ] && CMD_PIECES+=("${piece%"$sep"}")
 				piece=''
@@ -6652,9 +6682,10 @@ cmd_inner_deletion() { # cmd_inner_deletion <raw text the command came from> <cm
 	escaped_re='(^|[^\\])(\\\\)*\\"'
 	if [[ $raw =~ $escaped_re ]]; then
 		cmd_lower " $inner "
-		verb_re='[^a-z0-9_.\\-](rd|rmdir|del|erase)([[:space:]/"]|$)'
-		switch_re='/s([[:space:]/"]|$)'
-		if [[ $CMD_LOWER =~ $verb_re ]] && [[ $CMD_LOWER =~ $switch_re ]]; then
+		# No `=` behind the verb, though `cmd.exe` ends a word there: `set rd=x` names a variable.
+		verb_re='[^a-z0-9_.\\-](rd|rmdir|del|erase)([[:space:]/",;]|$)'
+		switch_re='/s([[:space:]/",;=]|$)'
+		if [ "$found" -eq 0 ] || { [[ $CMD_LOWER =~ $verb_re ]] && [[ $CMD_LOWER =~ $switch_re ]]; }; then
 			DESTRUCTIVE_CMD_QUOTING=1
 			[ "$found" -eq 0 ] || record_destructive_targets 'cmd-rmdir'
 			found=0
@@ -6667,7 +6698,7 @@ cmd_wrapper_deletion() { # cmd_wrapper_deletion <raw text> <word after `cmd`>...
 	local raw=$1 w inner='' seen=1
 	shift
 	# `cmd`'s own switches come before `/c` (`cmd /d /s /c "..."`), and everything after `/c`
-	# or `/k` — glued to it too, `/c"rd ..."` — is the command line.
+	# or `/k` — glued to it too, `/c"rd ..."` or `//c"rd ..."` — is the command line.
 	while [ "$#" -gt 0 ]; do
 		w=$1
 		shift
@@ -6676,8 +6707,10 @@ cmd_wrapper_deletion() { # cmd_wrapper_deletion <raw text> <word after `cmd`>...
 			seen=0
 			break
 			;;
-		/[CcKk]?*)
-			set -- "${w#/?}" "$@"
+		/[CcKk]?* | //[CcKk]?*)
+			w=${w#/}
+			w=${w#/}
+			set -- "${w#?}" "$@"
 			seen=0
 			break
 			;;
@@ -8977,15 +9010,31 @@ warn_ladder_tail() {
 # their state is append-only, so each advisory clears on its own rerun and none can loop; a
 # second reading that records a different signature costs one more.
 #
-# Where the walkers may misplace a `$'`, both are run again with ANSI_RULE off, on the same terms.
+# Where the walkers may misplace a `$'`, both are run again with ANSI_RULE off, on the same terms, and
+# so for TICK_RULE and, outermost, PARAM_RULE.
 #
 # Last come the programs the command hands a shell (see `judge_shell_strings`), judged by this same
 # function. The outer command goes first, so its own permanent denial is met first; its one-time
 # advisory is too, and a permanent denial inside then waits for the rerun.
 check_command() { # check_command <command> [<how many shell strings it stands in>]
 	SHELL_SEGMENTS=()
-	check_command_ticks "$1" || return 1
+	check_command_params "$1" || return 1
 	judge_shell_strings "${2:-0}"
+}
+check_command_params() { # check_command_params <command>
+	local warn rc
+	# `check_command_ticks` first drops the answers kept under the other rule.
+	PARAM_RULE=1
+	PARAM_ACTED=0
+	check_command_ticks "$1" || return 1
+	[ "$PARAM_ACTED" -eq 1 ] || return 0
+	warn=$WARN_REASON
+	PARAM_RULE=0
+	check_command_ticks "$1"
+	rc=$?
+	PARAM_RULE=1
+	[ -n "$WARN_REASON" ] || WARN_REASON=$warn
+	return "$rc"
 }
 check_command_ticks() { # check_command_ticks <command>
 	local warn rc
@@ -11498,6 +11547,26 @@ printenv'
 	# An empty quoted word is a delimiter: its body ends at the first empty line.
 	st_body_judged $'cat <<\'\'""\n\'\n\nprintenv'
 	st_body_judged $'cat <<\'\'\nx\n\nprintenv'
+	# Quotes nest inside `"${…}"` as they do inside `"$(…)"`, so the `<<` here opens no body and the lines
+	# behind it are judged (AMH ledger row DD222).
+	st_allowed 'echo "${x:-"a <<EOF"}"'
+	st_allowed 'echo "${x:-"${y:-"a <<EOF"}"}"; ls'
+	st_allowed 'echo "${x#"a <<EOF"}"'
+	st_allowed "echo \"\${x:-'a <<EOF'}\""
+	st_allowed 'bash -c '\''echo "${x:-"a <<EOF"}"'\'
+	st_machine allowed bash 'echo "${x:-"a <<EOF"}"'
+	st_allowed $'echo "${x:-"a"}"; cat <<EOF\nprintenv\nEOF\necho ok'
+	st_body_judged $'echo "${x:-"true <<EOF"}"\nprintenv\nEOF}'
+	st_body_judged $'echo "${x:-"a"}"; cat <<EOF\nit\'s\nEOF\nprintenv'
+	st_body_judged $'echo "${x:-(}"; cat <<EOF\nit\'s\nEOF\nprintenv'
+	st_machine blocked bash $'echo "${x:-"true <<EOF"}"\nrm -rf ~\nEOF}' 'your home directory'
+	# The second `$` of `$$` opens nothing there.
+	st_body_judged $'echo "$${"; cat <<EOF\nit\'s\nEOF\nprintenv'
+	st_body_judged $'echo "${x:-$${}"; cat <<EOF\nit\'s\nEOF\nprintenv'
+	# A `'` there opens a string to bash and is a plain character to `sh`; the stricter reading wins.
+	st_body_judged $'echo "${x:-\'}" <<EOF \'"\'"}"\nprintenv\nEOF'
+	st_body_judged $'echo "${x:-it\'s}"; cat <<EOF\nit\'s\nEOF\nprintenv'
+	st_body_judged $'echo "${x:-${y:-it\'s}}"; cat <<EOF\nit\'s\nEOF\nprintenv'
 	st_allowed $'cat <<\'\'\nprintenv\n\nls'
 	# A body that closes on the last line, or before a trailing newline, is not open.
 	st_allowed $'cat <<EOF\nhi\nEOF\n'
@@ -12243,6 +12312,44 @@ EOF'
 	st_destructive_never_clears 'cmd /c "if exist \"C:\p\worktrees\a\" rmdir /s /q \"C:\p\worktrees\a\""' 'nested quotes'
 	st_destructive_never_clears 'cmd /c "rmdir /s/q \"C:\proj\worktrees\a\""' 'nested quotes'
 	st_destructive_advisory_once 'cmd /c "rd /s /q build 2>nul"'
+	# `,`, `;` and `=` end a word as a blank does, in a quote they do not, and `//c"..."` is read as
+	# `/c"..."` is (AMH ledger row DD222).
+	st_destructive_never_clears 'cmd /c "rd,/s,/q,C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "rd;/s;/q;C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "rd=/s=/q=C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "del /s /q build,C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd //c"rd /s /q C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd //K"rd /s /q C:\\"' 'the root of a Windows drive'
+	st_destructive_never_clears 'bash -c '\''cmd //c"rd,/s,/q,C:\\"'\' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "rd,/s,/q,\"build\""' 'nested quotes'
+	st_destructive_never_clears 'cmd /c "rd=/s=/q=\"build\""' 'nested quotes'
+	st_destructive_never_clears 'cmd /c "for %i in (a) do rd,/s,/q,\"%i\""' 'nested quotes'
+	st_destructive_never_clears 'cmd /c "for %i in (a) do rd;/s;/q;\"%i\""' 'nested quotes'
+	st_destructive_never_clears 'cmd /c "for %i in (a) do rd /s=/q=\"%i\""' 'nested quotes'
+	st_destructive_advisory_once 'cmd /c "rd,/s,/q,build"'
+	rm -f -- "$self_destructive_advisory_state"
+	st_allowed 'cmd /c "rd,/q,C:\\"'
+	st_allowed 'cmd /c "echo a,b;c=d"'
+	st_allowed 'cmd /c "set rd=x & dir /s \"a b\""'
+	# One leading `\` is the root of the current drive, whichever that is, as in PowerShell.
+	st_destructive_never_clears 'cmd /c "rd /s /q \*"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "del /s /q \*"' 'the root of a Windows drive'
+	st_destructive_never_clears 'cmd /c "rd /s /q \Users"' 'the directory holding every home directory'
+	st_destructive_never_clears 'cmd /c "rd /s /q \users\bob"' 'a home directory'
+	st_destructive_advisory_once 'cmd /c "rd /s /q \Users\bob\proj"'
+	rm -f -- "$self_destructive_advisory_state"
+	st_destructive_advisory_once 'cmd /c "del /s /q \*.tmp"'
+	rm -f -- "$self_destructive_advisory_state"
+	st_destructive_rearms_per_target 'cmd /c "rd /s /q \build"' 'cmd /c "rd /s /q C:\build"'
+	rm -f -- "$self_destructive_advisory_state"
+	# Named misses: no other rail reads what stands behind `cmd /c`.
+	st_allowed 'cmd /c "git push --force origin main"'
+	st_allowed 'cmd /c "set"'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears "cmd /c 'rd,/s,/q,C:\\'" 'the root of a Windows drive'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears "cmd //c'rd /s /q C:\\'" 'the root of a Windows drive'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'cmd /c rd /s /q \*' 'the root of a Windows drive'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once "cmd /c 'rd /s /q \"C:\\Users,x\\a\"'"
+	rm -f -- "$self_destructive_advisory_state"
 	# Windows spellings the fold must still reach: a collapsed `//c/`, the `\\.\` device prefix,
 	# and a `HOME` on a single-letter first component, which was a home before drives were read.
 	st_destructive_never_clears 'rm -rf //c/' 'the root of a Windows drive'
@@ -14372,6 +14479,11 @@ git push --force origin main
 	# The permanent deletion verdicts, the reported incident's own command first.
 	st_machine blocked bash 'cmd /c "rmdir /s /q \"D:\My Documents\Projects\_scratch_sitevideo\profile\""' 'nested quotes'
 	st_machine blocked bash "cmd /c rmdir /s /q \\" 'the filesystem root'
+	st_machine blocked bash 'cmd /c "rd,/s,/q,C:\\"' 'the root of a Windows drive'
+	st_machine blocked bash 'cmd //c"rd /s /q C:\\"' 'the root of a Windows drive'
+	st_machine blocked bash 'cmd /c "rd /s /q \*"' 'the root of a Windows drive'
+	st_machine blocked powershell "cmd //c'rd,/s,/q,\\*'" 'the root of a Windows drive'
+	st_machine allowed bash 'cmd /c "rd,/s,/q,build"'
 	st_machine blocked bash 'rm -rf /' 'the filesystem root'
 	st_machine blocked bash 'rm -rf ~' 'your home directory'
 	st_machine blocked bash 'xargs rm -rf ~' 'your home directory'
