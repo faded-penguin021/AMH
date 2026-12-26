@@ -144,6 +144,15 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   passed, because the guard looked for the end of the quote, and bash ends the backticks first and runs the push. What
   stands behind the backticks is now judged on every rail, permanent denials and machine mode included. In a command with an
   unpaired backtick in front, text inside a later quoted string can be refused though it is only data.
+- **`rm -r` without `-f` is judged as `rm -rf` is.** `rm -r ~` passed, though without a terminal `rm` asks nothing
+  and deletes as much. On the root, a drive's root or a home directory it is now denied for good, in machine mode too; on any other
+  target it gets the one-time advisory, and for a target written out, clearing it with or without `-f` clears both. A long option that only holds an
+  `r`, as in `rm --force --verbose`, no longer counts as recursive, a comment behind an `rm` is no longer read, and `rm --help`
+  passes.
+- **Two more spellings of a deletion are read.** `git -C sub -C 'C:\Users\me' clean -fdx` got an advisory, because the guard joined
+  the Windows path to the directory before it; it is now denied for good, as with a path that starts with `/`. And
+  `python3.12 -c "shutil.rmtree(d)"`, `pypy3` and any other listed interpreter with a version in its name get
+  the one-time advisory `python3` gets. An interpreter behind `uv run` or another runner is still not read.
 - **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
   .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
   read the redirection as part of the hook's name, or as the program. They now get the one-time
@@ -243,7 +252,8 @@ as `docs/UPGRADING.md` describes. If you use Claude Code, also add the new `Read
 `permissions.deny` in your `.claude/settings.json`: they are the ones in `harness/templates/configs/claude-settings.json` that your
 file lacks, from `Read(~/.claude/.credentials.json)` to the entry before `Read(~/.cargo/credentials)`. Without
 them the guard still refuses the shell commands, and the file-reading tool is not stopped. If your `AGENTS.md`
-says that a deletion behind `bash -c` is invisible to the guard, take the seed's new wording. Nothing else is
+says that a deletion behind `bash -c` is invisible to the guard, take the seed's new wording; its
+sentence on which layer holds which half now says `rm -r` where it said `rm -r -f`. Nothing else is
 required. The ladder's secret scan uses the same
 filter, so a file that holds one of the seven new shapes now fails it.
 

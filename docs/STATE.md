@@ -27,7 +27,8 @@ Live plans, each in `docs/plans/`, where a unit starts only on the owner's expli
 that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
-  plan runner in its §4 order; its Status names the next unit. 16 findings listed: eight with an approved unit, four
+  plan runner in its §4 order; its Status names the next unit. G9a's commands are in
+  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 16 findings listed: eight with an approved unit, four
   parked and four fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -87,6 +88,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Command-guard gap plan G9a: `rm -r` is judged as `rm -rf` is, a Windows path under a second `git -C` is
+  read as it stands, and `python3.12` and `pypy3` are interpreters like `python3`** (**DD-219**).
 - 2026-12-26 — **The long-escape fixture's time limit is 60 seconds, not 30: a slow CI host took 30, and the same commit passed on a rerun.**
 - 2026-12-26 — **Command-guard gap plan G17: a quote left open inside backticks ends with them, so it no longer hides the
   rest of the command from the command guard; a miss found beside it, a line end escaped at the very end, is unit G23** (**DD-218**).

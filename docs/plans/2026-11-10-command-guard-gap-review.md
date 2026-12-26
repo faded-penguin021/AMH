@@ -9,7 +9,8 @@
 > **G16 is done (2026-12-26).**
 > **G20 is done (2026-12-26).**
 > **G17 is done (2026-12-26).**
-> The next unit is G9a.
+> **G9a is done (2026-12-26).** The commands it measured are in `2026-11-10-command-guard-gap-review-g9a-corpus.txt`; it added no finding.
+> The next unit is G18a.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -574,7 +575,7 @@ command without one. **Fixtures,** seen failing first: `` echo `echo 'x`; printe
 the first with a force push behind it. Control: `` echo '`' ; echo ok ``. It reaches machine mode.
 **Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
 
-#### G9a — the deletion rail: `rm -r`, a drive path under `-C`, and versioned interpreters (defect and widening)
+#### G9a — the deletion rail: `rm -r`, a drive path under `-C`, and versioned interpreters (defect and widening): done 2026-12-26
 
 - **`rm -r` without `-f`** (widening). The permanent target list at once, machine mode included. **Fork:** whether it gets
   the ordinary advisory as well, decided after that advisory's rate is measured over ordinary commands.

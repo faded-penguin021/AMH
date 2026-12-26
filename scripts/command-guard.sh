@@ -96,8 +96,9 @@
 #     because `awk` leads the segment, while `awk 'BEGIN{while((getline<".env")>0)print}'`
 #     hides the read inside the program text and is not.
 #   * INTERPRETER DELETIONS GET AN ADVISORY, AND ONLY AN ADVISORY. It fires when THREE things
-#     hold: the segment's leading command is an enumerated interpreter (`python`, `python2`,
-#     `python3`, `node`, `nodejs`, `ruby`, `perl`, `deno`, `bun`, `php`); the segment carries
+#     hold: the segment's leading command is an enumerated interpreter (`python`, `pypy`,
+#     `node`, `nodejs`, `ruby`, `perl`, `deno`, `bun`, `php`, each with or without a version
+#     behind it, as in `python3.12`); the segment carries
 #     INLINE program text (`-c`, `-e`, `-E`, `-r`, `-p`, `--eval`, `--print`, or an
 #     `--eval=`/`--print=` spelling); and THAT ARGUMENT — not the segment, not the operands —
 #     names an enumerated deletion call (`rmtree`, `remove_tree`, `removedirs`, `rm_rf`,
@@ -110,7 +111,8 @@
 #     Accepted misses in exchange, on top of the obvious ones: a paren-less call
 #     (`FileUtils.rm_rf "path"`), and a call spelled through an alias or built at run time. It
 #     sees no script file (`python3 cleanup.py`), no test suite (`pytest` — the shape the
-#     incident that earned this actually ran), no heredoc body, and no
+#     incident that earned this actually ran), no heredoc body, no interpreter behind a runner
+#     (`uv run python -c`, `poetry run`), whose options it does not know (AMH ledger row DD219), and no
 #     language or spelling off the lists, `os.system("rm -rf /")` first among them. A broader advisory
 #     over interpreter WRITES was declined once for blocking ordinary work while missing every
 #     other language (AMH ledger row DC007); this one is narrower by construction and says in
@@ -276,7 +278,8 @@
 #     proposed, because it would block ordinary use to catch a shape the harness does not
 #     run. The identity rules are likewise prose here — an identity not yet committed is
 #     not on disk to check.
-#   * THE DESTRUCTIVE RAIL IS A VERB LIST, and a short one: `rm -r -f`, `git clean -f -d`,
+#   * THE DESTRUCTIVE RAIL IS A VERB LIST, and a short one: `rm -r`, with or without `-f` (AMH
+#     ledger row DD219), `git clean -f -d`,
 #     `git rm -r -f`, the tree-mutating git verbs `worktree add|remove|move`,
 #     `reset --hard`, `checkout` forced or with a pathspec, `switch --force`, `restore`, and
 #     `cmd.exe`'s `rd|rmdir /s` and
@@ -322,7 +325,7 @@
 #     options (`xargs env -i rm -rf`) — `xargs sh -c 'rm -rf "$@"'`, whose shell
 #     does not lead the segment, the interpreter tier's inline-program advisory, which does not look
 #     behind `xargs`, and `parallel`, which is not `xargs`.
-#     ONE TARGET LIST INSIDE IT IS NOT A SPEED BUMP. An `rm -r -f`, a `git clean -f -d` or a
+#     ONE TARGET LIST INSIDE IT IS NOT A SPEED BUMP. An `rm -r`, a `git clean -f -d` or a
 #     `cmd /c` recursive deletion whose operand names the filesystem root, a home directory, or
 #     a directory holding home directories is blocked every time and never clears on a rerun —
 #     and on a Windows drive the same list is the drive's root (`C:\`, `C:/`, `\\?\C:\`,
@@ -5878,7 +5881,8 @@ names_catastrophic_path() { # names_catastrophic_path <operand> <posix-globs:0|1
 #     (AMH ledger row DC007) for blocking ordinary work while missing every other language.
 # The rule that covers all of that is in the constitution, not in this script, and the advisory
 # says so in its own words rather than letting a cleared prompt read as coverage.
-INTERPRETER_COMMANDS=' python python2 python3 node nodejs ruby perl deno bun php '
+# Names without a version, which `is_interpreter_name` takes off first.
+INTERPRETER_COMMANDS=' python pypy node nodejs ruby perl deno bun php '
 # Deliberately short: each name is a deletion primitive whose presence in a one-liner is the
 # whole shape. `unlink` and `os.remove` earn their place because the reported class is a walk
 # plus a per-entry removal, not always a single recursive call.
@@ -5912,6 +5916,19 @@ interpreter_signature() { # interpreter_signature <command>
 	else
 		return 1
 	fi
+}
+
+# True for an interpreter on the list, with or without a version behind its name: `python3.12`,
+# `perl5.38.2`, and `python3.13t`, whose last letter is a CPython build flag. What passes is a listed
+# name, digits, dots and at most one of the letters `d`, `m` and `t`, so the advisory can show the word as it was written (AMH ledger
+# row DD219).
+is_interpreter_name() { # is_interpreter_name <command name>
+	local name=${1%%[0-9]*} version
+	version=${1#"$name"}
+	case $version in *[0-9][dmt]) version=${version%?} ;; esac
+	case $version in *[!0-9.]*) return 1 ;; esac
+	case $INTERPRETER_COMMANDS in *" $name "*) return 0 ;; esac
+	return 1
 }
 
 names_inline_deletion_call() { # sets INTERPRETER_CALL
@@ -5951,10 +5968,7 @@ is_interpreter_deletion() { # sets INTERPRETER_CALL and INTERPRETER_LEAD
 		leading_command "$seg" || continue
 		lead=$LEADING_COMMAND
 		base=${lead##*/}
-		case $INTERPRETER_COMMANDS in
-		*" $base "*) ;;
-		*) continue ;;
-		esac
+		is_interpreter_name "$base" || continue
 		words=("${LEADING_WORDS[@]}")
 		for ((i = LEADING_INDEX + 1; i < ${#words[@]}; i++)); do
 			w=${words[$i]}
@@ -5984,14 +5998,17 @@ is_interpreter_deletion() { # sets INTERPRETER_CALL and INTERPRETER_LEAD
 }
 
 # Where a path lands once git's `-C` has moved it into DIR: joined onto DIR, unless it is
-# already anchored — a leading `/` or `~`, or a leading `$` this guard cannot expand and does
-# not guess at — in which case it stands alone, as it does for git. Consecutive `-C` options
+# already anchored — a leading `/` or `~`, a leading `$` this guard cannot expand and does
+# not guess at, or a Windows shape `names_catastrophic_path` reads: a drive letter, a leading `\\`
+# or a lone `\` — in which case it stands alone, as it does for git. Joined onto `sub`, the
+# home directory `C:\Users\me` was on no list (AMH ledger row DD219). `a:` alone is read as a drive
+# here too, though on Linux it is a name, as it is behind `rm`. Consecutive `-C` options
 # compose the same way, which is git's own rule. The result is TEXT for
 # `names_catastrophic_target`, whose fold then reads `~/.` as `~` and `//build` as `/build`.
 git_place_join() { # git_place_join <dir> <path> -> sets JOINED
 	case $2 in
 	'') JOINED=$1 ;;
-	/* | '~'* | '$'*) JOINED=$2 ;;
+	/* | '~'* | '$'* | [A-Za-z]:* | \\\\* | \\) JOINED=$2 ;;
 	*)
 		if [ -n "$1" ]; then JOINED=$1/$2; else JOINED=$2; fi
 		;;
@@ -7954,24 +7971,31 @@ is_destructive_segment() {
 		powershell_wrapper_deletion "$raw" || return 1
 		;;
 	rm)
-		for w in "${words[@]:i}"; do
+		for ((; i < ${#words[@]}; i++)); do
+			w=${words[$i]}
+			# A comment ends the command: `rm a # not rm -r ~` deletes one file. Read as typed,
+			# because `'#x'` in quotes is a name and the words behind it are targets.
+			case ${SPLIT_RAW[$i]:-} in '#'*) break ;; esac
 			if [ "$end_of_options" -eq 0 ]; then
 				operands+=("$w")
 				continue
 			fi
 			case $w in
-			--recursive) recursive=0 ;;
-			--force) force=0 ;;
 			# Everything after `--` is a path, including one that looks like a flag.
 			--) end_of_options=0 ;;
 			[^-]*) operands+=("$w") ;;
-			-*)
-				case ${w#-} in *[rR]*) recursive=0 ;; esac
-				case ${w#-} in *f*) force=0 ;; esac
-				;;
+			# Either one prints a text and deletes nothing.
+			--help | --version) return 1 ;;
+			# GNU takes any start of a long option that fits one alone, and no other option of
+			# `rm` starts with an `r`. The rest are not read by letter: `--verbose` holds one.
+			--*) [[ --recursive != "$w"* ]] || recursive=0 ;;
+			-*[rR]*) recursive=0 ;;
 			esac
 			done
-		[ "$recursive" -eq 0 ] && [ "$force" -eq 0 ] || return 1
+		# `-f` is not asked for. All it takes away is a prompt, and with no terminal on stdin, which
+		# is how an agent runs it, `rm -r` removes a read-only file without one. Both spellings are
+		# one kind, so for targets written out clearing one clears the other (AMH ledger row DD219).
+		[ "$recursive" -eq 0 ] || return 1
 		record_destructive_targets rm ${operands[@]+"${operands[@]}"}
 		;;
 	git)
@@ -11780,6 +11804,26 @@ printenv'
 	st_interpreter_advisory_once 'ruby -e "FileUtils.rm_rf(x)"' 'rm_rf'
 	st_interpreter_advisory_once 'perl -e "remove_tree($d)"' 'remove_tree'
 	st_interpreter_advisory_once 'python3 -c "os.remove(p)"' 'os.remove'
+	# A version behind the name is the same program, and the advisory names it as it was written
+	# (AMH ledger row DD219).
+	local st_versioned
+	for st_versioned in python3.12 python3.13t python3.13d python3.7m python2.7 pypy pypy3 pypy3.10; do
+		st_interpreter_advisory_once "$st_versioned -c \"import shutil; shutil.rmtree(d)\"" "hands \`$st_versioned\`"
+	done
+	st_interpreter_advisory_once '/usr/bin/python3.12 -c "shutil.rmtree(d)"' 'rmtree'
+	st_interpreter_advisory_once 'python3.12.exe -c "shutil.rmtree(d)"' 'rmtree'
+	st_interpreter_advisory_once 'perl5.38.2 -e "unlink($f)"' 'unlink'
+	st_interpreter_advisory_once 'ruby3.2 -e "FileUtils.rm_rf(x)"' 'rm_rf'
+	st_interpreter_advisory_once 'php8.3 -r "unlink($f);"' 'unlink'
+	st_attempts "bash -c 'python3.12 -c \"shutil.rmtree(p)\"'" 'rmtree' ''
+	st_allowed 'python3.12 -c "print(1)"'
+	st_allowed 'python3.12 cleanup_rmtree.py'
+	st_allowed 'python3-config -c "shutil.rmtree(d)"'
+	st_allowed 'python3.12-config -c "shutil.rmtree(d)"'
+	st_allowed 'python3.t -c "shutil.rmtree(d)"'
+	st_allowed '3.12 -c "shutil.rmtree(d)"'
+	# A documented miss: the runner's options are not read, so neither is the program behind them.
+	st_allowed 'uv run python -c "shutil.rmtree(d)"'
 	# It must say which interpreter it saw, and it must keep saying what it cannot see — a rail
 	# whose one-line summary is "interpreter deletions are covered" is worse than none.
 	st_interpreter_advisory_once 'python3 -c "shutil.rmtree(d)"' 'python3'
@@ -11912,6 +11956,37 @@ EOF'
 	st_destructive_never_clears 'rm -rf ~user/*' 'a home directory'
 	st_destructive_never_clears 'rm -rf /home' 'the directory holding every home directory'
 	st_destructive_never_clears 'rm -rf /Users' 'the directory holding every home directory'
+	# `-r` with no `-f` is the same deletion where stdin is no terminal, in every spelling of the
+	# option (AMH ledger row DD219).
+	local st_rm
+	for st_rm in 'rm -r' 'rm -R' 'rm -rv' 'rm --recursive' 'rm --rec' 'sudo -u root rm -r' 'xargs rm -r' 'npx rm -r' 'rm -r tmp/x'; do
+		st_destructive_never_clears "$st_rm ~" 'your home directory'
+		st_destructive_never_clears "$st_rm -- /" 'the filesystem root'
+	done
+	st_destructive_never_clears 'rm ~/ -r' 'your home directory'
+	st_destructive_never_clears 'rm -r /c/' 'the root of a Windows drive'
+	st_destructive_never_clears "bash -c 'rm -r ~'" 'your home directory'
+	for st_rm in 'rm -r tmp/build' 'rm -R "$S/base"' 'rm --recursive tmp/build' 'rm --recurs tmp/build' 'rm tmp/build -r' \
+		'cat list | xargs rm -r' "bash -c 'rm -r tmp/build'"; do
+		st_destructive_advisory_once "$st_rm"
+		rm -f -- "$self_destructive_advisory_state"
+	done
+	# With and without `-f` is one deletion, and clearing one clears the other.
+	st_destructive_same_target_set 'rm -r tmp/build' 'rm -rf tmp/build'
+	# No recursive flag, though the word holds an `r`; a name behind `--`; and another tool's `rm`.
+	for st_rm in 'rm --verbose tmp/a' 'rm --force --verbose ~/a.log' 'rm --preserve-root tmp/a' 'rm --interactive=never a' \
+		'rm -f tmp/a' 'rm -d tmp/empty' 'rm -- -r' 'rm -- --recursive' 'git rm -r build' \
+		'aws s3 rm s3://bucket --recursive' 'git commit -m "rm -r ~"' 'rm --registry ghcr.io -f' \
+		'rm --recursive=no tmp/a' 'rm tmp/a # not -r' 'rm -f tmp/a # instead of rm -r ~' 'rm -- a # -r ~' \
+		'rm -r --help ~' 'rm -rf --version /'; do
+		st_allowed "$st_rm"
+	done
+	# A comment hides nothing in front of it, and a `#` that starts none hides nothing behind it.
+	st_destructive_never_clears 'rm -r ~ # the scratch copy' 'your home directory'
+	st_destructive_never_clears "rm -r '#x' ~" 'your home directory'
+	st_destructive_never_clears 'rm -r \#x ~' 'your home directory'
+	st_destructive_never_clears 'rm -r a#b ~' 'your home directory'
+	st_destructive_never_clears 'rm -r -- --help ~' 'your home directory'
 	# The fold runs to a fixpoint, so a glob followed by a separator reaches the denial the glob
 	# alone does. `/*/` is every directory under the root, and a fold that stripped the glob
 	# once, before the separator, gave it the advisory a rerun clears (AMH ledger row DD035).
@@ -11959,6 +12034,20 @@ EOF'
 	rm -f -- "$self_destructive_advisory_state"
 	st_destructive_advisory_once 'git --git-dir="$HOME" clean -fd'
 	rm -f -- "$self_destructive_advisory_state"
+	# A Windows path is anchored as a leading `/` is: joined onto the `-C` before it, it was on no
+	# list (AMH ledger row DD219). A relative one is still joined, and an ordinary one only advised.
+	st_destructive_never_clears "git -C sub -C 'C:\\Users\\me' clean -fdx" 'a home directory'
+	st_destructive_never_clears "git -C sub --work-tree='C:/Users/me' clean -fd" 'a home directory'
+	st_destructive_never_clears "git -C sub -C '\\\\?\\C:\\' clean -fd" 'the root of a Windows drive'
+	st_destructive_never_clears "git -C sub -C '\\' clean -fd" 'the filesystem root'
+	st_destructive_never_clears "git -C sub clean -fd -- 'D:\\'" 'the root of a Windows drive'
+	st_destructive_never_clears "git -C 'C:\\Users' -C me clean -fd" 'a home directory'
+	st_destructive_advisory_once "git -C ~ -C 'C:\\work\\repo' clean -fd"
+	rm -f -- "$self_destructive_advisory_state"
+	st_destructive_advisory_once "git -C 'C:\\Users' -C 'me\\repo' clean -fd"
+	rm -f -- "$self_destructive_advisory_state"
+	# One backslash in front of a name is an escape to git, not an anchor.
+	st_destructive_never_clears "git -C 'C:\\' clean -fd -- '\\.'" 'the root of a Windows drive'
 	# A global option whose value is the next word hides neither the verb nor the place, and
 	# its glued form takes no word (AMH ledger row DD217).
 	local git_option
@@ -14036,6 +14125,12 @@ git push --force origin main
 	st_machine blocked bash 'rm -rf /' 'the filesystem root'
 	st_machine blocked bash 'rm -rf ~' 'your home directory'
 	st_machine blocked bash 'xargs rm -rf ~' 'your home directory'
+	st_machine blocked bash 'rm -r ~' 'your home directory'
+	st_machine blocked bash 'rm --recursive /' 'the filesystem root'
+	st_machine blocked bash "bash -c 'rm -r ~'" 'your home directory'
+	st_machine allowed bash 'rm -r tmp/build'
+	st_machine blocked bash "git -C sub -C 'C:\\Users\\me' clean -fdx" 'a home directory'
+	st_machine allowed bash 'python3.12 -c "shutil.rmtree(d)"'
 	st_machine blocked bash '< list.txt rm -rf ~' 'your home directory'
 	st_machine blocked bash 'git --git-dir="$HOME/.cfg" --work-tree="$HOME" clean -fd' 'your home directory'
 	st_machine blocked bash 'git -C ~ --namespace x clean -fd' 'your home directory'

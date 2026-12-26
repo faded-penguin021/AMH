@@ -1101,7 +1101,7 @@ shortlist below is what a session is expected to carry without looking.
   bare `\` — the root of the drive. A leftover git worktree is removed with
   `git worktree remove --force <path>`, which needs no nested quoting.
 - **Which layer holds which half.** `scripts/command-guard.sh` stops a short, literal list: an
-  `rm -r -f`, a `git clean -f -d`, a `cmd /c` `rd /s` or `del /s`, or a PowerShell
+  `rm -r`, a `git clean -f -d`, a `cmd /c` `rd /s` or `del /s`, or a PowerShell
   `Remove-Item -Recurse`, whose operand names the filesystem root, a Windows drive root or a home
   directory is blocked and does not clear on a rerun, and so is a `cmd /c` recursive deletion
   spelled with `\"` nested quotes. Read the size of that claim rather than its shape — it is a
