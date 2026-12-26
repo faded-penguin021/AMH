@@ -156,6 +156,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   pre-push hook gets the one-time advisory wherever that redirection stands. The other way round, the file is no
   longer taken for a word of the command, so `cat x > ~/.netrc`, `git push origin session/x > log.txt` and
   `git reset --hard HEAD > $null` pass there, as they do in bash.
+- **Four more PowerShell spellings of a deletion are read,** in machine mode too. An empty here-string no longer takes in the
+  commands behind it. `Get-ChildItem -Path:C:\ | Remove-Item -Recurse` counts the path behind the colon. `\*`, `\Users` and
+  `\Users\<name>`, which start at the root of the current drive, are denied for good as they are behind a drive letter. And the text
+  behind `pwsh -Exec Bypass -Command` is judged, because options are now read by the prefixes PowerShell itself takes, `--Command`
+  among them. `-Command:` is judged as `-Command`, though pwsh itself knows no such spelling. Words behind `-File` belong to the script and
+  are no longer judged. The text behind `-CommandWithArgs` is still not read.
 - **Two more spellings of a deletion are read.** `git -C sub -C 'C:\Users\me' clean -fdx` got an advisory, because the guard joined
   the Windows path to the directory before it; it is now denied for good, as with a path that starts with `/`. And
   `python3.12 -c "shutil.rmtree(d)"`, `pypy3` and any other listed interpreter with a version in its name get

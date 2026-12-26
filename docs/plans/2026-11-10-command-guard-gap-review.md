@@ -11,7 +11,8 @@
 > **G17 is done (2026-12-26).**
 > **G9a is done (2026-12-26).** The commands it measured are in `2026-11-10-command-guard-gap-review-g9a-corpus.txt`; it added no finding.
 > **G18a is done (2026-12-26).** It added no finding.
-> The next unit is G18b.
+> **G18b is done (2026-12-26).** It added findings F17 and F18, now unit G24.
+> The next unit is G19.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -473,11 +474,11 @@ measured over ordinary commands and written in the commit body, with the near-mi
 stay allowed pinned as fixtures.
 
 **Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a,
-G15 to G21, G23 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
+G15 to G21, G23, G24 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
 rails it drops. G4, G12b and G14 say for themselves.
 
 **Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G12a → G8 →
-G9b → G22 → G11 → G12b → G5b → G10b → G13 → G14 → G6.** The sections of §4.1 stand in this order.
+G9b → G22 → G11 → G12b → G5b → G10b → G24 → G13 → G14 → G6.** The sections of §4.1 stand in this order.
 Defects come first, by what they lose, then widenings that cost ordinary work nothing, then those whose cost is
 measured first. G2 is the one measured case in which a rail allowed the loss of someone else's commits; an
 ordinary command reaches G16 (`git -C $(pwd) push --force`); G11 needs G16's splitter. Carbon placed three on 2026-12-26: G20
@@ -594,7 +595,7 @@ the target still reaches the hook-file advisory.
 **Acceptance.** Each §3.13 PowerShell row with a redirection, and F6's commands, reach their control's verdict, every existing
 fixture passes unchanged. No Windows host has run it, and the commit says so. It reaches machine mode.
 
-#### G18b — the rest of the PowerShell arm's reader (defect; the rest of finding F7)
+#### G18b — the rest of the PowerShell arm's reader (defect; the rest of finding F7): done 2026-12-26
 
 **Scope,** each shape measured in §3.13:
 - an empty here-string ends where it ends;
@@ -829,6 +830,16 @@ then decides what an unreadable ref gets.
   present, differs, or could-not-ask. A report, not a gate.
 - **Acceptance.** A fixture for each of the three answers; the banner's other lines are unchanged.
 
+#### G24 — two more spellings in the PowerShell arm (rule widening; findings F17 and F18)
+
+**Scope.** `powershell_wrapper_deletion` reads the word behind `-CommandWithArgs`, or behind its alias `-cwa`, as it reads the text behind
+`-Command`. pwsh takes neither shortened, and only that one word is the command: the words behind it are its `$args`. And a target of
+`Remove-Item` that starts with one `/` is judged at the root of the current drive too, as one that starts with one `\` is.
+**Must not change:** the verdict of any other option, and `/`, `/home`, `/root` and `/Users`, denied for good today.
+**Fixtures,** seen failing first: the commands of F17 and F18, one of F17's behind `bash -c`. Controls: `-Command`, and `\Users\bob`. A listed path that
+stands only among the arguments of `-cwa`, and `/tmp/x` and `/Users/bob/proj`, keep their verdict. It reaches machine mode.
+**Acceptance.** Those commands reach their control's verdict, every existing fixture passes unchanged.
+
 #### G13 — `DROP TABLE` in the `psql -c` arm (rule widening)
 
 `DROP TABLE` and `ALTER TABLE … DROP COLUMN` join the three verbs the arm reads.
@@ -935,8 +946,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17. Sixteen findings: seven with an approved unit
-(F2(a) is G3, F4 G15, F7 G18b, F8 G19, F10 G21, F11 G22, F16 G23), five fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F9 by G20), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17 and F17 and F18 from G18b. Eighteen findings: eight with an approved unit
+(F2(a) is G3, F4 G15, F8 G19, F10 G21, F11 G22, F16 G23, F17 and F18 G24), six fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F9 by G20), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -987,8 +998,8 @@ the owner's adoption on 2026-12-26 approved it.
   kinds: the change is reversible, **DD-188** is the precedent, the version would be a PATCH like
   S6f's, and no process changes.
 - **F7 — PowerShell shapes that pass (2026-12-25; found by G1), units G18a and G18b.** The PowerShell rows of §3.13: a glued or
-  leading redirection, closed on 2026-12-26 by G18a (**DD-220**), and, still open for G18b, an empty here-string, a colon-glued path, a shortened option and `\*`. Check:
-  `scripts/command-guard.sh --command 'pwsh -Exec Bypass -Command "Remove-Item -Recurse C:\"'` — exit 0 means open. It is none of the
+  leading redirection, closed on 2026-12-26 by G18a (**DD-220**), and an empty here-string, a colon-glued path, a shortened option and `\*`, closed the same day by G18b (**DD-221**). Check:
+  `scripts/command-guard.sh --command 'pwsh -Exec Bypass -Command "Remove-Item -Recurse C:\"'` — exit 0 means open; it now gives exit 2. It was none of the
   four fork kinds: the change is reversible, PowerShell's own grammar is the spec, the version would be a PATCH
   like S6f's, and no process changes.
 - **F8 — `cmd.exe` shapes that pass, and a false refusal in bash (2026-12-25; found by G1), a proposed unit, G19.** The `cmd` rows and
@@ -1056,6 +1067,18 @@ the owner's adoption on 2026-12-26 approved it.
   each is refused without it. Bash ran the `printenv`. With a blank in front of the backslash, `printenv ` and
   `git push --force origin main ` are refused. Check: `scripts/command-guard.sh --command $'env \\\n'` — exit 0 means open.
   It is none of the four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH,
+  and no process changes.
+- **F17 — `-CommandWithArgs` hides its command (2026-12-26; found by G18b), unit G24.** pwsh 7.4 runs the word behind
+  `-CommandWithArgs`, or `-cwa`, as a command, and `powershell_wrapper_deletion` does not know the option, so it takes that word for a
+  script file. Measured with `--machine --command`, before G18b and after it: `pwsh -cwa "Remove-Item -Recurse C:\"` and the long
+  spelling exit 0, and `-c` in their place exits 2. Check:
+  `scripts/command-guard.sh --command 'pwsh -cwa "Remove-Item -Recurse C:\"'` — exit 0 means open. It is none of the four fork kinds:
+  the change is reversible, pwsh's own parser is the spec, the version would be a PATCH, and no process changes.
+- **F18 — a home directory behind a leading `/` in PowerShell (2026-12-26; found by G18b's review), unit G24.** On Windows PowerShell
+  reads `/Users/bob` as it reads `\Users\bob`, and only the second is judged at the current drive's root. Measured with `--powershell`, each sent twice:
+  `Remove-Item -Recurse /Users/bob`, `… /users` and `… /\*` get the one-time advisory, before G18b and after it, and `… \Users\bob` is
+  denied for good since G18b. Check: `scripts/command-guard.sh --machine --powershell 'Remove-Item -Recurse /Users/bob'` — exit 0 means
+  open. It is none of the four fork kinds: the change is reversible, PowerShell's path rule is the spec, the version would be a PATCH,
   and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it

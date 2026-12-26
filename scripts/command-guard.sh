@@ -6213,6 +6213,9 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 				# Judged where it lands: `-- build` under `-C "$HOME"` is `$HOME/build`, and
 				# `-- .` under the same `-C` is the home directory itself.
 				git_place_join "$place" "$w"
+				# One leading `\` is the root of the current drive to PowerShell, whichever drive that
+				# is. The letter is for the list alone: the entry recorded below keeps the path as typed.
+				case $kind in ps-*) case $JOINED in \\[!\\]*) JOINED=C:$JOINED ;; esac ;; esac
 				names_catastrophic_target "$JOINED" "$braces" && DESTRUCTIVE_CATASTROPHIC=1
 				# Run from outside a `--work-tree`, git reads a pathspec from the TOP of that
 				# tree, and where the command stands is invisible here — so the pathspec is
@@ -6728,8 +6731,8 @@ cmd_wrapper_deletion() { # cmd_wrapper_deletion <raw text> <word after `cmd`>...
 # advisories still read the TEXT; `.NET` deletions (`[IO.Directory]::Delete($p, $true)`,
 # `(Get-Item $p).Delete()`); `Invoke-Expression`, `Start-Process cmd -ArgumentList ...` and any
 # command built at run time; splatting (`Remove-Item @args`); a script file (`./cleanup.ps1`);
-# `-EncodedCommand`; `--%`; a parameter-value spelling this file does not model; a statement word
-# holding both quote characters, which cannot be re-quoted for the bash walkers and is skipped by
+# `-EncodedCommand`; `-CommandWithArgs` and its alias `-cwa`; `--%`; a parameter-value spelling this
+# file does not model; a statement word holding both quote characters, which cannot be re-quoted for the bash walkers and is skipped by
 # them; a `$(...)` inside a double-quoted string, which PowerShell runs and every reader here
 # treats as text; a redirection whose target has a sub-expression glued into it, of which only the first
 # piece is taken for the target and the rest for words (`>a$(x).log git push`, `git >a$(x).log push`); and, from bash,
@@ -6914,19 +6917,18 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 			# `@'` or `@"` before a line end opens a here-string; `@(` is an array sub-expression.
 			if [ "$inword" -eq 0 ] && { [ "$nx" = "'" ] || [ "$nx" = '"' ]; }; then
 				case ${wbuf:i-wbase+2:2} in
-				$'\n'*)
-					mode=here$nx
-					inword=1 PS_CONSUMED_CODE=1
-					i=$((i + 3))
-					continue
-					;;
-				$'\r\n')
-					mode=here$nx
-					inword=1 PS_CONSUMED_CODE=1
-					i=$((i + 4))
-					continue
-					;;
+				$'\n'*) rest=3 ;;
+				$'\r\n') rest=4 ;;
+				*) rest=0 ;;
 				esac
+				if [ "$rest" -ne 0 ]; then
+					inword=1 PS_CONSUMED_CODE=1
+					i=$((i + rest))
+					# The search for the end wants the line end in front of it, which the opener has
+					# taken, so an empty one is closed here.
+					if [ "${wbuf:i-wbase:2}" = "$nx@" ]; then i=$((i + 2)); else mode=here$nx; fi
+					continue
+				fi
 			fi
 			if [ "$nx" = '(' ]; then
 				if [ "$inword" -eq 1 ]; then stmt=$stmt$word$PS_WORD_SEP word='' inword=0; fi
@@ -7252,12 +7254,19 @@ ps_remove_item() { # ps_remove_item <word>... (after the command name)
 				fi
 				case $w in
 				-*)
-					ps_lower "${w#-}"
+					opt=${w#-}
+					val=''
+					case $opt in *:*) val=${opt#*:} opt=${opt%%:*} ;; esac
+					ps_lower "$opt"
 					case $PS_LOWER in
-					*:*) ;;
 					p | pa | pat | path | l | li | lit* | lp | pspath) take=path ;;
-					f | fi | fil* | i | in | inc* | e | ex | exc* | d | de | dep* | ea | erroraction) take=skip ;;
+					# `-File` is a switch of the listing and takes no value.
+					f | fi | fil | filt* | i | in | inc* | e | ex | exc* | d | de | dep* | ea | erroraction) take=skip ;;
 					esac
+					if [ -n "$val" ]; then
+						[ "$take" = path ] && targets+=("$val")
+						take=''
+					fi
 					;;
 				*) targets+=("$w") ;;
 				esac
@@ -7484,7 +7493,7 @@ bash_words() { # bash_words <text>
 BASH_WORDS=()
 
 powershell_wrapper_deletion() { # powershell_wrapper_deletion <raw segment>
-	local w opt text='' command_name=command found=1
+	local w opt val pair full text='' command_name=command found=1
 	# Re-read the segment with bash's quoting and start after the `powershell` word. Bash's own
 	# redirections are no part of the program, nor the word that ends the options.
 	strip_redirections "$1"
@@ -7499,28 +7508,44 @@ powershell_wrapper_deletion() { # powershell_wrapper_deletion <raw segment>
 	done
 	[ "$found" -eq 0 ] || return 1
 	# Windows PowerShell 5.1 reads a first non-option word as the start of a COMMAND; pwsh 7
-	# reads it as a script FILE, which no reader here opens.
-	local implied_command=1
-	case $PS_LOWER in powershell | powershell.exe) implied_command=0 ;; esac
+	# reads it as a script FILE, which no reader here opens. `-i` is `-InputFormat` to the first and
+	# `-Interactive`, which takes no value, to the second.
+	local implied_command=1 input_format=inputformat:inp
+	case $PS_LOWER in powershell | powershell.exe) implied_command=0 input_format=inputformat:i ;; esac
 	while [ "$#" -gt 0 ]; do
 		w=$1
 		shift
 		case $w in
 		-* | /*)
-			opt=${w#-}
-			opt=${opt#/}
+			# `/c`, `-c` and `--c` are one option.
+			case $w in --*) opt=${w#--} ;; *) opt=${w#?} ;; esac
+			val=''
+			case $opt in *:*) val=${opt#*:} opt=${opt%%:*} ;; esac
 			ps_lower "$opt"
 			opt=$PS_LOWER
-			# `-c` and every longer prefix of `-Command`; `-e` would be `-EncodedCommand`.
-			if [ -n "$opt" ] && [ "${command_name#"$opt"}" != "$command_name" ]; then
+			[ -n "$opt" ] || continue
+			# `-c` and every longer prefix of `-Command`; `-e` would be `-EncodedCommand`. pwsh's own
+			# parser knows no `-Command:`, so reading it as `-Command` is the strict side of a doubt.
+			if [ "${command_name#"$opt"}" != "$command_name" ]; then
+				text=${val:+" $val"}
 				for w in "$@"; do text="$text $w"; done
 				break
 			fi
+			[ -z "$val" ] || continue
+			# Every word behind `-File` belongs to the script. Of the rest, those that take the next
+			# word: the aliases, then each name with the shortest prefix PowerShell takes for it.
 			case $opt in
-			executionpolicy | ep | ex | configurationname | config | workingdirectory | wd | windowstyle | w | inputformat | if | outputformat | of | o | version | v | psconsolefile | settingsfile)
-				shift
-				;;
+			f | fi | fil | file) return 1 ;;
+			ep | wd | if | of | ea) [ "$#" -eq 0 ] || shift; continue ;;
 			esac
+			for pair in executionpolicy:ex windowstyle:w workingdirectory:wo configurationname:config \
+				configurationfile:configurationfile custompipename:cus "$input_format" outputformat:o \
+				settingsfile:settings encodedarguments:encodeda version:v psconsolefile:psc; do
+				full=${pair%%:*}
+				[ "${full#"$opt"}" != "$full" ] && [ "${opt#"${pair#*:}"}" != "$opt" ] || continue
+				[ "$#" -eq 0 ] || shift
+				break
+			done
 			;;
 		*)
 			[ "$implied_command" -eq 0 ] || return 1
@@ -12405,6 +12430,50 @@ EOF'
 	ST_CHECKER=check_powershell_command st_hookfile_advisory silent 'Remove-Item .git/hooks/pre-push`>log'
 	ST_CHECKER=check_powershell_command st_allowed 'git commit -m "x 2>&1 & git push --force origin main > y"'
 	ST_CHECKER=check_powershell_command st_destructive_advisory_once "Remove-Item -Recurse '>' C:\\"
+	# An empty here-string ends on the line behind its opener, and what follows is judged (AMH ledger
+	# row DD221). A `'@` anywhere but at the start of a line is still text.
+	local st_quote
+	for st_quote in "'" '"'; do
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "\$x = @$st_quote"$'\n'"$st_quote@"$'\n'"Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "\$x = @$st_quote"$'\r\n'"$st_quote@"$'\r\n'"Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "@$st_quote"$'\n'"$st_quote@ | Set-Content x; Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_blocked "Set-Content x @$st_quote"$'\n'"$st_quote@"$'\n'"git push --force origin main"
+		ST_CHECKER=check_powershell_command st_allowed "\$x = @$st_quote"$'\n'"$st_quote@"
+		ST_CHECKER=check_powershell_command st_allowed "\$x = @$st_quote"$'\n'" $st_quote@"$'\n'"Remove-Item -Recurse C:\\"$'\n'"$st_quote@"
+		ST_CHECKER=check_powershell_command st_allowed "\$x = @$st_quote"$'\n\n'"Remove-Item -Recurse C:\\"$'\n'"$st_quote@"
+	done
+	# A value glued to its parameter by a colon counts for the listing in front of the pipe as well,
+	# and a parameter with a glued value does not take the next word.
+	local st_glued
+	for st_glued in "-Path:C:\\" "-LiteralPath:C:\\" '-p:C:\*' "-Path:'C:\\'" "-Path:build,C:\\" "-Path: C:\\" "-Filter:*.log C:\\" \
+		"-File -Path:C:\\" "-File C:\\" "-File: C:\\" \
+		'-Force -Path:C:\ -Filter *.log'; do
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Get-ChildItem $st_glued | Remove-Item -Recurse" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "gi $st_glued | ri -r -fo" 'the root of a Windows drive'
+	done
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'gci -Path:$HOME | ri -r' 'your home directory'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Get-ChildItem -Path:build -Filter C:\ | Remove-Item -Recurse'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Get-ChildItem build -Exclude:C:\ | Remove-Item -Recurse'
+	ST_CHECKER=check_powershell_command st_destructive_rearms_per_target 'Get-ChildItem -Path:build | Remove-Item -Recurse' 'Get-ChildItem -Path:other | Remove-Item -Recurse'
+	# One leading backslash names the current drive's root, so `\*` and `\Users` are what they are
+	# behind a drive letter. The advisory for any other such path is not that of the path on `C:`.
+	for st_glued in '\*' '\.' '"\*"' '-Path:\*' 'build,\*'; do
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse $st_glued" 'the root of a Windows drive'
+	done
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Remove-Item -Recurse \Users' 'the directory holding every home directory'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Remove-Item -Recurse \users\*' 'the directory holding every home directory'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Remove-Item -Recurse \Users/bob\*' 'a home directory'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Get-ChildItem \ | Remove-Item -Recurse' 'the filesystem root'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Get-ChildItem -Path:\Users | Remove-Item -Recurse' 'the directory holding every home directory'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Remove-Item -Recurse \Users\bob\proj'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Remove-Item -Recurse \build'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Remove-Item -Recurse .\*'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Remove-Item -Recurse \\server\Users'
+	ST_CHECKER=check_powershell_command st_destructive_rearms_per_target 'Remove-Item -Recurse \build' 'Remove-Item -Recurse C:\build'
+	# In bash the same backslash is an escape, and `rm -rf \*` deletes one file.
+	st_destructive_advisory_once 'rm -rf \*'
+	st_destructive_advisory_once "rm -rf '\\Users'"
+	st_destructive_advisory_once "bash -c 'rm -rf \\*'"
 	# From bash, `powershell -Command` and `pwsh -c` hand their text to the PowerShell reader,
 	# read with bash's own quoting so the single quotes inside survive.
 	st_destructive_never_clears "pwsh -c 'Remove-Item C:\\ -Recurse -Force'" 'the root of a Windows drive'
@@ -12416,6 +12485,37 @@ EOF'
 	# Windows PowerShell 5.1 reads a bare first argument as a command; pwsh 7 reads it as a file.
 	st_destructive_never_clears 'powershell "Remove-Item C:\ -Recurse"' 'the root of a Windows drive'
 	st_allowed 'pwsh "Remove-Item C:\ -Recurse"'
+	# Its options are read by the prefixes PowerShell takes, so the value of a shortened one is not
+	# the command, and `-Command:` is read as `-Command` (AMH ledger row DD221).
+	local st_option
+	for st_option in '-Exec Bypass' '-ex Bypass' '-EXECUTIONPOL Bypass' '--Exec Bypass' '/ep Bypass' '-NoP -Exec Bypass -NonI' '-Win Hidden' \
+		'-Wo C:\x' '-WorkingDir C:\x' '-Config x' '-ConfigurationFile x' '-CustomPipe x' '-Settings x' '-Out Text' '-Inp Text' \
+		'-EncodedArg x' '-ea x' '-Vers 5.1' '-PSC x' '-Exec:Bypass'; do
+		st_option=${st_option//\\/\\\\}
+		st_destructive_never_clears "pwsh $st_option -Command \"Remove-Item -Recurse C:\\\\\"" 'the root of a Windows drive'
+		st_destructive_never_clears "powershell.exe $st_option -c 'Remove-Item -Recurse C:\\'" 'the root of a Windows drive'
+	done
+	for st_option in -Command: -c: -Comm: --Command: '-Command: ' /c: --c\ ; do
+		st_destructive_never_clears "pwsh $st_option\"Remove-Item -Recurse C:\\\\\"" 'the root of a Windows drive'
+		st_destructive_never_clears "powershell -NoProfile $st_option'Remove-Item -Recurse C:\\'" 'the root of a Windows drive'
+		st_allowed "pwsh $st_option\"Get-ChildItem C:\\\\\""
+	done
+	st_destructive_never_clears 'pwsh -c:Remove-Item -Recurse C:/' 'the root of a Windows drive'
+	# `-i` is `-Interactive` to pwsh and `-InputFormat` to Windows PowerShell, which takes a value.
+	st_destructive_never_clears "pwsh -i -c 'Remove-Item -Recurse C:\\'" 'the root of a Windows drive'
+	st_destructive_never_clears "powershell -i Text -c 'Remove-Item -Recurse C:\\'" 'the root of a Windows drive'
+	# A flag takes no value, so the word behind it is the script file, and pwsh runs no command there.
+	st_allowed "pwsh -NoP ./x.ps1 -Command 'Remove-Item -Recurse C:\\'"
+	st_allowed "pwsh -i ./x.ps1 -c 'Remove-Item -Recurse C:\\'"
+	# Behind `-File` every word is the script's, whatever its path looks like.
+	for st_option in -File -f --fil /file; do
+		st_allowed "pwsh $st_option /tmp/x.ps1 -Exec Bypass -c 'Remove-Item -Recurse C:\\'"
+		st_allowed "powershell -NoP $st_option x.ps1 -c:'Remove-Item -Recurse C:\\'"
+	done
+	st_allowed "pwsh -Con x -Command 'Remove-Item -Recurse C:\\'"
+	st_attempts "bash -c 'pwsh -Exec Bypass -c:\"Remove-Item -Recurse \\*\"'" 'the root of a Windows drive' 'the root of a Windows drive'
+	# Bash reads the `\"` that ends this one as a quote, so what is left is the bare drive letter.
+	st_destructive_never_clears 'pwsh -Exec Bypass -Command "Remove-Item -Recurse C:\"' 'a bare Windows drive letter'
 	st_destructive_never_clears 'git -C ~ clean -fd -- "?*"' 'your home directory'
 	st_destructive_never_clears 'git --work-tree="$HOME" clean -fd -- "*/"' 'your home directory'
 	st_destructive_never_clears 'git -C ~ clean -fd :/' 'your home directory'
@@ -14289,6 +14389,12 @@ git push --force origin main
 	st_machine blocked powershell "rm -r -fo D:\\" 'the root of a Windows drive'
 	st_machine blocked powershell "Remove-Item -Recurse>\$null C:\\" 'the root of a Windows drive'
 	st_machine blocked powershell "2>&1 Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+	st_machine blocked powershell $'$x = @\'\n\'@\nRemove-Item -Recurse C:\\' 'the root of a Windows drive'
+	st_machine blocked powershell 'Get-ChildItem -Path:C:\ | Remove-Item -Recurse' 'the root of a Windows drive'
+	st_machine blocked powershell 'Remove-Item -Recurse \*' 'the root of a Windows drive'
+	st_machine allowed powershell 'Remove-Item -Recurse \build'
+	st_machine blocked bash "pwsh -Exec Bypass -Command 'Remove-Item -Recurse C:\\'" 'the root of a Windows drive'
+	st_machine blocked bash 'pwsh -c:"Remove-Item -Recurse \Users"' 'the directory holding every home directory'
 	st_machine allowed powershell 'Remove-Item x>.git/hooks/pre-push'
 	# The credential tier, whole.
 	st_machine blocked bash 'cat .env' 'credential values'
