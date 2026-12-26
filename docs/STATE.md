@@ -26,17 +26,6 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-09-cc-safety-net-borrowings.md`: **finished**, every unit done, its 8 findings placed and its deferred units in
-  ledger rows (**DD-210** to **DD-212**). The next session on the branch moves it and the files beside it to `docs/history/` and
-  drops this line (Session discipline 5): `docs/plans/2026-11-09-cc-safety-net-borrowings-n2-report.md`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n2a-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n4a-table.md`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n5-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6a-report.md`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n6b-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n7b-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n9a-corpus.txt`,
-  `docs/plans/2026-11-09-cc-safety-net-borrowings-n9b-corpus.txt`.
 - `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 15 findings listed, ten
   proposed units, four parked and one fixed. Its adoption is in the Owner queue.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
@@ -102,6 +91,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **The finished cc-safety-net plan moved to `docs/history/`, its reports and corpora with it; its outcomes
+  are ledger rows** (**DD-196** to **DD-212**).
 - 2026-12-25 — **Cc-safety-net plan N7b, its last unit: the command guard judges the string behind `bash -c` as a command of
   its own, two levels deep; the plan is finished** (**DD-210** to **DD-212**).
 - 2026-12-25 — **Cc-safety-net plan N7a: `shell_string` in the command guard extracts the program behind `bash -c`
