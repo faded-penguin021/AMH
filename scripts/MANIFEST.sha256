@@ -6,9 +6,9 @@
 # Editing a shipped script is what this catches. The change belongs in amh.conf,
 # in a guard under scripts/guards/, or in scripts/verify.sh. Check by hand with:
 #   sha256sum -c scripts/MANIFEST.sha256
-379cdb9fc4f7d6be742e82dabc2da2dc560a0a415468d967bb9cf998230c26a6  scripts/command-guard.sh
+aebcdf7b19467efd8a51c53ddaa65836e040c5514c314e1412808e5c69b3fef1  scripts/command-guard.sh
 42c91f2a90eb0554da961bf80d08dd26cb2f50373ee0df8ffa0be61f5d450ae9  scripts/ladder.sh
 b795fa69548068f6e601aea2d5ace2c8d7518dde8e2af805179fd60369acc778  scripts/redact-tool-output.sh
 59b5c3ef10857ea258e30ef0eb0207af0796d67ffc1f194fbfb9d1ce5c101e88  scripts/redact.sh
-9e9cf791f21bc5e18c1cf522049bec80837f284dafb7ffb0e104761b24e858e2  scripts/session-start.sh
-b940a6723c9e334109f9f72225b7890d6d93e7ba02022f09b1148fc82570b041  scripts/test-ladder-guards.sh
+de2448a3d72e58e4f745414fe401de79319fb07fcb6ba3a1359ee30127e00c6f  scripts/session-start.sh
+b7cd7c1d0c0df20bb271cb90ff72c6f2af29cfaab34e96642be10bffad6bdd2a  scripts/test-ladder-guards.sh

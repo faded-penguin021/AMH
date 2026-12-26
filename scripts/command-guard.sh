@@ -2781,11 +2781,12 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 		;;
 	hookfile)
 		# The plan for this rail said "it is reinstalled at the next boot", and that is true of
-		# only one of the three outcomes: the bootstrap writes the hook when it is MISSING, leaves
-		# any file already there alone, and never restores an execute bit. Said of `chmod -x`, the
-		# promise would be false and would make the advisory read as harmless.
+		# only one of the three outcomes: the bootstrap writes the hook when it is MISSING, brings one
+		# whose whole text AMH wrote up to date, leaves any other file alone, and never restores an
+		# execute bit. Said of `chmod -x`, the promise would be false and would make the advisory read
+		# as harmless.
 		# shellcheck disable=SC2016 # the backticked names are markdown, not substitutions.
-		ADVISORY_REASON='This command removes, moves, replaces or changes the mode of the git pre-push hook (`.git/hooks/pre-push`, or the directory holding it). That file is the pre-push rail: the one check on a push that runs whatever drives the shell, so taking it away switches the rail off as surely as `--no-verify` does. If the rail refused a push, the refusal is the answer — read what it objected to and fix the push; removing a check to get past it is the respelling the harness forbids. What happens next depends on the command: a hook that is REMOVED or moved aside is written again by `scripts/session-start.sh` at the next session start, but until then pushes are unguarded; a hook with its execute bit taken STAYS off, because the bootstrap never touches a hook that exists; and a different file moved into its place is a foreign hook the bootstrap will never overwrite. If the owner asked for this — replacing a foreign hook, chaining the rail into a hook manager — run the same command again; a different command gets its own advisory.'
+		ADVISORY_REASON='This command removes, moves, replaces or changes the mode of the git pre-push hook (`.git/hooks/pre-push`, or the directory holding it). That file is the pre-push rail: the one check on a push that runs whatever drives the shell, so taking it away switches the rail off as surely as `--no-verify` does. If the rail refused a push, the refusal is the answer — read what it objected to and fix the push; removing a check to get past it is the respelling the harness forbids. What happens next depends on the command: a hook that is REMOVED or moved aside is written again by `scripts/session-start.sh` at the next session start, but until then pushes are unguarded; a hook with its execute bit taken STAYS off, because the bootstrap never gives an existing hook its execute bit back; and a different file moved into its place is a foreign hook the bootstrap will never overwrite. If the owner asked for this — replacing a foreign hook, chaining the rail into a hook manager — run the same command again; a different command gets its own advisory.'
 		;;
 	keymaterial)
 		# shellcheck disable=SC2016 # the backticked file names are markdown, not substitutions.
@@ -8881,9 +8882,15 @@ run_hook() {
 # than by flag. Neither rail checks the branch NAMESPACE; the two are still not identical:
 # judging effect not flag, the single non-fast-forward test catches `--force`,
 # `--force-with-lease` and a leading `+` refspec together, while a fast-forward `--force` the
-# flag rail blocks is allowed here because no history is rewritten; and where the ancestry
-# cannot be decided (a shallow clone's missing objects) the test fails OPEN, the direction
-# every rail here fails. The prefix check is deliberately absent from BOTH (AMH ledger row
+# flag rail blocks is allowed here because no history is rewritten. A remote tip this clone does
+# not HAVE is refused too: in a full clone it cannot be an ancestor of anything pushed, and it is
+# the ordinary case of a branch someone else advanced. In a shallow clone it could be one the
+# history was cut off from, and it is refused all the same, because git itself refuses a plain
+# push over a tip the clone lacks, so only a forced one is lost and `--unshallow` settles it. A
+# partial clone fetches the missing commit while the test runs, and is refused where it cannot.
+# Every other failure of the test
+# (a corrupt object, a git that will not run) fails OPEN, the direction every rail here fails.
+# The prefix check is deliberately absent from BOTH (AMH ledger row
 # DA022): the harness assigns branch names the repository does not name, so a prefix rail
 # rejects every legitimately-assigned branch. This rail never had one; the command rail above
 # carried one until it blocked a correctly assigned branch, which is what DA022 predicted.
@@ -8893,10 +8900,15 @@ is_zero_sha() { # true when the arg is non-empty and entirely '0' (git's null sh
 
 # Wrapped so the self-test can stub it: the real ancestry test needs commit objects a
 # string-only self-test does not have, so P12's glue concern wants the wiring pinned apart
-# from git's own behaviour. 0 = ancestor (fast-forward), 1 = not, 2 = undetermined.
+# from git's own behaviour. 0 = ancestor (fast-forward), 1 = not, 2 = undetermined, 3 = the first
+# commit is not in this clone. `merge-base` exits 128 for an absent object as for any other
+# failure; `cat-file -e` exits 1 only for the absent one.
 prepush_is_ancestor() { # <maybe-ancestor> <descendant>
 	git merge-base --is-ancestor "$1" "$2" 2>/dev/null
-	case $? in 0) return 0 ;; 1) return 1 ;; *) return 2 ;; esac
+	case $? in 0) return 0 ;; 1) return 1 ;; esac
+	git cat-file -e "$1" 2>/dev/null
+	[ $? -eq 1 ] && return 3
+	return 2
 }
 
 prepush_verdict() { # <local-ref> <local-sha> <remote-ref> <remote-sha> -> 0 allow, 1 block
@@ -8926,14 +8938,25 @@ prepush_verdict() { # <local-ref> <local-sha> <remote-ref> <remote-sha> -> 0 all
 		return 1
 	fi
 	# A non-zero remote sha means the remote branch already exists; only then can a push be
-	# a non-fast-forward. An undetermined result (missing objects, shallow clone) fails OPEN.
+	# a non-fast-forward. An undetermined result (2) fails OPEN.
 	if ! is_zero_sha "$remote_sha"; then
 		prepush_is_ancestor "$remote_sha" "$local_sha"
-		if [ $? -eq 1 ]; then
+		case $? in
+		3)
+			reason_value "$remote_ref"
+			if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+				BLOCK_REASON="This push to \`$REASON_SLOT\` would replace a commit this clone does not have. Either the branch was advanced from somewhere else and the push would overwrite that work, or the commit is one this SHALLOW clone's history was cut off from; only the full history settles which. Pushed checkpoints are immutable (AMH P7). Run \`git fetch --unshallow <remote> <branch>\` for the remote and branch you are pushing to, merge FETCH_HEAD if your branch does not contain it, then push without force."
+			else
+				BLOCK_REASON="This push to \`$REASON_SLOT\` would replace a commit this clone does not have: the branch was advanced from somewhere else, and the push would overwrite that work. Pushed checkpoints are immutable (AMH P7). Run \`git fetch <remote> <branch>\` for the remote and branch you are pushing to, merge FETCH_HEAD, then push without force."
+			fi
+			return 1
+			;;
+		1)
 			reason_value "$remote_ref"
 			BLOCK_REASON="This push to \`$REASON_SLOT\` is not a fast-forward — it would overwrite commits the remote already has (a force / non-fast-forward push), and pushed checkpoints are immutable (AMH P7). If the branch diverged, merge the default branch in — never rewrite pushed history. A history rewrite is owner-executed and only for a leaked-credential incident."
 			return 1
-		fi
+			;;
+		esac
 	fi
 	return 0
 }
@@ -9277,7 +9300,7 @@ st_prepush_allowed() { # <local-ref> <local-sha> <remote-ref> <remote-sha>
 # Stub the ancestry seam to a fixed outcome so the fast-forward WIRING is pinned here without
 # commit objects; the real `git merge-base` glue is exercised end-to-end in
 # test-ladder-guards.sh (P12: glue a string-only fixture cannot see).
-st_prepush_ff() { # <ff|nonff|undetermined> <block|allow> <l-ref> <l-sha> <r-ref> <r-sha>
+st_prepush_ff() { # <ff|nonff|undetermined|absent> <block|allow> <l-ref> <l-sha> <r-ref> <r-sha>
 	st_mine || return 0
 	local mode=$1 expect=$2 saved
 	saved=$(declare -f prepush_is_ancestor)
@@ -9285,6 +9308,7 @@ st_prepush_ff() { # <ff|nonff|undetermined> <block|allow> <l-ref> <l-sha> <r-ref
 	ff) prepush_is_ancestor() { return 0; } ;;
 	nonff) prepush_is_ancestor() { return 1; } ;;
 	undetermined) prepush_is_ancestor() { return 2; } ;;
+	absent) prepush_is_ancestor() { return 3; } ;;
 	esac
 	if [ "$expect" = block ]; then st_prepush_blocked "$3" "$4" "$5" "$6"; else st_prepush_allowed "$3" "$4" "$5" "$6"; fi
 	eval "$saved"
@@ -13394,12 +13418,13 @@ git push --force origin main
 	# Creating a branch (remote sha all-zero) runs no ancestry test and is allowed.
 	st_prepush_allowed "refs/heads/$BRANCH_PREFIX/x" "$pp_a" "refs/heads/$BRANCH_PREFIX/x" "$pp_zero"
 	st_prepush_allowed 'refs/heads/feature' "$pp_a" 'refs/heads/feature' "$pp_zero"
-	# Fast-forward passes; non-fast-forward (force by effect) is denied; undetermined (missing
-	# objects / shallow clone) fails OPEN. The ancestry seam is stubbed; real glue is in
-	# test-ladder-guards.sh.
+	# Fast-forward passes; non-fast-forward (force by effect) is denied, and so is a remote tip this
+	# clone does not have; undetermined (any other git failure) fails OPEN. The ancestry seam is
+	# stubbed; real glue is in test-ladder-guards.sh.
 	st_prepush_ff ff allow "refs/heads/$BRANCH_PREFIX/x" "$pp_b" "refs/heads/$BRANCH_PREFIX/x" "$pp_a"
 	st_prepush_ff nonff block "refs/heads/$BRANCH_PREFIX/x" "$pp_a" "refs/heads/$BRANCH_PREFIX/x" "$pp_b"
 	st_prepush_ff undetermined allow "refs/heads/$BRANCH_PREFIX/x" "$pp_a" "refs/heads/$BRANCH_PREFIX/x" "$pp_b"
+	st_prepush_ff absent block "refs/heads/$BRANCH_PREFIX/x" "$pp_a" "refs/heads/$BRANCH_PREFIX/x" "$pp_b"
 	# No branch-prefix check (AMH ledger row DA022): an assigned name the repo does not prefix
 	# passes a fast-forward and a create exactly like a session ref.
 	st_prepush_ff ff allow 'refs/heads/claude/assigned-name' "$pp_b" 'refs/heads/claude/assigned-name' "$pp_a"

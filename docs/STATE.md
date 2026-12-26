@@ -87,6 +87,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Command-guard gap plan G2: the pre-push rail refuses a forced push over a remote tip the clone never
+  fetched, no longer needs the guard's execute bit, and `session-start.sh` updates a hook AMH wrote** (**DD-214**).
 - 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and made ready for the plan runner: forks to Gemini 4
   Carbon, every review Neon's, findings F9 to F11 now units G20 to G22; its Owner-queue item is closed** (**DD-213**).
 - 2026-12-26 — **The finished cc-safety-net plan moved to `docs/history/`, its reports and corpora with it; its outcomes

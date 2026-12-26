@@ -97,6 +97,16 @@ else
 	fail "amh-init.sh instantiates into an empty git repo" "$out"
 fi
 
+# The bootstrap replaces only a pre-push hook whose whole text it knows, so the one the installer
+# writes has to be the bootstrap's own, byte for byte; one that differs would never get a fix.
+cp "$d/.git/hooks/pre-push" "$WORK/init-pre-push" && rm -f "$d/.git/hooks/pre-push"
+(cd "$d" && env -u AMH_REMOTE bash scripts/session-start.sh >/dev/null 2>&1)
+if [ -s "$WORK/init-pre-push" ] && cmp -s "$WORK/init-pre-push" "$d/.git/hooks/pre-push"; then
+	pass
+else
+	fail "amh-init.sh and session-start.sh write the same pre-push hook" "$(diff "$WORK/init-pre-push" "$d/.git/hooks/pre-push" 2>&1)"
+fi
+
 # BSD chmod treats GNU's `--` marker as a filename. Reproduce that contract on every host:
 # the installer must never pass the marker, and must still set executable modes correctly.
 chmod_bin=$(command -v chmod)

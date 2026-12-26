@@ -5,7 +5,8 @@
 > order (§2, item 1).
 > **G0 is done (2026-11-10).**
 > **G1 is done (2026-12-25).**
-> The next unit is G2.
+> **G2 is done (2026-12-26).**
+> The next unit is G16.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -505,7 +506,7 @@ of its own; G1 is its review.
   plan's Status has become "decide whether to adopt rev 2, and which units"; `--guards-only`
   passes.
 
-#### G2 — the pre-push rail decides the unfetched-tip case, and does not depend on an execute bit (defect)
+#### G2 — the pre-push rail decides the unfetched-tip case, and does not depend on an execute bit (defect): done 2026-12-26
 
 - **Ancestry.** When the remote tip is not in the object store and the repository is neither
   shallow nor a partial clone, the push is not a fast-forward: block it, and say to fetch and

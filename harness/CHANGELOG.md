@@ -202,10 +202,23 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 - **A refusal reads two more quotings as bash does when it looks for a credential.** A token split by `$"…"`, as in
   `AK$"IA…"`, now makes the refusal withhold its names, and a `'…'` behind `$$` is no longer decoded as a `$'…'` word. No
   verdict changes.
+- **The pre-push rail refuses a forced push over commits this clone never fetched.** When someone else had
+  advanced the branch, the remote tip was not in the clone, the rail could not tell what the push would do, and
+  `git push --force` overwrote their work. That push is now refused, with the `git fetch` to run first. A shallow
+  clone is told to fetch with `--unshallow`; there a forced push that would have been a fast-forward is refused
+  too, until the history is there. Plain pushes are not affected, because git refuses those over a tip it does not
+  have.
+- **The pre-push hook no longer depends on the guard's execute bit.** `scripts/command-guard.sh` without one
+  switched the rail off in silence. The hook now asks only whether the script can be read, and where there is none it
+  lets the push through and says on stderr that it was not checked.
+- **`session-start.sh` brings an installed pre-push hook up to date.** It replaces a hook whose whole text an
+  earlier AMH version wrote; one whose execute bit you took away stays off. A hook you edited, a symlink, and one AMH
+  did not write stay as they are; for an edited one the banner says what to change. A dangling symlink there is no
+  longer written through.
 
 ### Upgrading
 
-Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`,
+Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`, `session-start.sh`,
 `test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
 directory. If a machine-mode copy of the guard is installed, refresh it
 as `docs/UPGRADING.md` describes. If you use Claude Code, also add the new `Read(...)` entries to

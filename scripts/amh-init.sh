@@ -761,7 +761,7 @@ install_prepush_hook() {
 	[ -n "$hooks_dir" ] || return 0
 	case $hooks_dir in /*) ;; *) hooks_dir="$TARGET/$hooks_dir" ;; esac
 	hook="$hooks_dir/pre-push"
-	if [ -e "$hook" ]; then
+	if [ -e "$hook" ] || [ -L "$hook" ]; then # -L: a dangling link is a hook too, and a write would go through it
 		grep -q 'AMH pre-push rail' "$hook" 2>/dev/null && {
 			printf '   keep   pre-push hook (AMH rail already present)\n'
 			return 0
@@ -777,21 +777,26 @@ install_prepush_hook() {
 		printf '   skip   pre-push hook (cannot create %s)\n' "$hooks_dir"
 		return 0
 	}
-	# The wrapper is literal text; its `$root`/`$@` must NOT expand here.
+	# The wrapper is literal text; its variables must NOT expand here. It is byte for byte the text
+	# `prepush_wrapper` in scripts/session-start.sh writes: the bootstrap leaves any other alone.
 	# shellcheck disable=SC2016
 	{
 		printf '%s\n' '#!/usr/bin/env bash' \
-			'# AMH pre-push rail (P13) — installed by scripts/amh-init.sh.' \
+			'# AMH pre-push rail (P13) — installed by scripts/session-start.sh or scripts/amh-init.sh.' \
 			'# Git runs this on every push, whatever agent (or none) drives the shell.' \
 			'# A guardrail, not a boundary: --no-verify skips it. Delete this file to remove it.' \
 			'root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0' \
-			'[ -x "$root/scripts/command-guard.sh" ] || exit 0' \
-			'exec bash "$root/scripts/command-guard.sh" --pre-push "$@"'
+			'guard=$root/scripts/command-guard.sh' \
+			'if [ ! -f "$guard" ] || [ ! -r "$guard" ]; then' \
+			'	echo "AMH pre-push rail: no readable scripts/command-guard.sh here, so this push was NOT checked." >&2' \
+			'	exit 0' \
+			'fi' \
+			'exec bash "$guard" --pre-push "$@"'
 	} >"$hook" 2>/dev/null || {
 		printf '   skip   pre-push hook (cannot write %s)\n' "$hook"
 		return 0
 	}
-	chmod +x -- "$hook" 2>/dev/null
+	chmod +x "$hook" 2>/dev/null
 	printf '   write  pre-push hook (%s)\n' "$hook"
 }
 install_prepush_hook

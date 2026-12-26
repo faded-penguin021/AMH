@@ -1305,6 +1305,200 @@ pp_allow "pre-push fails open on an incomplete line" "refs/heads/session/x $PP_Z
 out=$(cd "$d" && printf '' | scripts/command-guard.sh --pre-push 2>&1)
 rc=$?
 if [ "$rc" -eq 0 ]; then report ok "pre-push fails open on empty stdin"; else report no "pre-push fails open on empty stdin" "rc=$rc" "$out"; fi
+# Only an ABSENT tip blocks. A tip that is there and cannot be read is any other git failure.
+pr_sha=$(git -C "$d" commit-tree -m unreadable "$(git -C "$d" rev-parse 'HEAD^{tree}')")
+pr_obj="$d/.git/objects/${pr_sha:0:2}/${pr_sha:2}"
+chmod u+w "$pr_obj"
+printf 'junk' >"$pr_obj"
+pp_allow "pre-push fails open on a remote tip that is present and corrupt" "refs/heads/session/x $c2 refs/heads/session/x $pr_sha"
+
+# The same rail end to end: a bare remote, the hook as `session-start.sh` installs it, and real
+# pushes. Two clones share a branch and the other one advances it, which is the push the rail is
+# for: the remote tip is then a commit this clone never fetched. Judged by what the remote holds.
+pr_remote="$WORK/prepush_remote.git"
+git init -q --bare "$pr_remote"
+pr_tip() { git -C "$pr_remote" rev-parse --verify -q refs/heads/session/x; }
+pr_boot() { (cd "$1" && env -u AMH_REMOTE bash scripts/session-start.sh 2>&1); }
+pr_other() { # another clone advances session/x on the remote
+	git -C "$pr_b" fetch -q origin session/x && git -C "$pr_b" checkout -q -B session/x FETCH_HEAD &&
+		git -C "$pr_b" commit -q --allow-empty -m "the other clone's commit" &&
+		git -C "$pr_b" push -q origin session/x
+}
+pr_refused() { # <name> <clone> <text the refusal must hold> — a forced push that must change nothing
+	local out rc before
+	before=$(pr_tip)
+	out=$(git -C "$2" push --force origin session/x 2>&1)
+	rc=$?
+	if [ -n "$before" ] && [ "$rc" -ne 0 ] && [ "$(pr_tip)" = "$before" ] && grep -qF -- "$3" <<<"$out"; then
+		report ok "$1"
+	else
+		report no "$1" "rc=$rc, tip before $before, after $(pr_tip)" "$out"
+	fi
+}
+pr_lands() { # <name> <clone> — a plain push that must reach the remote
+	local out rc
+	out=$(git -C "$2" push origin session/x 2>&1)
+	rc=$?
+	if [ "$rc" -eq 0 ] && [ "$(pr_tip)" = "$(git -C "$2" rev-parse HEAD)" ]; then
+		report ok "$1"
+	else
+		report no "$1" "rc=$rc" "$out"
+	fi
+}
+pr_a=$(mk prepush_clone_a)
+pr_b="$WORK/prepush_clone_b"
+git -C "$pr_a" checkout -q -b session/x
+git -C "$pr_a" remote add origin "$pr_remote"
+git -C "$pr_a" push -q origin session/x
+git clone -q -b session/x "$pr_remote" "$pr_b"
+pr_boot "$pr_a" >/dev/null
+pr_other
+git -C "$pr_a" commit -q --allow-empty -m "this clone's commit"
+# Without the refusal each forced push below LANDS, so the other clone advances the branch again
+# before the next case: a case must not pass because an earlier one failed.
+pr_refused "pre-push blocks a force over a remote tip this full clone never fetched" "$pr_a" 'git fetch'
+pr_other
+git -C "$pr_a" fetch -q origin session/x
+pr_refused "pre-push blocks a force over a divergent tip it has fetched" "$pr_a" 'not a fast-forward'
+chmod -x "$pr_a/scripts/command-guard.sh"
+if [ -x "$pr_a/scripts/command-guard.sh" ]; then
+	report skip "pre-push does not depend on the guard's execute bit (no execute bits here)"
+else
+	pr_refused "pre-push does not depend on the guard's execute bit" "$pr_a" 'AMH pre-push rail'
+fi
+chmod +x "$pr_a/scripts/command-guard.sh"
+git -C "$pr_a" fetch -q origin session/x
+git -C "$pr_a" merge -q -m "merge the other clone" FETCH_HEAD
+pr_lands "pre-push lets the merged branch through as a plain fast-forward" "$pr_a"
+
+# A shallow clone: git itself refuses a plain push over a tip it does not have, so the refusal costs
+# only a forced one, and its advice has to be the one that makes the ancestry decidable.
+pr_s="$WORK/prepush_shallow"
+git clone -q --no-local --depth=1 -b session/x "$pr_remote" "$pr_s"
+if [ "$(git -C "$pr_s" rev-parse --is-shallow-repository 2>/dev/null)" != true ]; then
+	report no "pre-push in a shallow clone" "the fixture's clone is not shallow, so nothing below would test one"
+else
+	pr_boot "$pr_s" >/dev/null
+	git -C "$pr_s" commit -q --allow-empty -m "a shallow clone's commit"
+	pr_lands "pre-push lets a plain fast-forward from a shallow clone through" "$pr_s"
+	pr_other
+	git -C "$pr_s" commit -q --allow-empty -m "a second one"
+	pr_refused "pre-push blocks a force over an unfetched tip in a shallow clone" "$pr_s" '--unshallow'
+fi
+
+# A partial clone fetches a missing commit from the remote it was cloned from while the test runs.
+# A tip that only another remote has stays missing, and is refused like any other.
+pr_p="$WORK/prepush_partial"
+pr_origin="$WORK/prepush_partial_origin.git"
+git clone -q --bare "$pr_remote" "$pr_origin"
+git -C "$pr_origin" config uploadpack.allowFilter true
+git clone -q --no-local --filter=blob:none -b session/x "$pr_origin" "$pr_p"
+if [ "$(git -C "$pr_p" config remote.origin.promisor)" != true ]; then
+	report no "pre-push in a partial clone" "the fixture's clone is not partial, so nothing below would test one"
+else
+	pr_boot "$pr_p" >/dev/null
+	git -C "$pr_p" remote set-url --push origin "$pr_remote"
+	pr_other
+	git -C "$pr_p" commit -q --allow-empty -m "a partial clone's commit"
+	pr_refused "pre-push blocks a force over a tip a partial clone cannot fetch" "$pr_p" 'does not have'
+fi
+
+# A checkout with no guard, such as one of a revision that predates it, pushes; the hook says so.
+pr_n=$(mk prepush_no_guard)
+pr_boot "$pr_n" >/dev/null
+rm -f "$pr_n/scripts/command-guard.sh"
+out=$(cd "$pr_n" && bash .git/hooks/pre-push origin url </dev/null 2>&1 >/dev/null) # stderr alone
+rc=$?
+if [ "$rc" -eq 0 ] && grep -qF 'NOT checked' <<<"$out"; then
+	report ok "pre-push with no guard script passes and says the push was not checked"
+else
+	report no "pre-push with no guard script passes and says the push was not checked" "rc=$rc" "$out"
+fi
+
+# --- session-start.sh: which pre-push hook the bootstrap replaces
+# The two texts AMH shipped before are replaced, with CRLF line ends too. A hook with the marker and
+# lines of the adopter's own, and a foreign one, are byte-identical afterwards.
+pr_old_wrapper() { # <installer named in the text>
+	# shellcheck disable=SC2016 # the hook's own variables, not this script's
+	printf '%s\n' '#!/usr/bin/env bash' \
+		"# AMH pre-push rail (P13) — installed by scripts/$1." \
+		'# Git runs this on every push, whatever agent (or none) drives the shell.' \
+		'# A guardrail, not a boundary: --no-verify skips it. Delete this file to remove it.' \
+		'root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0' \
+		'[ -x "$root/scripts/command-guard.sh" ] || exit 0' \
+		'exec bash "$root/scripts/command-guard.sh" --pre-push "$@"'
+}
+pr_h=$(mk prepush_upgrade)
+pr_hook="$pr_h/.git/hooks/pre-push"
+pr_boot "$pr_h" >/dev/null
+cp "$pr_hook" "$WORK/prepush_current"
+pr_replaced() { # <name> — $pr_hook must now be the text a fresh install writes, and still run
+	local out
+	out=$(pr_boot "$pr_h")
+	if cmp -s "$pr_hook" "$WORK/prepush_current" && [ -x "$pr_hook" ] && grep -qF 'pre-push rail: updated' <<<"$out"; then
+		report ok "$1"
+	else
+		report no "$1" "$(cat "$pr_hook")" "$out"
+	fi
+}
+pr_kept() { # <name> <text the banner must hold>
+	local out
+	cp "$pr_hook" "$WORK/prepush_before"
+	out=$(pr_boot "$pr_h")
+	if cmp -s "$pr_hook" "$WORK/prepush_before" && grep -qF -- "$2" <<<"$out"; then
+		report ok "$1"
+	else
+		report no "$1" "$(cat "$pr_hook")" "$out"
+	fi
+}
+for pr_by in session-start.sh amh-init.sh; do
+	pr_old_wrapper "$pr_by" >"$pr_hook"
+	pr_replaced "session-start replaces the old pre-push wrapper $pr_by wrote"
+done
+pr_old_wrapper session-start.sh >"$pr_hook"
+crlf_endings "$pr_hook"
+pr_replaced "session-start replaces an old pre-push wrapper with CRLF line ends"
+{
+	pr_old_wrapper session-start.sh | sed '$d'
+	printf '%s\n' 'echo "a check of our own"'
+} >"$pr_hook"
+pr_kept "session-start leaves a marked pre-push hook with other lines alone, and says so" 'has been edited'
+printf '%s\n' '#!/bin/sh' 'echo foreign' >"$pr_hook"
+pr_kept "session-start leaves a foreign pre-push hook byte-identical" 'left untouched'
+# A link is the adopter's arrangement, live or dangling: the link stays and nothing is written through it.
+pr_l=$(mk prepush_link)
+pr_old_wrapper session-start.sh >"$WORK/prepush_target"
+cp "$WORK/prepush_target" "$WORK/prepush_target_before"
+if need_symlink "session-start leaves a symlinked pre-push hook alone" "$WORK/prepush_target" "$pr_l/.git/hooks/pre-push"; then
+	out=$(pr_boot "$pr_l")
+	if [ -L "$pr_l/.git/hooks/pre-push" ] && cmp -s "$WORK/prepush_target" "$WORK/prepush_target_before" && grep -qF 'is a link' <<<"$out"; then
+		report ok "session-start leaves a symlinked pre-push hook alone"
+	else
+		report no "session-start leaves a symlinked pre-push hook alone" "$out"
+	fi
+fi
+pr_l=$(mk prepush_dangling)
+if need_symlink "session-start writes nothing through a dangling pre-push link" "$WORK/prepush_nowhere" "$pr_l/.git/hooks/pre-push"; then
+	out=$(pr_boot "$pr_l")
+	if [ -L "$pr_l/.git/hooks/pre-push" ] && [ ! -e "$WORK/prepush_nowhere" ] && grep -qF 'left untouched' <<<"$out"; then
+		report ok "session-start writes nothing through a dangling pre-push link"
+	else
+		report no "session-start writes nothing through a dangling pre-push link" "$out"
+	fi
+fi
+# An execute bit someone took away stays away: the text is brought up to date, the mode is not.
+pr_old_wrapper session-start.sh >"$pr_hook"
+chmod -x "$pr_hook"
+if [ -x "$pr_hook" ]; then
+	report skip "session-start does not give a replaced pre-push hook its execute bit back (no execute bits here)"
+else
+	pr_boot "$pr_h" >/dev/null
+	if cmp -s "$pr_hook" "$WORK/prepush_current" && ! grep -qF "[ -x" "$pr_hook" && [ ! -x "$pr_hook" ]; then
+		report ok "session-start does not give a replaced pre-push hook its execute bit back"
+	else
+		report no "session-start does not give a replaced pre-push hook its execute bit back" "$(ls -l "$pr_hook")" "$(cat "$pr_hook")"
+	fi
+fi
 
 # --- command-guard.sh: a refusal does not repeat a credential ------------------
 # A refusal names what it refused, and a name can hold a token: a directory, a ref, a heredoc
@@ -1510,6 +1704,9 @@ for rl_mode in working missing partial idle joined short flood; do
 	out=$(printf '%s\n' "refs/tags/$rl_tok $c2 refs/tags/$rl_tok $PP_ZERO" | rl_guard --pre-push)
 	rc=$?
 	rl_judge "refusal leakage: pre-push, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'publishes or moves the tag'
+	out=$(printf '%s\n' "refs/heads/$rl_tok ${PP_ZERO/0/2} refs/heads/$rl_tok ${PP_ZERO/0/1}" | rl_guard --pre-push)
+	rc=$?
+	rl_judge "refusal leakage: pre-push over an absent tip, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'does not have'
 	out=$(printf '{}' | rl_guard --pre-task)
 	rc=$?
 	rl_judge "refusal leakage: spawn advisory, filter $rl_mode" "$rc" 2 "$out" "$rl_body" 'subagent spawn is about to happen'
