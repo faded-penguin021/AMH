@@ -32,7 +32,10 @@
 #     and an unjudged command is blocked with a reason naming the defect — see
 #     `parse_produced_nothing` and AMH ledger row DC002. The two states used to share one
 #     exit path, and eighteen shipped fixtures went red on stock macOS Bash 3.2 and green
-#     again on a re-run at the same commit before anyone could tell them apart.
+#     again on a re-run at the same commit before anyone could tell them apart. The same
+#     goes for the hook's payload: one that is not JSON, or no shell call of a host known
+#     here, gets no answer, while a known host's shell call whose command is missing or is
+#     no string is refused, since nothing in it was judged (see `extract_command`).
 #
 # WHAT THIS GUARD DOES NOT CATCH — the consolidated list, so no one has to reconstruct
 # it from the per-scanner notes below and no one mistakes this script for a vault. Each
@@ -511,8 +514,8 @@
 #     programs and `<` redirections, a credential fetched from a cloud's metadata service, environment dumps, a credential-shaped variable echoed, `source .env`,
 #     `gh auth token` and `git credential fill`;
 #   * the refusals that say the guard did not manage to read the command — a heredoc that never
-#     closes, a parse that produced nothing — because a command it could not read may hold
-#     either of the above.
+#     closes, a parse that produced nothing, a payload whose command is missing or is no
+#     string — because a command it could not read may hold either of the above.
 # It DROPS everything that encodes AMH's own process, which a project chooses and a machine does
 # not: the push rails (default branch, force, tags, deletion, an implicit or second ref), the
 # pre-push rail's off switches, the forge/API rail, every one-time advisory (`.env`, `.pem` and
@@ -9165,17 +9168,10 @@ check_command_reading() { # check_command_reading <command>, under the current C
 	return 0
 }
 
-# Whether the payload holds a string key, with the given string value when one is named, whatever
-# space or line end stands beside the colon. For the reader below, whose `payload` it reads.
-payload_names() { # payload_names <key> [value]
-	local pattern="\"$1\"[[:space:]]*:"
-	[ "$#" -lt 2 ] || pattern="${pattern}[[:space:]]*\"$2\""
-	[[ $payload =~ $pattern ]]
-}
-
 # --- hook payload -----------------------------------------------------------
 # Prints three things, one per line, and then the command: the HOST whose payload this is, the
-# SHELL tool it names, and the command text — and nothing at all for any other payload. Host
+# SHELL tool it names, `command` or `unread`, and behind `command` its text — and nothing at all
+# for any other payload. Host
 # recognition is explicit, shape by shape, because each host also decides how a denial must be
 # ANSWERED, and an answer in the wrong host's shape can be rejected by the host, which then runs
 # the call: failing open while the guard reports a block (AMH ledger row DD113).
@@ -9193,10 +9189,18 @@ payload_names() { # payload_names <key> [value]
 # platform (see `host_shell`). It decides
 # which reader judges the command: PowerShell text is never handed to the bash walkers whole
 # (AMH ledger row DD012). An unrecognised payload — another host's, another event's, another
-# tool's — prints nothing, and `run_hook` answers it with nothing: the fail-open stand-down this
-# script has always given a payload it cannot read, never a guess at whose shape to answer in.
+# tool's — prints nothing, and so does text that is not JSON: `run_hook` answers both with
+# nothing, the fail-open stand-down this script has always given a payload it cannot read, never
+# a guess at whose shape to answer in.
+#
+# `unread` is the state between the two: a recognised host asked for its shell, and the command
+# is missing or is no string (an argv array, `null`). The host is known, so it can be answered in
+# its own shape, and nothing was judged, so `run_hook` refuses the call (AMH ledger row DD223). For
+# `claude` that holds with no `hook_event_name` or with `PreToolUse`: another event need not carry
+# a command. One that is there and empty is `command` with no text behind it, a call that does
+# nothing.
 extract_command() { # fail-open: print nothing if the payload is not what we expect
-	local payload=$1 parsed host tool outer key
+	local payload=$1 parsed host tool kind text
 	# A `python3` that EXISTS is not one that RUNS. The Windows Store's app-execution alias is
 	# on PATH on a stock desktop and answers every call with an install prompt and a non-zero
 	# exit; reading its silence as "this payload held no command" stood the whole rail down on
@@ -9225,120 +9229,202 @@ extract_command() { # fail-open: print nothing if the payload is not what we exp
 		parsed=$(printf '%s' "$payload" | python3 -I -c 'import json,sys
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(newline="\n")
 elif sys.platform == "win32": sys.exit(3)
+host = None
 try:
     d = json.load(sys.stdin)
-    host = tool = None
-    c = ""
+    box, key = d.get("tool_input"), "command"
     if d.get("tool_name") in ("Bash", "PowerShell"):
         host, tool = "claude", d["tool_name"]
-        c = d.get("tool_input", {}).get("command", "")
     elif d.get("tool_name") == "run_shell_command" and d.get("hook_event_name") == "BeforeTool":
         host, tool = "gemini", "shell"
-        c = d.get("tool_input", {}).get("command", "")
     elif isinstance(d.get("toolCall"), dict) and d["toolCall"].get("name") == "run_command" and d.get("hookEventName", "PreToolUse") == "PreToolUse":
-        host, tool = "antigravity", "shell"
-        a = d["toolCall"].get("args")
-        c = a.get("CommandLine", "") if isinstance(a, dict) else ""
-    # A recognised payload of a new host is always named, command or not: Antigravity requires
-    # a decision in every answer, so even "nothing to judge" must reach run_hook as its host.
-    if host == "claude":
-        if c:
-            print(host)
-            print(tool)
-            print(c)
-    elif host:
-        print(host)
-        print(tool)
-        if isinstance(c, str) and c:
-            print(c)
+        host, tool, box, key = "antigravity", "shell", d["toolCall"].get("args"), "CommandLine"
 except Exception:
-    pass' 2>/dev/null); then
+    pass
+c = box.get(key) if host and isinstance(box, dict) else None
+if host == "claude" and not isinstance(c, str) and d.get("hook_event_name", "PreToolUse") != "PreToolUse":
+    host = None # another event, which need not carry a command
+if host:
+    print(host)
+    print(tool)
+    print("command" if isinstance(c, str) else "unread")
+    if isinstance(c, str):
+        try:
+            print(c)
+        except UnicodeEncodeError:
+            # A lone surrogate, which JSON can spell as an escape, has no bytes in any encoding.
+            # It becomes "?", and the rest of the command is still judged.
+            e = sys.stdout.encoding
+            print(c.encode(e, "replace").decode(e))' 2>/dev/null); then
 		printf '%s\n' "$parsed"
 	else
-		# Keep the bash/git/coreutils baseline useful when Python is absent or does not run. This
-		# deliberately narrow fallback accepts only an object-shaped payload of one of the three
-		# recognised shapes above, each read at its documented command key; anything ambiguous
-		# fails open.
-		case $payload in
-		'{'*'}') ;;
-		*) return 0 ;;
-		esac
-		#
-		# Matched by the shell itself, with no `grep`. `printf ... | grep -q` stands the rail DOWN on
-		# a match: `grep -q` leaves at once, a writer with bytes still pending takes EPIPE, and
-		# `pipefail` makes that the pipeline's status, so a Bash command nobody inspected passed. A
-		# here-string has no such status, but bash before 5.1 writes it to a temporary file, and
-		# where none can be written every match failed and every command passed (AMH ledger row
-		# DD175). `[[:space:]]` here takes in a line end, which JSON allows beside a colon.
-		outer=tool_input key=command
-		if payload_names tool_name Bash; then
-			host=claude tool=Bash
-		elif payload_names tool_name PowerShell; then
-			host=claude tool=PowerShell
-		elif payload_names tool_name run_shell_command && payload_names hook_event_name BeforeTool; then
+		# Keep the bash/git/coreutils baseline useful when Python is absent or does not run. The
+		# same three shapes, each key read where its shape has it and nowhere else.
+		json_fields "$payload" || return 0
+		kind=$JF_INPUT_KIND text=$JF_INPUT
+		if [ "$JF_TOOL" = Bash ] || [ "$JF_TOOL" = PowerShell ]; then
+			[ "$kind" = command ] || [ "$JF_EVENT" = PreToolUse ] || return 0
+			host=claude tool=$JF_TOOL
+		elif [ "$JF_TOOL" = run_shell_command ] && [ "$JF_EVENT" = BeforeTool ]; then
 			host=gemini tool=shell
-		elif [[ $payload == *'"toolCall"'* ]] && payload_names name run_command; then
-			# Another event's `hookEventName` is not this one, whatever else it carries.
-			if payload_names hookEventName && ! payload_names hookEventName PreToolUse; then
-				return 0
-			fi
-			host=antigravity tool=shell outer=toolCall key=CommandLine
+		elif [ "$JF_CALL" = run_command ] && [ "$JF_CALL_EVENT" = PreToolUse ]; then
+			host=antigravity tool=shell kind=$JF_ARGS_KIND text=$JF_ARGS
 		else
 			return 0
 		fi
-		# `head -1` is the same shape with `head` as the early exit, and there the status
-		# lands on the FUNCTION. Substitute first, then take the first line with a
-		# parameter expansion, so no reader can leave. The `if` keeps the empty case
-		# returning 0, which is what the piped form did and what fail-open means here.
-		# The string is DECODED, not cut out with a pattern. A pattern left `\\` and `\"` as
-		# written, so the command judged was not the command run — the incident's own
-		# `cmd /c "rmdir /s /q \"...\""` reached the PowerShell reader with its escapes doubled
-		# and passed, and a stock Windows desktop is exactly the host whose `python3` is the
-		# Store alias that does not run (AMH ledger row DD030).
-		if json_command_string "$payload" "$outer" "$key" && [ -n "$JSON_STRING" ]; then
-			printf '%s\n%s\n%s\n' "$host" "$tool" "$JSON_STRING"
-		elif [ "$host" != claude ]; then
-			printf '%s\n%s\n' "$host" "$tool" # named, as the Python reader does, with nothing to judge
-		fi
+		printf '%s\n%s\n%s\n' "$host" "$tool" "$kind"
+		[ "$kind" = unread ] || printf '%s\n' "$text"
 	fi
 }
 
-# The value of the first `"<key>"` after the first `"<outer>"` in a JSON payload — by default
-# `tool_input.command`; Antigravity's `toolCall` … `CommandLine` is the other — decoded: `\"`,
-# `\\`, `\/`, `\n`, `\t` and `\r` become what they encode, and a `\uXXXX` escape is left as
-# written. Fails (status 1) on anything it cannot read to a closing quote, and the caller then
-# judges nothing — the fallback's fail-open direction. Sets JSON_STRING.
-json_command_string() { # json_command_string <payload> [<outer> <key>]
-	local rest=$1 outer=${2:-tool_input} key=${3:-command} chunk decoded='' e
-	case $rest in *"\"$outer\""*) rest=${rest#*\""$outer"\"} ;; *) return 1 ;; esac
-	case $rest in *"\"$key\""*) rest=${rest#*\""$key"\"} ;; *) return 1 ;; esac
-	rest=${rest#"${rest%%[![:space:]]*}"}
-	[ "${rest:0:1}" = : ] || return 1
-	rest=${rest:1}
-	rest=${rest#"${rest%%[![:space:]]*}"}
-	[ "${rest:0:1}" = '"' ] || return 1
-	rest=${rest:1}
-	while :; do
-		chunk=${rest%%[\\\"]*}
-		[ "$chunk" != "$rest" ] || return 1
-		decoded=$decoded$chunk
-		rest=${rest:${#chunk}}
-		if [ "${rest:0:1}" = '"' ]; then
-			JSON_STRING=$decoded
-			return 0
+# The fields `extract_command` recognises a payload by, read without Python in one pass over the
+# JSON that keeps track of the depth, and of whether a string is a key or a value. A search for
+# `"command"` after `"tool_input"` stopped at the first one, so a description that was that word,
+# or a nested key of that name, hid the command (AMH ledger row DD223).
+#
+# The text is split at its double quotes, so that structure and strings alternate, and a string
+# that ends in an odd number of backslashes goes on behind an escaped quote. The shell does it
+# all: a pipe into `grep -q` reads as a failure when the match comes early, under `pipefail`, and
+# a here-string needs a temporary file in bash before 5.1 (AMH ledger row DD175).
+#
+# It fails where the text is no object, where a string or a bracket in it never closes or closes
+# as the other kind, and where anything stands behind the object. It does not check the rest of
+# the grammar: a comma too many passes here and not in Python.
+json_fields() { # json_fields <payload> -> JF_*
+	local part raw='' tail c i literal depth=0 quoted=0 started=0 expect=value IFS='"'
+	local -a parts paths keys types
+	JF_TOOL='' JF_EVENT=PreToolUse JF_CALL='' JF_CALL_EVENT=PreToolUse
+	JF_INPUT_KIND=unread JF_INPUT='' JF_ARGS_KIND=unread JF_ARGS=''
+	paths[0]='' keys[0]='' types[0]=array
+	set -f
+	# The blank keeps a quote at the very end, which the split would drop.
+	# shellcheck disable=SC2206 # split at the double quotes, with globbing off.
+	parts=($1' ')
+	set +f
+	part=${parts[0]-}
+	case ${part//[[:space:]]/} in '{'*) ;; *) return 1 ;; esac
+	for part in "${parts[@]}"; do
+		if [ "$quoted" -eq 1 ]; then
+			raw=$raw$part
+			case $part in
+			*\\)
+				tail=${part##*[!\\]}
+				if [ $((${#tail} % 2)) -eq 1 ]; then
+					raw=$raw'"'
+					continue
+				fi
+				;;
+			esac
+			quoted=0
+			[ "$depth" -gt 0 ] || return 1
+			if [ "$expect" = key ]; then
+				case $raw in *\\*) json_decode "$raw"; raw=$JSON_STRING ;; esac
+				keys[depth]=${raw//\//|} # `/` parts the names of a path
+			else
+				json_field "${paths[depth]}/${keys[depth]}" command "$raw"
+			fi
+			continue
 		fi
-		e=${rest:1:1}
-		case $e in
-		n) decoded=$decoded$'\n' ;;
-		t) decoded=$decoded$'\t' ;;
-		r) decoded=$decoded$'\r' ;;
-		b | f) ;;
-		u) decoded=$decoded'\u' ;;
-		'') return 1 ;;
-		*) decoded=$decoded$e ;;
-		esac
-		rest=${rest:2}
+		part=${part//[[:space:]]/}
+		literal=0
+		for ((i = 0; i < ${#part}; i++)); do
+			c=${part:i:1}
+			if [ "$depth" -eq 0 ]; then
+				[ "$started" -eq 0 ] || return 1
+				started=1
+			fi
+			case $c in
+			[]{}[,:]) literal=0 ;;
+			*) # a number, `true`, `false` or `null`, counted once
+				[ "$literal" -eq 0 ] || continue
+				literal=1
+				;;
+			esac
+			case $c in
+			'{' | '[')
+				json_field "${paths[depth]}/${keys[depth]}" unread
+				paths[depth + 1]=${paths[depth]}/${keys[depth]}
+				depth=$((depth + 1))
+				if [ "$c" = '{' ]; then
+					types[depth]=object keys[depth]='' expect=key
+				else
+					types[depth]=array keys[depth]='[]' expect=value
+				fi
+				;;
+			'}' | ']')
+				case $c${types[depth]} in '}object' | ']array') ;; *) return 1 ;; esac
+				depth=$((depth - 1))
+				;;
+			,)
+				expect=value
+				[ "${types[depth]}" = array ] || expect=key
+				;;
+			:) expect=value ;;
+			*) json_field "${paths[depth]}/${keys[depth]}" unread ;;
+			esac
+		done
+		quoted=1 raw=''
 	done
+	[ "$depth" -eq 0 ] && [ "$quoted" -eq 1 ]
+}
+# Keeps one value when its path is a field above. The payload's own object has the empty name, so
+# each path starts with `//`, and one of the same name deeper down is another path. A key given
+# twice counts the second time, as it does for Python, so an object's own name clears what an
+# earlier one held.
+json_field() { # json_field <path> <command|unread> [<string as written>]
+	case $1 in
+	//tool_name) json_decode "${3-}"; JF_TOOL=$JSON_STRING ;;
+	//hook_event_name) json_decode "${3-}"; JF_EVENT=$JSON_STRING ;;
+	//hookEventName) json_decode "${3-}"; JF_CALL_EVENT=$JSON_STRING ;;
+	//toolCall/name) json_decode "${3-}"; JF_CALL=$JSON_STRING ;;
+	//tool_input) JF_INPUT_KIND=unread JF_INPUT='' ;;
+	//toolCall) JF_CALL='' JF_ARGS_KIND=unread JF_ARGS='' ;;
+	//toolCall/args) JF_ARGS_KIND=unread JF_ARGS='' ;;
+	//tool_input/command) json_decode "${3-}"; JF_INPUT_KIND=$2 JF_INPUT=$JSON_STRING ;;
+	//toolCall/args/CommandLine) json_decode "${3-}"; JF_ARGS_KIND=$2 JF_ARGS=$JSON_STRING ;;
+	esac
+}
+
+# Sets JSON_STRING to a JSON string's text: each two-character escape becomes what it
+# encodes, and so does a `\uXXXX` escape for an ASCII character, since some encoders write `&` and
+# `>` that way. Any other `\uXXXX` stays as written. It is DECODED, not cut out with a pattern: a
+# pattern left `\\` and `\"` as they were, and the incident's own `cmd /c "rmdir /s /q \"...\""`
+# reached the PowerShell reader with its escapes doubled and passed (AMH ledger row DD030).
+#
+# Split at the backslashes and joined once, because cutting the front off the text at each escape
+# took ten seconds on a command with tens of thousands of them, the whole of a hook's time limit.
+json_decode() { # json_decode <string as written, without its quotes>
+	# shellcheck disable=SC2141 # a backslash is what it is split at.
+	local piece plain=1 c IFS=$'\\'
+	local -a pieces out
+	set -f
+	# shellcheck disable=SC2206 # split at the backslashes, with globbing off.
+	pieces=($1)
+	set +f
+	out=()
+	for piece in ${pieces[@]+"${pieces[@]}"}; do
+		if [ "$plain" -eq 1 ]; then # the start, or what stands behind an escaped backslash
+			out+=("$piece")
+			plain=0
+			continue
+		fi
+		case $piece in
+		'') out+=(\\) plain=1 ;;
+		n*) out+=($'\n' "${piece:1}") ;;
+		t*) out+=($'\t' "${piece:1}") ;;
+		r*) out+=($'\r' "${piece:1}") ;;
+		b*) out+=($'\b' "${piece:1}") ;;
+		f*) out+=($'\f' "${piece:1}") ;;
+		u00[0-7][0-9A-Fa-f]*)
+			printf -v c '%b' "\\x${piece:3:2}"
+			out+=("$c" "${piece:5}")
+			;;
+		u*) out+=("\\$piece") ;;
+		*) out+=("$piece") ;;
+		esac
+	done
+	IFS=''
+	JSON_STRING="${out[*]-}"
 }
 JSON_STRING=''
 
@@ -9423,10 +9509,15 @@ run_hook() {
 	[ -n "$cmd" ] || exit 0 # malformed, unrecognised or non-shell payload: fail open, answer nothing
 	host=${cmd%%$'\n'*}
 	cmd=${cmd#*$'\n'}
-	# The next line names the tool. A result with no line after it held no command at all — a
-	# command of nothing but line ends loses them to the substitution above — and is not judged.
-	case $cmd in *$'\n'*) ;; *) hook_allow "$host" ;; esac
 	tool=${cmd%%$'\n'*}
+	cmd=${cmd#*$'\n'}
+	if [ "$cmd" = unread ]; then
+		BLOCK_REASON="The command guard could not read this call: the host asked for its shell, and the payload holds no command, or one that is not a string. Nothing was checked, so nothing may be allowed on that basis. This is about the shape of the host's payload, not a verdict about your command. Report it, with the host's name and version; re-running will not help."
+		hook_deny "$host"
+	fi
+	# A result with no line behind that one held an empty command: one of nothing but line ends
+	# loses them to the substitution above. It is not judged.
+	case $cmd in *$'\n'*) ;; *) hook_allow "$host" ;; esac
 	cmd=${cmd#*$'\n'}
 	[ "$tool" = shell ] && tool=$(host_shell)
 	[ "$tool" = PowerShell ] && checker=check_powershell_command
@@ -10673,6 +10764,15 @@ st_json_quote() { # st_json_quote <text> <the JSON string literal it must come o
 	json_quote "$1"
 	if [ "$JSON_QUOTED" != "$2" ]; then
 		printf 'SELF-TEST FAIL: json_quote produced %s\n' "$JSON_QUOTED" >&2
+		ST_FAILS=$((ST_FAILS + 1))
+	fi
+}
+
+st_json_decode() { # st_json_decode <a JSON string as written, without its quotes> <its text>
+	st_mine || return 0
+	json_decode "$1"
+	if [ "$JSON_STRING" != "$2" ]; then
+		printf 'SELF-TEST FAIL: json_decode produced %q, expected %q\n' "$JSON_STRING" "$2" >&2
 		ST_FAILS=$((ST_FAILS + 1))
 	fi
 }
@@ -14788,6 +14888,12 @@ git push --force origin main
 	# Antigravity's denial carries the reason as a JSON string, so the escaping is checked byte
 	# for byte, without a JSON reader: a quote, a backslash, the three named controls, two others
 	# and DEL escaped, and UTF-8 and the shell's own metacharacters passed through untouched.
+	st_json_decode '' ''
+	st_json_decode 'plain * text' 'plain * text'
+	st_json_decode $'a\\\\' $'a\\'
+	st_json_decode '\\n\\\\\\\"x' '\n\\\"x'
+	st_json_decode '\n\t\r\b\f\/z\"' $'\n\t\r\b\f/z"'
+	st_json_decode 'a \u0026\u003E\u005c \u00e9\ud83d' 'a &>\ \u00e9\ud83d'
 	st_json_quote $'q"b\\n\nt\tr\rx\001y\037z\177 — ü `$(x)` & \\u0041' \
 		'"q\"b\\n\nt\tr\rx\u0001y\u001fz\u007f — ü `$(x)` & \\u0041"'
 	st_escape $'a\nb\tc\rd\001e\037f\177g' 'a\nb\tc\x0dd\x01e\x1ff\x7fg'

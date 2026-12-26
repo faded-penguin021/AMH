@@ -817,7 +817,8 @@ else
 	report no "an allowed Antigravity payload is answered allow, with or without hookEventName" "rc=$rc" "$out"
 fi
 # Antigravity requires a `decision` in every answer, so a recognised payload with no command to
-# judge is still answered `allow`, never with nothing.
+# judge is still answered `allow`, never with nothing. An `args` that is no object holds no command
+# to read, which is a denial (see the `payload:` cases below).
 out=$(cd "$d" && printf '%s' '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"","Cwd":"/w"}}}' |
 	scripts/command-guard.sh 2>/dev/null)
 rc=$?
@@ -826,8 +827,9 @@ out_fb=$(cd "$d" && printf '%s' '{"hookEventName":"PreToolUse","toolCall":{"name
 rc_fb=$?
 out_null=$(cd "$d" && printf '%s' '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":null}}' |
 	scripts/command-guard.sh 2>/dev/null)
-if [ "$rc" -eq 0 ] && [ "$rc_fb" -eq 0 ] && [ "$out" = '{"decision":"allow"}' ] &&
-	[ "$out_fb" = '{"decision":"allow"}' ] && [ "$out_null" = '{"decision":"allow"}' ]; then
+rc_null=$?
+if [ "$rc" -eq 0 ] && [ "$rc_fb" -eq 0 ] && [ "$rc_null" -eq 0 ] && [ "$out" = '{"decision":"allow"}' ] &&
+	[ "$out_fb" = '{"decision":"allow"}' ] && [ "$(ag_answer "$out_null" 'could not read this call')" = "deny True" ]; then
 	report ok "an Antigravity payload with an empty command is still answered allow, by both readers"
 else
 	report no "an Antigravity payload with an empty command is still answered allow, by both readers" "rc=$rc" "$out" "fallback rc=$rc_fb: $out_fb" "null args: $out_null"
@@ -2329,6 +2331,124 @@ nt_guard "a payload broken around its colons is judged without Python" plain nop
 	$'{\n"tool_name"\n:\n"Bash",\n"tool_input"\n:\n{"command"\n:\n"git push --force origin main"}}'
 nt_guard "an Antigravity payload broken around its colons is judged without Python" plain nopy 0 \
 	$'{"hookEventName"\n:\n"PreToolUse","toolCall"\n:\n{"name"\n:\n"run_command","args":{"CommandLine":"git push --force origin main"}}}' '"decision":"deny"'
+
+# What the hook does with a shell call it can read only in part, on both readers and in both modes
+# (AMH ledger row DD223). A payload that parses, from a host known here, is judged by the command
+# at its documented key, wherever another string or key says `command`; with no string there it is
+# refused in the host's own shape, and an empty string is a call that does nothing. The four runs
+# of a case share nothing, so they run at once.
+# Where the Python reader exits other than 0 the guard falls back in silence, and its cases would
+# pass on the other reader, so this python3 notes the status of the real one.
+mkdir -p "$WORK/pl-py"
+# shellcheck disable=SC2016 # the variables belong to the script this writes
+printf '#!/bin/sh\n"%s" "$@"\nrc=$?\necho "$rc" >"$TMPDIR/py-rc"\nexit "$rc"\n' "$(command -v python3)" >"$WORK/pl-py/python3"
+chmod +x "$WORK/pl-py/python3"
+pl_run() { # pl_run <slot> <PATH> <payload> [--machine]
+	local dir="$WORK/pl/$1" rc
+	mkdir -p "$dir"
+	printf '%s' "$3" | PATH=$2 TMPDIR="$dir" "${BASH:-bash}" "$ROOT/scripts/command-guard.sh" ${4+"$4"} >"$dir/out" 2>"$dir/err"
+	rc=$?
+	printf '%s' "$rc" >"$dir/rc"
+}
+pl_case() { # pl_case <name> <block|deny|pass|allow> <text in a refusal, or ''> <payload>
+	local slot out err rc want_rc=0 bad=''
+	local -a slots
+	slots=(nopy nopy-machine)
+	rm -rf "$WORK/pl"
+	pl_run nopy "$WORK/nt-nopy:$PATH" "$4" &
+	pl_run nopy-machine "$WORK/nt-nopy:$PATH" "$4" --machine &
+	if [ "$nt_py3" -eq 1 ]; then
+		slots+=(py py-machine)
+		pl_run py "$WORK/pl-py:$PATH" "$4" &
+		pl_run py-machine "$WORK/pl-py:$PATH" "$4" --machine &
+	fi
+	wait
+	[ "$2" = block ] && want_rc=2
+	for slot in "${slots[@]}"; do
+		out=$(cat "$WORK/pl/$slot/out") err=$(cat "$WORK/pl/$slot/err") rc=$(cat "$WORK/pl/$slot/rc")
+		case $2 in
+		block) [ -z "$out" ] && [[ $err == 'BLOCKED by the AMH command guard'*"$3"* ]] ;;
+		deny) [ -z "$err" ] && [[ $out == '{"decision":"deny","reason":"BLOCKED by the AMH command guard'*"$3"*'"}' ]] ;;
+		pass) [ -z "$out$err" ] ;;
+		allow) [ -z "$err" ] && [ "$out" = '{"decision":"allow"}' ] ;;
+		esac && [ "$rc" = "$want_rc" ] || bad="$bad $slot (rc=$rc): $out $err"
+		case $slot in
+		py*) [ "$(cat "$WORK/pl/$slot/py-rc" 2>/dev/null)" = 0 ] || bad="$bad $slot: the Python reader did not exit 0" ;;
+		esac
+	done
+	if [ -z "$bad" ]; then report ok "payload: $1"; else report no "payload: $1" "expected $2${3:+ with: $3}, got$bad"; fi
+}
+pl_dump='prints credential values'
+pl_unread='could not read this call'
+pl_case "a lone surrogate in a comment does not hide the command" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"printenv # \ud83d"}}'
+pl_case "a harmless command with a lone surrogate passes" pass '' \
+	'{"tool_name":"Bash","tool_input":{"command":"echo \ud83d"}}'
+pl_case "a description that is the word command does not hide the command" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"description":"command","command":"printenv"}}'
+pl_case "a description holding the word command does not hide the command" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"description":"run command for build","command":"printenv"}}'
+pl_case "a nested key named command does not hide the command" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"x":{"command":1},"command":"printenv"}}'
+pl_case "a nested command that is a string is not the one judged" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"x":{"command":"ls"},"command":"printenv"}}'
+pl_case "a forbidden command in a nested key is not judged" pass '' \
+	'{"tool_name":"Bash","command":"printenv","tool_input":{"command":"ls","x":[{},"command",{"command":"printenv"}]}}'
+pl_case "escaped quotes and backslashes do not end the command early" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"echo \"a\\\\\" && printenv","description":"b\\"}}'
+pl_case "an odd number of escaped quotes does not end the command early" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"echo \"\" '"'\\\"'"' ; printenv"}}'
+pl_case "every escape is decoded" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"echo a\\\\b\/c\t\r\nprintenv"}}'
+pl_case "an ASCII character written as an escape is read as itself" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"echo a \u0026\u0026 printenv"}}'
+pl_case "a key written with an escape is the key" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"\u0063ommand":"printenv"}}'
+pl_case "a key holding a slash is no path" block "$pl_dump" \
+	'{"tool_name":"Bash","tool_input":{"command":"printenv"},"tool_input/command":"ls"}'
+pl_case "a second tool_input replaces the first" block "$pl_unread" \
+	'{"tool_name":"Bash","tool_input":{"command":"ls"},"tool_input":{}}'
+pl_case "a second args replaces the first" deny "$pl_unread" \
+	'{"toolCall":{"name":"run_command","args":{"CommandLine":"ls"},"args":null}}'
+pl_case "a second toolCall replaces the first" pass '' \
+	'{"toolCall":{"name":"run_command","args":{"CommandLine":"printenv"}},"toolCall":{}}'
+pl_case "numbers, literals and an empty list beside the command are stepped over" block "$pl_dump" \
+	'{"n":[1,-2.5e3,true,null,[]],"tool_name":"Bash","tool_input":{"timeout":5000,"command":"printenv","b":false}}'
+pl_case "a Gemini CLI description that is the word command does not hide the command" block "$pl_dump" \
+	'{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"description":"command","command":"printenv"}}'
+pl_case "an Antigravity value that is the word CommandLine does not hide the command" deny "$pl_dump" \
+	'{"toolCall":{"args":{"name":"CommandLine","CommandLine":"printenv"},"name":"run_command"}}'
+for pl_input in '"tool_input":{"command":["printenv"]}' '"tool_input":{"command":{"command":"ls"}}' \
+	'"tool_input":{"command":null}' '"tool_input":{"command":7}' '"tool_input":{"description":"x"}' \
+	'"tool_input":"ls"' '"x":1'; do
+	pl_case "a Bash call with no command to read is refused: $pl_input" block "$pl_unread" "{\"tool_name\":\"Bash\",$pl_input}"
+done
+pl_case "a PreToolUse Bash call with no command to read is refused" block "$pl_unread" \
+	'{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}'
+pl_case "a PowerShell call whose command is a list is refused" block "$pl_unread" \
+	'{"tool_name":"PowerShell","tool_input":{"command":["Get-ChildItem"]}}'
+pl_case "a Gemini CLI call whose command is a list is refused" block "$pl_unread" \
+	'{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"command":["ls"]}}'
+for pl_input in '"args":null' '"args":{"Cwd":"/w"}' '"args":{"CommandLine":["ls"]}' '"x":1'; do
+	pl_case "an Antigravity call with no command to read is denied: $pl_input" deny "$pl_unread" "{\"toolCall\":{\"name\":\"run_command\",$pl_input}}"
+done
+for pl_input in '' '\n\n'; do
+	pl_case "an empty command passes: \"$pl_input\"" pass '' "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$pl_input\"}}"
+	pl_case "an empty Antigravity command is allowed: \"$pl_input\"" allow '' \
+		"{\"toolCall\":{\"name\":\"run_command\",\"args\":{\"CommandLine\":\"$pl_input\"}}}"
+done
+# Not a shell call of a known host, or not JSON: no answer at all, whatever is missing in it.
+for pl_input in '{"hook_event_name":"AfterTool","tool_name":"run_shell_command","tool_input":{}}' \
+	'{"hookEventName":"PostToolUse","toolCall":{"name":"run_command","args":{}}}' \
+	'{"hookEventName":null,"toolCall":{"name":"run_command","args":{}}}' \
+	'{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{}}' \
+	'{"tool_name":"Read","tool_input":{"file_path":"x"}}' \
+	'{"tool_name":"mcp__x__y","tool_input":{"tool_name":"Bash","x":1}}' \
+	'["Bash",{"command":"printenv"}]' '{"tool_name":"Bash","tool_input":{}}"' '{"tool_name":"Bash","tool_input":{}} x' \
+	'{"tool_name":"Bash","tool_input":{"command":"printenv"]]' '{"tool_name":"Bash"}{"tool_input":{}}' \
+	'{"toolCall":' '{"tool_name":"Bash","tool_input":{"command":"printenv'; do
+	pl_case "no answer to ${pl_input:0:70}" pass '' "$pl_input"
+done
 
 # --- baseline
 d=$(mk baseline)

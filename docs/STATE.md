@@ -28,7 +28,7 @@ that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
   plan runner in its §4 order; its Status names the next unit. G9a's commands are in
-  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: ten with an approved unit, four
+  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: nine with an approved unit, five
   parked and seven fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -88,74 +88,18 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
-- 2026-12-26 — **Command-guard gap plan G19: `cmd /c "rd,/s,/q,C:\"`, `cmd //c"rd …"` no longer hide a deletion, `\*` there is denied for good, and `echo "${x:-"a <<EOF"}"`
-  is not refused; three misreadings found beside them are unit G25** (**DD-222**).
-- 2026-12-26 — **Command-guard gap plan G18b: in PowerShell an empty here-string, `-Path:C:\` in front of a pipe, `\*` and
-  `\Users`, and `pwsh -Exec Bypass -Command` no longer hide a deletion from the command guard; two misses found beside them are unit G24** (**DD-221**).
-- 2026-12-26 — **Command-guard gap plan G18a: a redirection in a PowerShell command, glued, in front or `2>&1`, no longer
-  hides the command or its target from the command guard** (**DD-220**).
-- 2026-12-26 — **Command-guard gap plan G9a: `rm -r` is judged as `rm -rf` is, a Windows path under a second `git -C` is
-  read as it stands, and `python3.12` and `pypy3` are interpreters like `python3`** (**DD-219**).
-- 2026-12-26 — **The long-escape fixture's time limit is 60 seconds, not 30: a slow CI host took 30, and the same commit passed on a rerun.**
-- 2026-12-26 — **Command-guard gap plan G17: a quote left open inside backticks ends with them, so it no longer hides the
-  rest of the command from the command guard; a miss found beside it, a line end escaped at the very end, is unit G23** (**DD-218**).
-- 2026-12-26 — **Command-guard gap plan G20: a git option whose value is the next word, `--attr-source HEAD` for one, no
-  longer hides the verb from the command guard** (**DD-217**).
-- 2026-12-26 — **Command-guard gap plan G16: an unquoted `$(…)`, `<(…)`, `>(…)` or backtick pair no longer hides the words
-  behind it from the command guard** (**DD-216**).
-- 2026-12-26 — **The command guard's self-test no longer spends the session's own `.env` advisory** (**DD-215**).
-- 2026-12-26 — **Command-guard gap plan G2: the pre-push rail refuses a forced push over a remote tip the clone never
-  fetched, no longer needs the guard's execute bit, and `session-start.sh` updates a hook AMH wrote** (**DD-214**).
-- 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and made ready for the plan runner: forks to Gemini 4
-  Carbon, every review Neon's, findings F9 to F11 now units G20 to G22; its Owner-queue item is closed** (**DD-213**).
-- 2026-12-26 — **The finished cc-safety-net plan moved to `docs/history/`, its reports and corpora with it; its outcomes
-  are ledger rows** (**DD-196** to **DD-212**).
-- 2026-12-25 — **Cc-safety-net plan N7b, its last unit: the command guard judges the string behind `bash -c` as a command of
-  its own, two levels deep; the plan is finished** (**DD-210** to **DD-212**).
-- 2026-12-25 — **Cc-safety-net plan N7a: `shell_string` in the command guard extracts the program behind `bash -c`
-  with its inner quotes kept; no rail reads it yet, so no verdict changes** (**DD-209**).
-- 2026-12-25 — **Cc-safety-net plan N9b: `git stash clear`, `git reflog delete`, `git reflog expire` with an immediate
-  expiry and `git gc --prune=now` get a one-time advisory** (**DD-208**).
-- 2026-12-25 — **Cc-safety-net plan N9a: `dd` and `mkfs` on a device, and `rsync --delete` onto a destination that is
-  unknown, `/` or a home directory, get a one-time advisory** (**DD-207**).
-- 2026-12-25 — **Cc-safety-net plan N5: `git checkout -- .`, `git checkout -f` with no revision and
-  `--pathspec-from-file` get the one-time advisory `git restore .` gets** (**DD-206**).
-- 2026-12-25 — **Cc-safety-net plan N2a: `git -C repo reset --hard`, with no revision, gets the one-time advisory the
-  bare command gets, and `git -C . reset --hard HEAD~1` no longer does** (**DD-205**).
-- 2026-12-25 — **Cc-safety-net plan N4b: the login and token files of other coding agents and command-line tools, 29
-  entries, are refused by the command guard and the Claude adapter's `Read` rails** (**DD-204**).
-- 2026-12-25 — **Cc-safety-net plan N6b: `curl` or `wget` of a cloud metadata path that returns a credential is
-  refused** (**DD-203**).
-- 2026-12-25 — **Cc-safety-net plan N3: a listed secret file that `curl`, `wget`, `scp` or `rsync` sends or fetches is
-  refused, as a copy by `cp` was** (**DD-202**).
-- 2026-12-25 — **Cc-safety-net plan N4a: 40 entries for credential stores checked against vendor sources, 29 admitted for the
-  command guard and 11 deferred** (**DD-201**).
-- 2026-12-25 — **Cc-safety-net plan N6a: the metadata endpoints that return a credential, from vendor sources, and
-  the public reports of an agent reading one** (**DD-200**).
-- 2026-12-25 — **Cc-safety-net plan N2: its verdict table run against the command guard, 2,571 of 6,983 rows
-  compared; two defects in reading git's options, one now unit N2a, one the gap plan's F9** (**DD-199**).
-- 2026-12-25 — **G1, one Neon review of the cc-safety-net plan and the command-guard gap plan, folded into both:
-  the first is rev 3 with N4 split and N6b, N9a and N9b promoted, the second rev 2, for the owner to
-  decide** (**DD-198**).
-- 2026-12-25 — **The cc-safety-net plan adopted and made ready for the plan runner: G1 first, then N2 to
-  N7b, forks to Gemini 4 Carbon; Neon reviews and Codex is not used; the command-guard gap plan stays
-  a draft** (**DD-196**, **DD-197**).
-- 2026-12-24 — **Constitution-cost queue item closed on the owner's answer: the next replay round is not
-  run and the full constitution stays; what the replay left unsettled stays unsettled** (**DD-195**).
-- 2026-12-24 — **Constitution replay, middle arm: 10% and 16% of the extra spend, guards green, the claim
-  not shown; the kit and results are in `docs/history/2026-12-24-constitution-replay/`** (**DD-195**).
-- 2026-12-24 — **The finished spill-guard plan moved to `docs/history/`; its outcomes are ledger rows** (**DD-173** to
-  **DD-194**).
-- 2026-12-24 — **Spill-guard plan S3b, its last unit: `redact.sh` recognises Slack's `xapp-`,
-  `xoxe.xapp-` and `xwfp-` tokens, a bare `xapp-` only with a number behind it; the plan is
-  finished and its four deferred units are ledger rows** (**DD-190** to **DD-194**).
-- 2026-12-24 — **Spill-guard plan S3: `redact.sh` recognises `ABIA`, `ACCA`, `xoxe-` and the OpenAI key with
-  a marker in it, and leaves DNA alone; Slack's `xapp-` and `xwfp-`, still missed, are the plan's finding
-  F11, unit S3b; the unreleased draft goes from 18.0.2 to MINOR 18.1.0** (**DD-189**).
-- 2026-12-22 through 2026-12-24 — **The 18.0.2 draft, folded: spill-guard plan S1, S1b, S1c, S1d, S1e,
-  S2, S2b, S6a, S6d, S6e and S6f, the two fixes for hosts where bash cannot write a temporary file, the
-  owner's advance approval of finding units and its end point, and the `amh-v18.0.1` queue item
-  closed** (**DD-173** to **DD-188**).
+- 2026-12-26 — **Command-guard gap plan G3: the hook refuses a shell call whose command it cannot read, and a lone surrogate
+  or a description that is the word `command` no longer hides one** (**DD-223**).
+- 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and its first eight code units, folded: G2, G16, G20,
+  G17, G9a, G18a, G18b and G19, with their findings filed as units G20 to G25; the self-test no longer spends the
+  session's `.env` advisory, and the long-escape fixture's limit is 60 seconds** (**DD-213** to **DD-222**).
+- 2026-12-25 through 2026-12-26 — **The cc-safety-net plan, folded: G1's review of both guard plans, units N2 to N9b, and
+  the plan moved to `docs/history/` with its reports and corpora** (**DD-196** to **DD-212**).
+- 2026-12-22 through 2026-12-24 — **The 18.0.2 draft that became MINOR 18.1.0, folded: the spill-guard plan, finished and moved to
+  `docs/history/`, the two fixes for hosts where bash cannot write a temporary file, the owner's advance approval of finding
+  units and its end point, and the `amh-v18.0.1` queue item closed; the constitution replay's middle arm did not show the
+  claim, and the owner closed that item with the full constitution kept** (**DD-173** to **DD-195**; the replay kit in
+  `docs/history/2026-12-24-constitution-replay/`).
 - 2026-12-06 through 2026-12-14 — **The 18.0.1 train, folded: PATH shims that loop on a wrapper, a
   flaking queue-item case, scenario 04 under a host `tar` stand-in, the Freehand preprint and the two
   replays behind the queue item on the constitution's cost, and the `amh-v18.0.0` queue item

@@ -13,7 +13,8 @@
 > **G18a is done (2026-12-26).** It added no finding.
 > **G18b is done (2026-12-26).** It added findings F17 and F18, now unit G24.
 > **G19 is done (2026-12-26).** It added findings F19 to F21, now unit G25.
-> The next unit is G3.
+> **G3 is done (2026-12-26).** It added no finding. F2's case (b) stays open in §8.
+> The next unit is G15.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -616,7 +617,7 @@ other rails behind `cmd /c` (`cmd /c "git push --force …"`), a widening, which
 **Acceptance.** Each §3.13 `cmd` row but that one reaches its control's verdict, the last row is ALLOW, and every
 existing fixture passes unchanged. It reaches machine mode.
 
-#### G3 — the hook judges every shell payload it is handed, or says that it could not (defect and widening)
+#### G3 — the hook judges every shell payload it is handed, or says that it could not (defect and widening): done 2026-12-26
 
 It covers what §3.2 measured on Linux; **DD-069**'s code-page half stays closed (**DD-106**).
 
@@ -958,8 +959,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: ten with an approved unit
-(F2(a) is G3, F4 G15, F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), seven fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: nine with an approved unit
+(F4 G15, F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), seven fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -971,7 +972,7 @@ the owner's adoption on 2026-12-26 approved it.
 - **F2 — whether the command guard's stand-down exits answer Antigravity.** An unreadable
   payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25).
   Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no output means
-  open. **Disposition:** case (a) is in unit G3; case (b)
+  open. **Disposition:** case (a) was fixed on 2026-12-26 by G3 (**DD-223**); case (b)
   stays open and reopens when a session observes Antigravity's payloads. It is none of the four fork kinds: nothing is
   built for (b) until then.
 - **F3 — commands where bash cannot write a temporary file (2026-12-22).** The guard splits a

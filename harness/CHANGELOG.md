@@ -169,6 +169,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
 - **A quote inside `"${…}"` is read as bash reads it when the guard looks for heredocs.** `echo "${x:-"a <<EOF"}"` opens no heredoc and was refused as one
   that never ends; and where a later line happened to match, the lines up to it were not judged. A single quote there is plain
   text to `sh` and not to bash, so a command that has one is judged both ways and the stricter verdict wins.
+- **The hook judges every shell call it can read, and refuses one it cannot,** in machine mode too. A `command` that held half
+  of a surrogate pair, `printenv # \ud83d`, passed unjudged. Without a working Python 3 the guard also lost a command that stood behind a description that was
+  exactly `command`, or behind a nested key of that name; it now takes the key at its documented place, and reads `\u0026` as `&`. A shell call from
+  Claude Code, Codex, the Gemini CLI or Antigravity whose command is missing, `null` or a list used to pass and is now refused, because nothing in
+  it was judged; if your host sends such calls, report it. An empty command passes, and another tool's or event's payload and text that is
+  not JSON get no answer, as before. Without Python, an object cut off behind its command is no longer read, and a comma too many in one is overlooked.
 - **Two more spellings of a deletion are read.** `git -C sub -C 'C:\Users\me' clean -fdx` got an advisory, because the guard joined
   the Windows path to the directory before it; it is now denied for good, as with a path that starts with `/`. And
   `python3.12 -c "shutil.rmtree(d)"`, `pypy3` and any other listed interpreter with a version in its name get
