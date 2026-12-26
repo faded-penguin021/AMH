@@ -124,8 +124,18 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   pre-push hook as its target is advised as `rm >` was. Text behind
   `echo &>log` is no longer refused, since bash only prints it, and `git push … {fd}>log` is no
   longer read as naming a second ref. A shell without `&>`, such as `dash`, runs that text as a
-  command. A substitution without double quotes, as in `git -C $(pwd) push --force`, still
-  hides the words after it.
+  command.
+- **A substitution without double quotes no longer hides the words after it.** `git -C "$(pwd)" push
+  --force` was refused and `git -C $(pwd) push --force` passed, because the guard took the words behind
+  the `)` for a command of their own. `$(…)`, `<(…)`, `>(…)` and backticks now read as one unknown word of the
+  command around them, as an unexpanded variable does, and the command inside is judged as before. So
+  `cat $(pwd)/.netrc` is refused, `rm -rf $(cat list) ~` is denied for good, and `git -C $(pwd) reset --hard`
+  is advised. The other way round, `echo $(date) printenv`, `export $(cat vars)` and `git push -u origin
+  $(git branch --show-current)` are no longer refused, and `rm -rf ~/$(cat name)` gets the one-time
+  advisory in place of the permanent denial, as `rm -rf ~/$NAME` does. In a command that holds a `#` or a
+  `case`, where the guard can misplace the end of a substitution, the words behind one are still
+  judged as a command too. The advisory of a deletion with a
+  substitution among its targets clears on a rerun of the same command text only.
 - **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
   .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
   read the redirection as part of the hook's name, or as the program. They now get the one-time

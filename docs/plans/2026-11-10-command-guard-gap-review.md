@@ -6,7 +6,8 @@
 > **G0 is done (2026-11-10).**
 > **G1 is done (2026-12-25).**
 > **G2 is done (2026-12-26).**
-> The next unit is G16.
+> **G16 is done (2026-12-26).**
+> The next unit is G20.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -525,7 +526,7 @@ of its own; G1 is its review.
 shallow and for a partial clone separately; a `git fetch --depth=1` turns a full clone into a shallow one. The
 wrapper tests that the script is a readable file.
 
-#### G16 — an unquoted substitution does not hide the words after it (defect)
+#### G16 — an unquoted substitution does not hide the words after it (defect): done 2026-12-26
 
 This is §8's finding F5, moved here from the spill-guard plan's unit S6g. `split_segments` ends a segment at `$(`, `` ` ``,
 `<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
@@ -921,8 +922,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. Fifteen findings: ten with an approved unit (F1 is G17,
-F2(a) G3, F4 G15, F5 G16, F6 G18a, F7 G18a and G18b, F8 G19, F9 G20, F10 G21, F11 G22), one fixed, four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. Fifteen findings: nine with an approved unit (F1 is G17,
+F2(a) G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F9 G20, F10 G21, F11 G22), two fixed (F5 by G16), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -954,7 +955,7 @@ the owner's adoption on 2026-12-26 approved it.
   own name (`cat id\_rsa`) also passes and is evasion, not a mistake, as the script's header says of
   `r\m`. It is none of the four fork kinds: the change is reversible, `split_words` is the precedent,
   the version would be a PATCH like S1e's, and no process changes.
-- **F5 — an unquoted substitution (2026-12-24; the spill-guard plan's F10), a proposed unit, G16.** An unquoted substitution hides the words
+- **F5 — an unquoted substitution (2026-12-24; the spill-guard plan's F10): fixed by G16, 2026-12-26 (**DD-216**).** An unquoted substitution hides the words
   after it. Measured with `--command`: `git -C "$(pwd)" push --force origin main` is refused, and
   `git -C $(pwd) push --force origin main`, the same with backticks, `cat $(true) ~/.netrc` and
   `git > >(tee log) push --force origin main` exit 0, before S6e and after it. The first is an ordinary

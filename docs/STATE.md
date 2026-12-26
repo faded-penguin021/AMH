@@ -27,8 +27,8 @@ Live plans, each in `docs/plans/`, where a unit starts only on the owner's expli
 that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
-  plan runner in its §4 order; its Status names the next unit. 15 findings listed: ten with an approved unit, four
-  parked and one fixed.
+  plan runner in its §4 order; its Status names the next unit. 15 findings listed: nine with an approved unit, four
+  parked and two fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -87,6 +87,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Command-guard gap plan G16: an unquoted `$(…)`, `<(…)`, `>(…)` or backtick pair no longer hides the words
+  behind it from the command guard** (**DD-216**).
 - 2026-12-26 — **The command guard's self-test no longer spends the session's own `.env` advisory** (**DD-215**).
 - 2026-12-26 — **Command-guard gap plan G2: the pre-push rail refuses a forced push over a remote tip the clone never
   fetched, no longer needs the guard's execute bit, and `session-start.sh` updates a hook AMH wrote** (**DD-214**).

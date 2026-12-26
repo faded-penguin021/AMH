@@ -81,9 +81,7 @@
 #     `--request-target`; an address held in a file (`curl -K`, `wget -i`); an ID for ECS's version
 #     1 path given outside the URL (`-G -d id=…`, `--url-query`); an address or a path built from a
 #     variable, but for `$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` behind its literal host; a `{a,b}`
-#     glob in the URL; a percent-encoded path and any other spelling of the IP address; a role name
-#     from an unquoted `$(…)` or from backticks, where the splitter ends the word before the name,
-#     so that it reads as the listing; Google's `?recursive=true` listing, which one third party
+#     glob in the URL; a percent-encoded path and any other spelling of the IP address; Google's `?recursive=true` listing, which one third party
 #     reports to hold a token and no vendor page read settles; and other clouds. This too is a list
 #     and no network limit.
 #   * INTERPRETERS. The secret-file scanners recognise a file read through an enumerated
@@ -195,6 +193,16 @@
 #     Named here rather than fixed because closing it means the walkers recursing into `$(`
 #     while still treating ordinary quoted prose as data, which is a bigger change than the
 #     backslash rule beside it and belongs to whoever takes it (AMH ledger row DC028).
+#   * AN UNQUOTED SUBSTITUTION IS ONE UNKNOWN WORD. The command inside `$(…)`, `<(…)`, `>(…)` or
+#     backticks is judged, and so is the command around it, with the substitution read as an
+#     unexpanded variable is: `git -C $(pwd) push --force` is refused (AMH ledger row DD216). What it
+#     prints is not known, so `git $(echo push) --force`, and `git $(true) push --force`, whose verb
+#     may not stand where it looks to, pass as `git $X push --force` does. Refusals show it as `$()`.
+#     Leading a command it is stepped over, and what follows is judged as the command. `export
+#     $(cat vars)` and `set $(cat vars)` pass, though they dump the environment when it prints
+#     nothing. In a command that holds a `#` or the letters `case`, the words behind a substitution are judged as a
+#     command of their own too, so `echo $(date) printenv # x` is refused though it only prints. An
+#     escaped backtick inside backticks opens nothing here, so what it runs is not judged.
 #   * HEREDOCS AND LONG LINES. `cmd <<EOF` hides its body until the delimiter, and the
 #     window-based scanners give up past `CHAR_LOOKAHEAD` characters — a variable name or
 #     redirection target longer than the window is not classified. A body ENDS where bash ends
@@ -226,7 +234,7 @@
 #     used to refuse only through a misread body can now pass.
 #   * COMMENTS ARE READ TWICE, AND THE STRICTER VERDICT WINS. A command with a `#` in it is
 #     judged once with its comments as text, as before, and once with each comment inert, its
-#     quotes deleted, so `echo a # don't⏎printenv` is refused (see COMMENT_READING). Neither
+#     quotes deleted and its backticks opening nothing, so `echo a # don't⏎printenv` is refused (see COMMENT_READING). Neither
 #     reading drops a comment, so its text is judged as it always was, and a quote no longer
 #     hides any of it: `echo a # ; printenv` and `echo a # " < id_rsa` are refused. Where the
 #     walkers misread the quotes around a `#` — they do not nest the quotes inside `"$(…)"` —
@@ -234,8 +242,8 @@
 #     `echo "$(printf "fix #1")" "; printenv "`. What neither reading catches is what the
 #     first already let through: a comment inside `"$(…)"`, where no walker looks (the `"$(…)"`
 #     bullet above). The second reading costs a second run of every rail on any command whose
-#     comments, outside heredoc bodies, hold a quote: measured on one host, 3.2s became 7.9s
-#     for 32 KB of such lines, against a hook timeout of ten (AMH ledger row DD056).
+#     comments, outside heredoc bodies, hold a quote or a backtick: measured on one host with quotes,
+#     3.2s became 7.9s for 32 KB of such lines, against a hook timeout of ten (AMH ledger row DD056).
 #   * A QUOTE INSIDE BACKTICKS. Bash ends a backtick substitution at the first unescaped
 #     backtick, quotes or not; every walker here reads a `'` inside one as opening a string, so
 #     `` echo `echo 'x`; printenv `` passes.
@@ -1122,7 +1130,7 @@ comment_starts_after() { # comment_starts_after <the character before the `#`>
 # Every command with a `#` in it is read TWICE, and the stricter verdict wins (`check_command`).
 # Reading 1 keeps every comment as text with its quotes live: its verdicts are those the guard
 # gives with no comment read at all, so whatever that refuses stays refused. Reading 2 makes each
-# comment inert — `join_continuations` deletes its quotes and `heredoc_walk` opens no body on a
+# comment inert — `join_continuations` deletes its quotes, makes a `;` of each backtick, and `heredoc_walk` opens no body on a
 # `<<` inside it — so `echo a # don't⏎printenv` is judged. Neither reading is safe alone. The
 # walkers misplace comments (no walker nests the quotes inside `"$(…)"`), and a misplaced
 # comment made inert can turn a later closing quote into an opener and hide what follows it:
@@ -1164,7 +1172,9 @@ COMMENT_READING=1
 # deleting is bash's own quote removal: where the region is really code — the walkers misplace
 # comments, `"$(printf "fix #1")"` above all — `"printenv"` still reads as `printenv`.
 # Nothing else in the region goes, so a misplaced comment keeps its commands in view (AMH
-# ledger row DD055).
+# ledger row DD055). A backtick no backslash escapes becomes a `;`: it still ends a segment there,
+# and no longer opens a substitution. Left as it was, the one in `echo a # don`t` paired with the
+# first real one on a later line, and the command behind that one was read as a word of the `echo`.
 join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 	local s=$1
 	JOINED_COMMAND=$s
@@ -1183,7 +1193,7 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 	JOIN_MEMO_READING=$COMMENT_READING
 	JOIN_MEMO_INPUT=$s
 	JOIN_MEMO_OUTPUT=''
-	local i=0 n=${#s} c q='' start=0 out='' prev=' ' parameter_depth=0 kept
+	local i=0 n=${#s} c q='' start=0 out='' prev=' ' parameter_depth=0 kept slashes
 	local wbase=0 wbuf='' wsafe=0
 	while [ "$i" -lt "$n" ]; do
 		if [ "$i" -ge "$wsafe" ]; then # windowed scan — see CHAR_WINDOW
@@ -1219,6 +1229,13 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 				while [ "${kept: -1}" = "\\" ]; do kept=${kept%?}; done
 				out+=$kept
 				start=$((i + 1))
+			elif [ "$COMMENT_READING" -eq 2 ] && [ "$c" = '`' ]; then
+				kept=${s:start:i-start}
+				slashes=${kept##*[!\\]}
+				if [ $((${#slashes} % 2)) -eq 0 ]; then
+					out+="$kept;"
+					start=$((i + 1))
+				fi
 			fi
 			prev=$c
 			i=$((i + 1))
@@ -1307,8 +1324,96 @@ ansi_quote_opens() { # ansi_quote_opens <index of the `$`> <the character after 
 	return 1
 }
 
+# --- substitutions ----------------------------------------------------------
+# A SUBSTITUTION IS A WORD OF THE COMMAND AROUND IT, and what is inside it a command of its own. An
+# unquoted `$(…)`, `<(…)`, `>(…)` or backtick pair gives both: the commands inside become segments,
+# and the segment around them goes on behind the close with SUBSTITUTION in the hole. Ended at the
+# `$(` instead, as it once was, the segment left the words behind to be judged as a command of their
+# own, and `git -C $(pwd) push --force origin main` was a command named `push` (AMH ledger row DD216).
+#
+# SUBSTITUTION holds a `$`, so what is unknown stays unknown, and no blank, quote, `<` or `>`, so
+# every walker behind takes it for part of one word. Its `$(` says it is no variable, and in bash
+# the text is a substitution that prints nothing. It stands for an unknown number of words, none
+# included, so where it leads a command the walks to the command word step over it and judge what follows.
+#
+# The walk keeps one level per open substitution: `kinds` has `s` or `b` (a backtick) for each, and
+# `leads`, `slots`, `nests`, `parameter_depths` and `brace_depths` hold the state of the level around it. `lead`
+# is the text of the current segment in front of `start`, once it holds a substitution, and `slot`
+# the place in the list the segment took when its first one opened, so that segments stand in the
+# order they begin. `nest` has a `(` for each open paren and a `c` for each open `case`, because the
+# `)` of a `case` pattern closes no substitution. At the end of the text an open level leaves every
+# segment behind it standing on its own.
+#
+# A level closed too early would hide a command, by gluing text that runs to the command around it:
+# `echo $(case a in a|esac) printenv;; esac)`, or `case x in # $(⏎x) printenv;; esac`, where a comment
+# opened it. Only a `case` and a comment can misplace a close, so in a text that holds a `#` or the
+# letters `case`, `doubt` is 1 and the words behind each close, from `behind` on, are a segment of
+# their own as well. The cost is a refusal of such words where they are only data.
+#
+# These four are parts of `split_segments` and work on its locals.
+# shellcheck disable=SC2016 # the text itself, never expanded
+SUBSTITUTION='$()'
+end_segment() { # end_segment <index the segment ends at>
+	if [ "$slot" -ge 0 ]; then
+		out[slot]=$lead${s:start:$1-start}
+		[ "$doubt" -eq 0 ] || out+=("${s:behind:$1-behind}")
+		lead=''
+		slot=-1
+	else
+		out+=("${s:start:$1-start}")
+	fi
+}
+enter_substitution() { # enter_substitution <s|b> <index it opens at> <index its text starts at>
+	lead+=${s:start:$2-start}$SUBSTITUTION
+	if [ "$slot" -lt 0 ]; then
+		slot=${#out[@]}
+		out+=('')
+	elif [ "$doubt" -eq 1 ]; then
+		out+=("${s:behind:$2-behind}")
+	fi
+	leads[level]=$lead
+	slots[level]=$slot
+	nests[level]=$nest
+	parameter_depths[level]=$parameter_depth
+	brace_depths[level]=$brace_depth
+	level=$((level + 1))
+	kinds+=$1
+	lead=''
+	slot=-1
+	nest=''
+	parameter_depth=0
+	brace_depth=0
+	start=$3
+}
+leave_substitution() { # leave_substitution <index the text behind it starts at>
+	level=$((level - 1))
+	kinds=${kinds%?}
+	lead=${leads[level]}
+	slot=${slots[level]}
+	nest=${nests[level]}
+	parameter_depth=${parameter_depths[level]}
+	brace_depth=${brace_depths[level]}
+	start=$1
+	behind=$1
+}
+# Whether a `case` behind this text of its segment can be the reserved word: only reserved words and
+# their options stand in front. Yes too often only leaves a level open.
+case_may_start() { # case_may_start <the segment in front of the word>
+	local text=$1
+	while :; do
+		text=${text#"${text%%[![:space:]]*}"}
+		case $text in
+		'') return 0 ;;
+		if[[:space:]]* | then[[:space:]]* | else[[:space:]]* | elif[[:space:]]* | while[[:space:]]* | until[[:space:]]* | \
+			do[[:space:]]* | '!'[[:space:]]* | time[[:space:]]* | coproc[[:space:]]* | -*[[:space:]]*) text=${text#*[[:space:]]} ;;
+		*) return 1 ;;
+		esac
+	done
+}
+
 # --- segment splitting ------------------------------------------------------
-# Emit one line per simple-command segment, splitting on UNQUOTED shell operators.
+# Collect one entry per simple-command segment, splitting on UNQUOTED shell operators; a segment
+# goes on behind a substitution in it (see SUBSTITUTION).
 # Quoted regions stay inside their segment and are therefore never a leading command.
 #
 # Slices, never accumulates: `seg+=$c` per character reallocates the segment on
@@ -1319,6 +1424,9 @@ split_segments() { # sets SEGMENTS
 	join_continuations "$1"
 	local s=$JOINED_COMMAND
 	local i=0 n=${#s} c q='' ansi=0 pair=-1 start=0 parameter_depth=0 brace_depth=0 group op=-2
+	local lead='' slot=-1 kinds='' nest='' level=0 behind=0 doubt=0 word
+	case $s in *'#'* | *case*) doubt=1 ;; esac
+	local leads=() slots=() nests=() parameter_depths=() brace_depths=()
 	SEGMENTS=()
 	local wbase=0 wbuf='' wsafe=0
 	local out=()
@@ -1367,7 +1475,7 @@ split_segments() { # sets SEGMENTS
 				i=$((i + 1))
 				continue
 			fi
-			out+=("${s:start:i-start}")
+			end_segment "$i"
 			start=$((i + 1))
 			brace_depth=0
 			;;
@@ -1379,14 +1487,64 @@ split_segments() { # sets SEGMENTS
 				i=$((i + 1))
 				continue
 			fi
-			out+=("${s:start:i-start}")
+			end_segment "$i"
 			start=$((i + 1))
 			brace_depth=0
 			;;
-		';' | $'\n' | '(' | ')' | '`')
-			out+=("${s:start:i-start}")
+		';' | $'\n')
+			end_segment "$i"
 			start=$((i + 1))
 			brace_depth=0
+			;;
+		'(')
+			if [ "$op" -eq $((i - 1)) ]; then
+				enter_substitution s $((i - 1)) $((i + 1)) # `<(` or `>(`
+			else
+				end_segment "$i"
+				start=$((i + 1))
+				brace_depth=0
+				[ "$level" -eq 0 ] || nest+='(' # only inside a substitution does its `)` need telling apart
+			fi
+			;;
+		')')
+			end_segment "$i"
+			case ${kinds: -1}$nest in
+			s) leave_substitution $((i + 1)) ;;
+			*)
+				start=$((i + 1))
+				brace_depth=0
+				nest=${nest%'('} # a `)` right inside a `case` ends a pattern and closes nothing
+				;;
+			esac
+			;;
+		'`')
+			# A backtick inside a backtick substitution ends it, whatever else is open in there.
+			case $kinds in
+			*b*)
+				end_segment "$i"
+				while [ "${kinds: -1}" != b ]; do
+					leave_substitution "$i"
+					end_segment "$i"
+				done
+				leave_substitution $((i + 1))
+				;;
+			*) enter_substitution b "$i" $((i + 1)) ;;
+			esac
+			;;
+		c)
+			if [ "$level" -gt 0 ]; then
+				case ${wbuf:i-wbase:5} in
+				case[[:blank:]] | case$'\n') [ "$slot" -ge 0 ] || ! case_may_start "${s:start:i-start}" || nest+=c ;;
+				esac
+			fi
+			;;
+		e)
+			if [ "${nest: -1}" = c ] && [ "$slot" -lt 0 ]; then
+				word=${s:start:i-start}
+				case ${wbuf:i-wbase:5} in
+				'esac' | 'esac'[[:space:]\;\&\|\)\<\>\`]) [ -n "${word//[[:space:]]/}" ] || nest=${nest%c} ;;
+				esac
+			fi
 			;;
 		' ' | $'\t') brace_depth=0 ;;
 		'{')
@@ -1408,7 +1566,7 @@ split_segments() { # sets SEGMENTS
 				esac
 				[ "$group" -eq 0 ] && [ "$i" -gt 0 ] && ! brace_word_start "${s:i-1:1}" && group=1
 				if [ "$group" -eq 0 ]; then
-					out+=("${s:start:i-start}")
+					end_segment "$i"
 					start=$((i + 1))
 				else
 					brace_depth=$((brace_depth + 1))
@@ -1426,7 +1584,7 @@ split_segments() { # sets SEGMENTS
 			elif [ "$i" -eq 0 ] || brace_word_start "${s:i-1:1}"; then
 				case ${s:i+1:1} in
 				' ' | $'\t' | $'\n' | '' | ';' | '&' | '|' | '(' | ')' | '<' | '>')
-					out+=("${s:start:i-start}")
+					end_segment "$i"
 					start=$((i + 1))
 					;;
 				esac
@@ -1434,9 +1592,8 @@ split_segments() { # sets SEGMENTS
 			;;
 		'$')
 			if [ "${wbuf:i-wbase+1:1}" = '(' ]; then
-				out+=("${s:start:i-start}")
+				enter_substitution s "$i" $((i + 2))
 				i=$((i + 1))
-				start=$((i + 1))
 			elif [ "${wbuf:i-wbase+1:1}" = '{' ]; then
 				parameter_depth=$((parameter_depth + 1))
 				i=$((i + 1))
@@ -1449,7 +1606,12 @@ split_segments() { # sets SEGMENTS
 		esac
 		i=$((i + 1))
 	done
-	out+=("${s:start}")
+	end_segment "$n"
+	# A substitution that never closed: the words behind it were judged as segments of their own.
+	while [ "$level" -gt 0 ]; do
+		leave_substitution "$n"
+		end_segment "$n"
+	done
 	# An ARRAY, not a delimited stream: a quoted NEWLINE stays inside its segment (a commit
 	# message body is one argument), where a newline-separated round-trip would re-split it — turning
 	# the body's second line into a leading command and blocking a commit on its own
@@ -2884,11 +3046,9 @@ needs_one_time_advisory() { # needs_one_time_advisory <name> <command>
 			# shellcheck disable=SC2016 # the example must print literally, unexpanded.
 			ADVISORY_REASON="$ADVISORY_REASON"' The paths this overwrites are not in the command: `--pathspec-from-file` reads them from a file, or from stdin for `-`, at run time. Before you rerun, print that list and look at `git diff -- <path>` for what it names. Rerunning clears this for this exact command text, and the same text run later acts on whatever the list holds by then.'
 		fi
-		if [ "${DESTRUCTIVE_XARGS:-0}" -eq 1 ] || [ "${DESTRUCTIVE_PATHSPEC_FILE:-0}" -eq 1 ]; then
-			if [ "${DESTRUCTIVE_UNKEYABLE:-0}" -eq 1 ]; then
-				# shellcheck disable=SC2016 # the backticked tool names must print literally.
-				ADVISORY_REASON="$ADVISORY_REASON"' No digest tool (`sha256sum`, `shasum` or `cksum`) was found to key this command on, so this advisory fires on every attempt and a rerun will not clear it: install one, or ask the owner.'
-			fi
+		if [ "${DESTRUCTIVE_UNKEYABLE:-0}" -eq 1 ]; then
+			# shellcheck disable=SC2016 # the backticked tool names must print literally.
+			ADVISORY_REASON="$ADVISORY_REASON"' No digest tool (`sha256sum`, `shasum` or `cksum`) was found to key this command on, so this advisory fires on every attempt and a rerun will not clear it: install one, or ask the owner.'
 		fi
 		if [ "${DESTRUCTIVE_POWERSHELL:-0}" -eq 1 ] &&
 			{ [ "$DESTRUCTIVE_ROOTISH" -eq 1 ] || [ "$DESTRUCTIVE_UNEXPANDED" -eq 1 ]; }; then
@@ -3111,6 +3271,7 @@ is_env_dump_builtin() {
 			*=*) return 1 ;;         # an assignment, not a dump
 			-*p* | -*x*) dump_flag=0 ;;
 			-*) ;;
+			"$SUBSTITUTION") ;; # may print nothing, so `export -p` is still a dump
 			*) operand=0 ;; # names a variable: prints that one, not the environment
 			esac
 		done
@@ -3375,7 +3536,15 @@ redirect_word() { # sets REDIRECT_WORD
 				ansi=0
 				;;
 			\\) k=$((k + 1)) ;;
-			'$') ansi_quote_opens "$k" "${r:k+1:1}" && qq="'" && ansi=1 && k=$((k + 1)) ;;
+			'$')
+				if [ "${r:k:${#SUBSTITUTION}}" = "$SUBSTITUTION" ]; then
+					k=$((k + ${#SUBSTITUTION} - 1))
+				elif ansi_quote_opens "$k" "${r:k+1:1}"; then
+					qq="'"
+					ansi=1
+					k=$((k + 1))
+				fi
+				;;
 			[[:space:]] | ';' | '|' | '&' | '<' | '>' | ')' | '(' | '`') break ;;
 			esac
 		fi
@@ -3696,7 +3865,7 @@ FETCHED_URLS=()
 #   * The path decides, and the query is dropped: `curl -G` can carry one in `-d`. ECS's version 1
 #     is the exception: its credential is named by the ID in the query, so a URL without one passes.
 #   * The AWS and Alibaba listing that ends at `security-credentials/` passes. It returns the
-#     role's name. Any text after it is a role, a variable or a quoted `$(…)` included.
+#     role's name. Any text after it is a role, a variable or a `$(…)` included.
 #   * Of a path held in a variable, only the one AWS's own instructions use is read, because its
 #     name says what it holds.
 #   * A Google account can be a `spiffe://` address with its slashes in the path, so the account is
@@ -3953,6 +4122,17 @@ env_prefix_width() {
 			*=*) ;; # the argument rides in this word
 			*) is_long_opt "$1" unset chdir argv0 && takes_arg=0 ;;
 			esac
+			;;
+		"$SUBSTITUTION"*)
+			# It often prints assignments, and may print nothing: read what is glued to it, or go on.
+			# With nothing behind it to run, this is still the dump.
+			rest=$1
+			while [ "${rest#"$SUBSTITUTION"}" != "$rest" ]; do rest=${rest#"$SUBSTITUTION"}; done
+			if [ -n "$rest" ]; then
+				shift
+				set -- "$rest" "$@"
+				continue
+			fi
 			;;
 		# A lone `-` (an alias for `-i`), `--`, and assignments.
 		- | *=*) ;;
@@ -4372,8 +4552,19 @@ check_segment() {
 	# `env FOO=1 git push --force` is judged as a git command, not an env dump.
 	while [ "$i" -lt "${#words[@]}" ]; do
 		w=${words[$i]}
-		case $w in *=*)
+		case $w in
+		"$SUBSTITUTION"*)
+			# It may print nothing, or words in front of the command: read what follows.
+			words[i]=${w#"$SUBSTITUTION"}
+			[ -n "${words[i]}" ] || i=$((i + 1))
+			continue
+			;;
+		*=*)
 			i=$((i + 1))
+			continue
+			;;
+		*"$SUBSTITUTION"*)
+			words[i]=${w//"$SUBSTITUTION"/} # `printenv$(true)` runs `printenv`
 			continue
 			;;
 		esac
@@ -4878,8 +5069,19 @@ leading_command() { # leading_command <segment> [1]
 	[ "${2:-0}" -eq 0 ] || LEADING_RAW=(${SPLIT_RAW[@]+"${SPLIT_RAW[@]}"})
 	while [ "$i" -lt "${#words[@]}" ]; do
 		w=${words[$i]}
-		case $w in *=*)
+		case $w in
+		"$SUBSTITUTION"*)
+			# It may print nothing, or words in front of the command: read what follows.
+			words[i]=${w#"$SUBSTITUTION"}
+			[ -n "${words[i]}" ] || i=$((i + 1))
+			continue
+			;;
+		*=*)
 			i=$((i + 1))
+			continue
+			;;
+		*"$SUBSTITUTION"*)
+			words[i]=${w//"$SUBSTITUTION"/} # `printenv$(true)` runs `printenv`
 			continue
 			;;
 		esac
@@ -5927,6 +6129,11 @@ record_destructive_targets() { # record_destructive_targets <kind> <operand>...
 	local feed=''
 	[ "${DESTRUCTIVE_VIA_PATHSPEC_FILE:-0}" -eq 0 ] || { DESTRUCTIVE_PATHSPEC_FILE=1; feed=pathspec-file; }
 	[ "${DESTRUCTIVE_VIA_XARGS:-0}" -eq 0 ] || { DESTRUCTIVE_XARGS=1; feed='xargs'; }
+	# So is an operand a substitution prints: only the command text says which it is, and
+	# `rm -rf $(cat a)` must not clear `rm -rf $(cat b)`.
+	if [ -z "$feed" ]; then
+		for w in "$@"; do case $w in *"$SUBSTITUTION"*) feed=substitution ;; esac done
+	fi
 	if [ -n "$feed" ]; then
 		local digest
 		fold_guarded_vars "${DESTRUCTIVE_COMMAND_TEXT:-}"
@@ -7425,8 +7632,19 @@ is_destructive_segment() {
 	# `xargs`, which leading_command does not.
 	while [ "$i" -lt "${#words[@]}" ]; do
 		w=${words[$i]}
-		case $w in *=*)
+		case $w in
+		"$SUBSTITUTION"*)
+			# It may print nothing, or words in front of the command: read what follows.
+			words[i]=${w#"$SUBSTITUTION"}
+			[ -n "${words[i]}" ] || i=$((i + 1))
+			continue
+			;;
+		*=*)
 			i=$((i + 1))
+			continue
+			;;
+		*"$SUBSTITUTION"*)
+			words[i]=${w//"$SUBSTITUTION"/} # `printenv$(true)` runs `printenv`
 			continue
 			;;
 		esac
@@ -10321,6 +10539,105 @@ self_test() {
 	st_blocked 'make build; printenv'
 	st_blocked 'echo hi | cat .env'
 	st_blocked 'RESULT=$(git push --force origin x)'
+	# An unquoted substitution is one word of the command around it, in each of its four spellings
+	# (AMH ledger row DD216). Ended at the `$(`, each of these was a command named by the word behind it.
+	st_blocked 'git -C $(pwd) push --force origin main'
+	st_blocked 'git -C `pwd` push --force origin main'
+	st_blocked 'git -C <(true) push --force origin main'
+	st_blocked 'git > >(tee log) push --force origin main'
+	st_blocked 'git -C $(pwd)/sub push origin main'
+	st_blocked 'cat $(true) ~/.netrc'
+	st_blocked 'cat $(pwd)/.netrc'
+	st_blocked 'cat <$(pwd)/.netrc'
+	st_blocked 'cat <(true) ~/.netrc'
+	st_blocked 'cat /proc/$(pidof x)/environ'
+	st_blocked 'echo `true` $GITHUB_TOKEN'
+	st_blocked 'curl http://169.254.169.254/latest/meta-data/iam/security-credentials/$(cat role)'
+	st_blocked 'bash -c '\''git -C $(pwd) push --force origin main'\'
+	st_machine blocked bash 'cat $(true) ~/.netrc'
+	st_machine blocked bash 'cat `true` ~/.netrc'
+	# A substitution with blanks, one inside another, a subshell, arithmetic and line ends in it.
+	st_blocked 'git -C $(git rev-parse --show-toplevel) push --force origin main'
+	st_blocked 'git -C $(dirname $(git rev-parse --git-dir)) push --force origin main'
+	st_blocked 'git -C `echo $(true)` push --force origin main'
+	st_blocked 'git -C $(echo `true`) push --force origin main'
+	st_blocked 'git -C $( (pwd) ) push --force origin main'
+	st_blocked 'git -C $((1+(2))) push --force origin main'
+	st_blocked $'git -C $(\n\tpwd\n) push --force origin main'
+	# The `)` of a `case` pattern closes no substitution, and the arm is still a command.
+	st_blocked 'git -C $(case x in x) echo .;; esac) push --force origin main'
+	st_blocked 'git -C $(case x in (x) echo .;; *) echo /;; esac) push --force origin main'
+	st_blocked 'git -C $(if true; then case x in x) echo .;; esac; fi) push --force origin main'
+	st_blocked 'git -C $(echo esac; case x in x) echo esac;; esac) push --force origin main'
+	st_blocked 'git -C $(grep case f) push --force origin main'
+	st_blocked 'echo $(case x in x) printenv;; esac)'
+	st_blocked 'echo $(case x in x) case y in y) printenv;; esac;; esac)'
+	st_blocked 'echo $(time -p case x in x) printenv;; esac)'
+	# The inner command, and everything else that splits at a paren, are judged as before.
+	st_blocked 'echo $(true) $(printenv)'
+	st_blocked 'cat <(printenv)'
+	st_blocked '( git push --force origin main )'
+	st_blocked 'f() { git push --force origin main; }'
+	st_blocked 'case x in x) git push --force origin main;; esac'
+	# Leading a command it may print nothing, or a prefix, so what follows is the command.
+	st_blocked '$(true) git push --force origin main'
+	st_blocked '$(true)git push --force origin main'
+	st_blocked 'sudo $(true) git push --force origin main'
+	st_blocked 'printenv$(true)'
+	st_blocked 'printenv<(true)'
+	st_blocked 'gi`true`t push --force origin main'
+	st_destructive_never_clears 'rm$(true) -rf /' 'the filesystem root'
+	st_blocked 'FOO=$(true) $(true) printenv'
+	st_blocked 'env $(cat vars) git push --force origin main'
+	st_blocked 'env $(cat vars)'
+	st_allowed 'env $(cat vars) make'
+	st_blocked 'env $(cat a)$(cat b)'
+	st_blocked 'env $(true)-0'
+	st_blocked 'env $(true)-u FOO printenv'
+	st_blocked 'env $(brew --prefix)/bin/git push --force origin main'
+	st_blocked 'export -p $(true)'
+	st_blocked 'declare -x $(true)'
+	# A walk that cannot tell where the substitution ends leaves the text behind it a command.
+	st_blocked $'echo a # $(foo\ngit push --force origin main'
+	st_blocked $'echo $(ls # :)\nprintenv)'
+	st_blocked 'echo $(case x in esac) printenv'
+	st_blocked 'echo $(case a in a|esac) printenv;; esac)'
+	st_blocked 'echo $(coproc foo case x in x) printenv;; esac)'
+	st_blocked $'case x in # $(\nx) printenv;; esac'
+	st_blocked $'echo $(case x in # ; esac\nx) printenv;; esac)'
+	st_blocked $'echo $(case x in # ; esac\nx) printenv $(true);; esac)'
+	st_machine blocked bash $'case x in\na) echo # $(\n;;\nx) rm -rf ~;;\nesac' 'your home directory'
+	# A backtick in a comment pairs with none behind it.
+	st_blocked $'echo a # \\\\`\necho `printenv`'
+	st_blocked $'echo a # \\\\`\ngit -C `pwd` push --force origin main'
+	st_blocked $'echo a # don`t\nfoo `printenv`'
+	st_blocked $'echo a # don`t\necho `x`\ngit -C `pwd` push --force origin main'
+	st_allowed $'echo a # see `date` and \\`printenv\\`\nls'
+	# Data, words that only look like a command, and ordinary commands.
+	st_allowed "echo 'git -C \$(pwd) push --force origin main'"
+	st_allowed "git commit -m 'git -C \`pwd\` push --force origin main'"
+	st_allowed 'echo $(true) push --force'
+	st_allowed 'echo $(true) printenv'
+	st_allowed 'git -C $(pwd) push -u origin session/x'
+	st_allowed 'git -C $(git rev-parse --show-toplevel) push -u origin session/x'
+	st_allowed 'git push -u origin $(git branch --show-current)'
+	st_allowed 'export $(cat vars)'
+	st_allowed 'while read x; do echo $x; done < <(git status) > out'
+	st_allowed 'tar czf $(date +%F).tgz src && git add $(git ls-files -m)'
+	# Deletions: advised with a substitution among the targets, keyed on the whole command because the
+	# text does not say what it prints, and denied for good by a target written out beside one.
+	st_attempts 'rm -rf $(cat a)' 'This destructive filesystem command' ''
+	st_attempts 'rm -rf ~/$(cat a)' 'This destructive filesystem command' ''
+	st_attempts 'rm $(cat a) -rf' 'This destructive filesystem command' ''
+	st_attempts 'git -C $(pwd) clean -fdx' 'This destructive filesystem command' ''
+	st_destructive_rearms_per_target 'rm -rf $(cat a)' 'rm -rf $(cat b)'
+	st_destructive_never_clears 'rm -rf $(cat a) ~' 'your home directory'
+	st_destructive_never_clears 'rm -rf `cat a` /' 'the filesystem root'
+	st_destructive_never_clears '$(true) rm -rf /' 'the filesystem root'
+	st_hookfile_advisory fires 'rm $(true) .git/hooks/pre-push'
+	st_attempts 'python3 $(true) -c "import os; os.remove(1)"' 'os.remove' ''
+	# A word glued to one is named through the filter, whole.
+	st_attempts 'cat $(pwd)/ghp_'"$(printf 'a%.0s' {1..36})"'/.netrc' '[REDACTED:'
 	st_blocked 'git -C /some/repo push --force origin x'
 	st_blocked 'cat ".env"'
 	st_blocked 'sudo printenv'
@@ -12246,6 +12563,7 @@ EOF'
 	# still clear it.
 	st_destructive_advisory_once "find c | xargs rm -rf # don't keep these"
 	st_destructive_xargs_unkeyable 'find a | xargs rm -rf'
+	st_destructive_xargs_unkeyable 'rm -rf $(cat a)'
 	# Not a deletion: the verb lacks a flag, or xargs runs something else.
 	st_allowed 'xargs rm -f'
 	st_allowed 'xargs -n1 dirname'
