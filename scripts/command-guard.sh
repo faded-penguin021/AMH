@@ -13554,31 +13554,6 @@ git push --force origin main
 	if [ -n "$mm_old_interpreter_set" ]; then INTERPRETER_ADVISORY_STATE=$mm_old_interpreter; else unset INTERPRETER_ADVISORY_STATE; fi
 	if [ -n "$mm_old_hookfile_set" ]; then HOOKFILE_ADVISORY_STATE=$mm_old_hookfile; else unset HOOKFILE_ADVISORY_STATE; fi
 
-	rm -f -- "$self_keymaterial_advisory_state"
-	if [ -n "$old_keymaterial_advisory_state_set" ]; then
-		KEYMATERIAL_ADVISORY_STATE=$old_keymaterial_advisory_state
-	else
-		unset KEYMATERIAL_ADVISORY_STATE
-	fi
-	rm -f -- "$self_dotenv_advisory_state"
-	if [ -n "$old_dotenv_advisory_state_set" ]; then
-		DOTENV_ADVISORY_STATE=$old_dotenv_advisory_state
-	else
-		unset DOTENV_ADVISORY_STATE
-	fi
-	rm -f -- "$self_destructive_advisory_state"
-	if [ -n "$old_destructive_advisory_state_set" ]; then
-		DESTRUCTIVE_ADVISORY_STATE=$old_destructive_advisory_state
-	else
-		unset DESTRUCTIVE_ADVISORY_STATE
-	fi
-	rm -f -- "$self_hookfile_advisory_state"
-	if [ -n "$old_hookfile_advisory_state_set" ]; then
-		HOOKFILE_ADVISORY_STATE=$old_hookfile_advisory_state
-	else
-		unset HOOKFILE_ADVISORY_STATE
-	fi
-
 	# --- the program behind `bash -c`, as the shell reads it (`shell_string`) ---
 	# Inner syntax survives: `split_words` alone would make a second command of these.
 	st_shell_string "bash -c 'echo \"ok; printenv\"'" 'echo "ok; printenv"'
@@ -13783,6 +13758,32 @@ git push --force origin main
 	st_withheld 12345678 0 '<name withheld>'
 	st_withheld .env 1 '<a name too long to show>'
 	st_withheld "$(printf '%401s' x)" 0 '<a name too long to show>'
+
+	# Last of all: a case after this would read and spend the session's own markers.
+	rm -f -- "$self_keymaterial_advisory_state"
+	if [ -n "$old_keymaterial_advisory_state_set" ]; then
+		KEYMATERIAL_ADVISORY_STATE=$old_keymaterial_advisory_state
+	else
+		unset KEYMATERIAL_ADVISORY_STATE
+	fi
+	rm -f -- "$self_dotenv_advisory_state"
+	if [ -n "$old_dotenv_advisory_state_set" ]; then
+		DOTENV_ADVISORY_STATE=$old_dotenv_advisory_state
+	else
+		unset DOTENV_ADVISORY_STATE
+	fi
+	rm -f -- "$self_destructive_advisory_state"
+	if [ -n "$old_destructive_advisory_state_set" ]; then
+		DESTRUCTIVE_ADVISORY_STATE=$old_destructive_advisory_state
+	else
+		unset DESTRUCTIVE_ADVISORY_STATE
+	fi
+	rm -f -- "$self_hookfile_advisory_state"
+	if [ -n "$old_hookfile_advisory_state_set" ]; then
+		HOOKFILE_ADVISORY_STATE=$old_hookfile_advisory_state
+	else
+		unset HOOKFILE_ADVISORY_STATE
+	fi
 	st_verdict
 }
 

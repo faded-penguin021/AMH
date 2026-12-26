@@ -5262,9 +5262,20 @@ fi
 # 2,000 verdicts, so a log far shorter than that is a wrapper that stopped logging, not a match.
 vlog_serial="$WORK/st_split_verdicts.serial"
 vlog_split="$WORK/st_split_verdicts.split"
-out=$(AMH_JOBS=1 AMH_SELF_TEST_VERDICT_LOG="$vlog_serial" bash "$ROOT/scripts/command-guard.sh" --self-test 2>&1)
+# Each run gets a temp directory of its own, which shows what the matrix leaves behind. A marker
+# there is one a case wrote where the session's own would be: it spends the session's advisory, and
+# the next run judges that case on another branch. A marker path the caller has set would hide it,
+# and so would a TMPDIR that is not absolute as this shell writes paths.
+mkdir -p "$WORK/st_tmp.serial" "$WORK/st_tmp.split"
+st_tmp_serial=$(cd "$WORK/st_tmp.serial" && pwd)
+st_tmp_split=$(cd "$WORK/st_tmp.split" && pwd)
+st_no_markers=(env -u DOTENV_ADVISORY_STATE -u KEYMATERIAL_ADVISORY_STATE -u DESTRUCTIVE_ADVISORY_STATE
+	-u INTERPRETER_ADVISORY_STATE -u SUBAGENT_ADVISORY_STATE -u HOOKFILE_ADVISORY_STATE)
+out=$("${st_no_markers[@]}" TMPDIR="$st_tmp_serial" AMH_JOBS=1 AMH_SELF_TEST_VERDICT_LOG="$vlog_serial" \
+	bash "$ROOT/scripts/command-guard.sh" --self-test 2>&1)
 rc=$?
-out3=$(AMH_JOBS=3 AMH_SELF_TEST_VERDICT_LOG="$vlog_split" bash "$ROOT/scripts/command-guard.sh" --self-test 2>&1)
+out3=$("${st_no_markers[@]}" TMPDIR="$st_tmp_split" AMH_JOBS=3 AMH_SELF_TEST_VERDICT_LOG="$vlog_split" \
+	bash "$ROOT/scripts/command-guard.sh" --self-test 2>&1)
 rc3=$?
 vlines=$(wc -l <"$vlog_serial" 2>/dev/null | tr -d ' ')
 if [ "$rc" -eq 0 ] && [ "$rc3" -eq 0 ] && [ "${vlines:-0}" -ge 1000 ] && cmp -s "$vlog_serial" "$vlog_split"; then
@@ -5273,6 +5284,12 @@ else
 	report no "a serial self-test and one split three ways return the same verdicts, case by case" \
 		"serial rc=$rc, split rc=$rc3, serial log ${vlines:-no} line(s)" "$out" "$out3" \
 		"$(diff "$vlog_serial" "$vlog_split" 2>&1 | head -6 | cut -c1-200)"
+fi
+left=$(find "$st_tmp_serial" "$st_tmp_split" -name 'amh-command-guard-*' 2>&1)
+if [ "$rc" -eq 0 ] && [ "$rc3" -eq 0 ] && [ -z "$left" ]; then
+	report ok "the self-test leaves the session's own advisory markers alone"
+else
+	report no "the self-test leaves the session's own advisory markers alone" "serial rc=$rc, split rc=$rc3" "$left"
 fi
 
 # An AMH_JOBS that is not a positive integer runs the cases serially and says so, never fewer.
