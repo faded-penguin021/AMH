@@ -8,7 +8,8 @@
 > **G2 is done (2026-12-26).**
 > **G16 is done (2026-12-26).**
 > **G20 is done (2026-12-26).**
-> The next unit is G17.
+> **G17 is done (2026-12-26).**
+> The next unit is G9a.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -470,10 +471,10 @@ measured over ordinary commands and written in the commit body, with the near-mi
 stay allowed pinned as fixtures.
 
 **Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a,
-G15 to G21 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
+G15 to G21, G23 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
 rails it drops. G4, G12b and G14 say for themselves.
 
-**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G12a → G8 →
+**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G12a → G8 →
 G9b → G22 → G11 → G12b → G5b → G10b → G13 → G14 → G6.** The sections of §4.1 stand in this order.
 Defects come first, by what they lose, then widenings that cost ordinary work nothing, then those whose cost is
 measured first. G2 is the one measured case in which a rail allowed the loss of someone else's commits; an
@@ -565,7 +566,7 @@ arm inside one are fixtures.
 commit message. It reaches machine mode for what that mode keeps.
 **Acceptance.** F9's commands reach the verdict each has without the option.
 
-#### G17 — a quote inside backticks (defect; finding F1)
+#### G17 — a quote inside backticks (defect; finding F1): done 2026-12-26
 
 **Scope.** Every bash quote walker ends a backtick substitution at the first unescaped backtick, quotes or not, as bash
 and `heredoc_walk` do. **Must not change:** a backtick inside single quotes that are not in a substitution, and any
@@ -730,6 +731,15 @@ the hook-file deny rail and the adapter pins. §3.8 measures where that does not
 its one shot per session makes bearable. The corpus holds commit messages and greps that name `.env`, which a
 path-component match still stops. Neither tier moves to a per-text key where its rate is high, and `.envrc` and
 `prod.env` do not drop out before G12b decides them.
+
+#### G23 — a backslash-newline at the very end of a command (defect; finding F16)
+
+**Scope.** Every rail judges the last word of a command that ends in a backslash-newline as it does without one.
+The hook drops the newline before any rail reads the text, so there a lone backslash at the end is read the same way.
+**Must not change:** a backslash-newline anywhere else, and one that ends a heredoc's delimiter line.
+**Fixtures,** seen failing first: F16's commands, one of them behind `bash -c` and one as a hook payload.
+Controls: `git push -u origin session/x`, `ls` and `cat notes.md`, each with the ending. It reaches machine mode.
+**Acceptance.** F16's commands reach the verdict each has without the ending, every existing fixture passes unchanged.
 
 #### G12a — plain readers (rule widening)
 
@@ -923,15 +933,15 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. Fifteen findings: eight with an approved unit (F1 is G17,
-F2(a) G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F10 G21, F11 G22), three fixed (F3 by **DD-175**, F5 by G16, F9 by G20), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17. Sixteen findings: eight with an approved unit
+(F2(a) is G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F10 G21, F11 G22, F16 G23), four fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F9 by G20), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
   opening a string that hides the rest; the guard's header names it, and it reaches heredoc
   bodies too (**DD-059**). Check: `scripts/command-guard.sh --command "echo \`echo 'x\`; printenv"`
-  — exit 0 means open. **Disposition:** unit G17, approved at the plan's adoption (§2, item 1). It is none of the four fork kinds: the change is
+  — exit 0 means open. **Disposition:** fixed on 2026-12-26 by G17 (**DD-218**); the same check now gives exit 2. It was none of the four fork kinds: the change is
   reversible, bash's own grammar is the spec, the version would be a PATCH, and no process changes.
 - **F2 — whether the command guard's stand-down exits answer Antigravity.** An unreadable
   payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25).
@@ -1037,6 +1047,14 @@ the owner's adoption on 2026-12-26 approved it.
   another reason. It is none of the four fork kinds: nothing is built. Check, in a scratch directory `d`, each command run once:
   `DESTRUCTIVE_ADVISORY_STATE=d/s scripts/command-guard.sh --command 'git -C x reset --hard'`, then the same with
   `git --git-dir=x reset --hard` — exit 0 from the second means open.
+- **F16 — a backslash-newline at the very end hides the last word (2026-12-26; found by G17), unit G23.** Every rail reads the
+  command through `$(strip_heredocs …)`, which drops the newline that ends the text, so the backslash in front stays in the
+  last word. The hook has dropped it before that, in `extract_command` and `run_hook`, so a fix in `strip_heredocs` alone would miss it. Measured with `check_command`, before G17 and after it: with a backslash-newline behind it, `env `, `export -p `,
+  `printenv`, `git push origin main`, `git push origin x --force`, `cat ~/.netrc` and `git credential fill` are allowed, and
+  each is refused without it. Bash ran the `printenv`. With a blank in front of the backslash, `printenv ` and
+  `git push --force origin main ` are refused. Check: `scripts/command-guard.sh --command $'env \\\n'` — exit 0 means open.
+  It is none of the four fork kinds: the change is reversible, bash's own grammar is the spec, the version would be a PATCH,
+  and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

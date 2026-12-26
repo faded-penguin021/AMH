@@ -230,11 +230,12 @@
 #     judged as commands, where a quote in it can hide the line after the terminator. A `)`
 #     that ends a `case` pattern inside `$(…)` closes the substitution early. And an accurate
 #     body hands the walkers text they misread exactly as they misread it without a heredoc —
-#     a quote inside `"$(…)"` (the bullet above) or inside backticks — so a command the guard
+#     a quote inside `"$(…)"` (the bullet above) — so a command the guard
 #     used to refuse only through a misread body can now pass.
 #   * COMMENTS ARE READ TWICE, AND THE STRICTER VERDICT WINS. A command with a `#` in it is
 #     judged once with its comments as text, as before, and once with each comment inert, its
-#     quotes deleted and its backticks opening nothing, so `echo a # don't⏎printenv` is refused (see COMMENT_READING). Neither
+#     quotes deleted and its backticks opening nothing, so `echo a # don't⏎printenv` is refused (see COMMENT_READING). A
+#     comment inside backticks ends at the backtick that ends them. Neither
 #     reading drops a comment, so its text is judged as it always was, and a quote no longer
 #     hides any of it: `echo a # ; printenv` and `echo a # " < id_rsa` are refused. Where the
 #     walkers misread the quotes around a `#` — they do not nest the quotes inside `"$(…)"` —
@@ -244,9 +245,15 @@
 #     bullet above). The second reading costs a second run of every rail on any command whose
 #     comments, outside heredoc bodies, hold a quote or a backtick: measured on one host with quotes,
 #     3.2s became 7.9s for 32 KB of such lines, against a hook timeout of ten (AMH ledger row DD056).
-#   * A QUOTE INSIDE BACKTICKS. Bash ends a backtick substitution at the first unescaped
-#     backtick, quotes or not; every walker here reads a `'` inside one as opening a string, so
-#     `` echo `echo 'x`; printenv `` passes.
+#   * A QUOTE INSIDE BACKTICKS ENDS WITH THEM. Bash ends a backtick substitution at the first
+#     backtick no backslash holds, quotes or not, and so do the walkers here:
+#     `` echo `echo 'x`; printenv `` is refused (AMH ledger row DD218). Bash also reads the text
+#     inside twice, taking a backslash off `\\`, `` \` `` and `\$` before it parses, and no walker does:
+#     `` echo `echo \\"a; printenv` `` passes, the `"` being an escaped one to bash. Backticks inside
+#     double quotes are the `"$(…)"` bullet's. A command in which this changes what a walker reads is
+#     judged a second time without it, and the stricter verdict wins (see TICK_RULE). The cost: behind an
+#     unpaired backtick, in a comment above all, a quoted string that holds backticks is judged as code,
+#     so `echo a # don`t⏎echo 'see `printenv`'` is refused though it only prints.
 #   * AN ESCAPED QUOTE INSIDE `$'…'` is part of the word, so what follows the word is judged:
 #     `git commit -m $'don\'t'; git push --force origin main` is refused. A command that also holds
 #     a double quote, a backtick, `(`, `{`, `$$` or a line continuation is judged a second time as if
@@ -1153,7 +1160,7 @@ COMMENT_READING=1
 # The pair is removed outside quotes and inside DOUBLE quotes, where bash removes it too, and
 # kept inside SINGLE quotes, where it is literal. An escaped backslash (`\\⏎`) is no
 # continuation: the walk consumes backslash pairs, so its newline stays a separator. A `#`
-# comment ends at the newline whatever precedes it, so `# note \⏎rm -rf /` and
+# comment ends at the newline whatever precedes it, or inside backticks at the one that ends them, so `# note \⏎rm -rf /` and
 # `# C:\temp\\⏎rm -rf /` both run the `rm`; there EVERY backslash the comment ends in is
 # dropped and the newline stays, because the walker behind would read the last one left as
 # escaping the newline. A comment starts only where bash starts one: after a space, tab,
@@ -1172,7 +1179,8 @@ COMMENT_READING=1
 # deleting is bash's own quote removal: where the region is really code — the walkers misplace
 # comments, `"$(printf "fix #1")"` above all — `"printenv"` still reads as `printenv`.
 # Nothing else in the region goes, so a misplaced comment keeps its commands in view (AMH
-# ledger row DD055). A backtick no backslash escapes becomes a `;`: it still ends a segment there,
+# ledger row DD055). A backtick no backslash escapes becomes a `;`, unless it ends the substitution
+# the comment is in, and the comment with it (see `split_segments`): it still ends a segment there,
 # and no longer opens a substitution. Left as it was, the one in `echo a # don`t` paired with the
 # first real one on a later line, and the command behind that one was read as a word of the `echo`.
 join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
@@ -1193,7 +1201,7 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 	JOIN_MEMO_READING=$COMMENT_READING
 	JOIN_MEMO_INPUT=$s
 	JOIN_MEMO_OUTPUT=''
-	local i=0 n=${#s} c q='' start=0 out='' prev=' ' parameter_depth=0 kept slashes
+	local i=0 n=${#s} c q='' start=0 out='' prev=' ' parameter_depth=0 ticked=0 ticked_depth=0 kept slashes
 	local wbase=0 wbuf='' wsafe=0
 	while [ "$i" -lt "$n" ]; do
 		if [ "$i" -ge "$wsafe" ]; then # windowed scan — see CHAR_WINDOW
@@ -1202,11 +1210,43 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 			wsafe=$((wbase + CHAR_WINDOW - CHAR_LOOKAHEAD))
 		fi
 		c=${wbuf:i-wbase:1}
+		# The backtick rule — see `split_segments`. `ticked` is 1 inside a backtick substitution; the
+		# comment arm below counts the backslashes in front of one itself.
+		case $c$q in
+		'`')
+			if [ "$ticked" -eq 1 ]; then
+				ticked=0
+				[ "$parameter_depth" -eq "$ticked_depth" ] || TICK_ACTED=1
+				parameter_depth=$ticked_depth
+			elif [ "$TICK_RULE" -eq 1 ]; then
+				ticked=1
+				ticked_depth=$parameter_depth
+				[ "$parameter_depth" -eq 0 ] || TICK_ACTED=1
+				parameter_depth=0
+			fi
+			;;
+		"\`'" | '`"' | '`$')
+			if [ "$ticked" -eq 1 ]; then
+				q=''
+				ticked=0
+				parameter_depth=$ticked_depth
+				TICK_ACTED=1
+			fi
+			;;
+		esac
 		case $q in
 		"'" | '$') # `$` for a `$'…'` word
 			if [ "$q" = '$' ] && [ "$c" = "\\" ]; then
 				i=$((i + 2))
 				continue
+			fi
+			if [ "$c" = "\\" ] && [ "$ticked" -eq 1 ]; then
+				case ${wbuf:i-wbase+1:1} in
+				\\ | '`')
+					i=$((i + 1))
+					TICK_ACTED=1
+					;;
+				esac
 			fi
 			[ "$c" = "'" ] && q=''
 			prev=$c
@@ -1229,10 +1269,17 @@ join_continuations() { # join_continuations <text> -> sets JOINED_COMMAND
 				while [ "${kept: -1}" = "\\" ]; do kept=${kept%?}; done
 				out+=$kept
 				start=$((i + 1))
-			elif [ "$COMMENT_READING" -eq 2 ] && [ "$c" = '`' ]; then
+			elif [ "$c" = '`' ]; then
 				kept=${s:start:i-start}
 				slashes=${kept##*[!\\]}
-				if [ $((${#slashes} % 2)) -eq 0 ]; then
+				if [ $((${#slashes} % 2)) -eq 1 ]; then
+					:
+				elif [ "$ticked" -eq 1 ]; then # it ends the substitution the comment is in, and the comment
+					q=''
+					ticked=0
+					parameter_depth=$ticked_depth
+					TICK_ACTED=1
+				elif [ "$COMMENT_READING" -eq 2 ]; then
 					out+="$kept;"
 					start=$((i + 1))
 				fi
@@ -1322,6 +1369,21 @@ ansi_quote_opens() { # ansi_quote_opens <index of the `$`> <the character after 
 	'$') pair=$(($1 + 1)) ;;
 	esac
 	return 1
+}
+
+# --- where a quote inside backticks ends ------------------------------------------
+# With TICK_RULE at 1 the walkers follow the backtick rule `split_segments` explains. None of them
+# nests the quotes inside `"$(…)"`, so each may take a backtick there, which is a quoted character to
+# bash, for one that opens a substitution, and then end a sound string at the next backtick in it:
+# `echo "$(echo '"' '`' "a'b")"; echo 'x`y'; printenv`. So a walk that let the rule change what it read
+# sets TICK_ACTED, and the command is then judged a second time with the rule off, which is the guard
+# as it was before the rule. The stricter verdict wins, as with ANSI_RULE, so the rule can add a refusal
+# and never take one away (AMH ledger row DD218).
+TICK_RULE=1
+TICK_ACTED=0
+tick_rule() { # tick_rule <0|1>: set it, and drop the answers kept under the other
+	TICK_RULE=$1
+	ansi_rule "$ANSI_RULE"
 }
 
 # --- substitutions ----------------------------------------------------------
@@ -1437,6 +1499,32 @@ split_segments() { # sets SEGMENTS
 			wsafe=$((wbase + CHAR_WINDOW - CHAR_LOOKAHEAD))
 		fi
 		c=${wbuf:i-wbase:1}
+		# THE BACKTICK RULE, explained here and pointed at from the other walkers. Bash finds where a
+		# backtick substitution ends before it reads what is inside: at the first backtick no backslash
+		# holds, whatever quote is open there. The program inside then fails for its open quote, and the
+		# command around it runs on: `` echo `echo 'x`; printenv `` runs the `printenv`, which passed
+		# while the `'` hid it (AMH ledger row DD218). A quote is never open where a substitution
+		# starts here, so any that is open at a backtick inside one was opened in it. The same search
+		# takes a backslash with the character behind it in single quotes too, where the backslash
+		# holds a backtick or another backslash; before a `'` it is still plain text.
+		if [ -n "$q" ] && [ -n "$kinds" ] && [ "$TICK_RULE" -eq 1 ]; then
+			case $c$kinds in
+			'`'*b*) # the arm below ends the substitution
+				q=''
+				TICK_ACTED=1
+				;;
+			"\\"*b*)
+				if [ "$q" = "'" ] && [ "$ansi" -eq 0 ]; then
+					case ${wbuf:i-wbase+1:1} in
+					\\ | '`')
+						i=$((i + 1))
+						TICK_ACTED=1
+						;;
+					esac
+				fi
+				;;
+			esac
+		fi
 		if [ -n "$q" ]; then
 			# THE BACKSLASH RULE, explained here and pointed at from the other walkers.
 			# Inside DOUBLE quotes a backslash escapes the next character; inside SINGLE
@@ -1687,7 +1775,7 @@ brace_word_start() { # brace_word_start <the character before the brace>
 # and it holds only for `$(`, `<(`, `>(` and backticks; inside `"…"` a `${` is read as the
 # walkers read it, as text. A `'` ends at the next `'`, and a `$'…'`, a `$` in the stack, at the
 # next one no backslash takes, also as they read it (see `ansi_quote_opens`).
-# A comment ends at its newline and its quotes open nothing, under both comment readings, as
+# A comment ends at its newline, or with the backticks it is in, and its quotes open nothing, under both comment readings, as
 # `join_continuations` reads one; under the first reading a `<<` in it still opens a body.
 #
 # Each pending operator is one entry of HEREDOC_PEND_DELIM, with HEREDOC_PEND_DASH (1 for
@@ -1708,10 +1796,27 @@ HEREDOC_PEND_LEVEL=()
 # Whether the text after a `((` closes it with an adjacent `))`, which is what makes it arithmetic
 # to bash rather than two nested parens. Parens are counted from two and quoted text is skipped.
 # No close within CHAR_LOOKAHEAD characters means no, so a `<<` there opens a body.
-arith_closes_double() { # arith_closes_double <the text after `((`>
+# A backtick substitution in it is skipped whole, its quotes and parens included, and one that ends
+# the substitution the `((` itself stands in ends the search (the backtick rule, see `split_segments`).
+arith_closes_double() { # arith_closes_double <the text after `((`> <the open contexts>
 	local s=$1 i=0 n=${#1} c q='' ansi=0 prev='' depth=2 one=-2
 	while [ "$i" -lt "$n" ]; do
 		c=${s:i:1}
+		if [ "$c" = '`' ] && [ "$TICK_RULE" -eq 1 ]; then
+			case $2 in
+			*b*)
+				TICK_ACTED=1
+				return 1
+				;;
+			esac
+			if [ -z "$q" ]; then
+				TICK_ACTED=1
+				heredoc_backtick_at "${s:i+1}" || return 1
+				i=$((i + HEREDOC_BACKTICK + 2))
+				prev=$c
+				continue
+			fi
+		fi
 		if [ -n "$q" ]; then
 			if [ "$c" = "\\" ] && { [ "$q" = '"' ] || [ "$ansi" -eq 1 ]; }; then
 				i=$((i + 2))
@@ -1781,14 +1886,24 @@ heredoc_word() { # heredoc_word <the text from the delimiter word on> [1 inside 
 			elif [ "$q" = '$' ] && [ "$c" = "\\" ]; then
 				unreadable=1
 				word+=$c
-				# What it takes stays in the word (see `ansi_quote_opens`), but for a backtick that
-				# ends the substitution this is in.
-				if [ "$ANSI_RULE" -eq 1 ] && { [ "${s:i+1:1}" != '`' ] || [ "$inb" -eq 0 ]; }; then
+				# What it takes stays in the word (see `ansi_quote_opens`), a backtick inside backticks
+				# included, but not with the backtick rule off.
+				[ "$inb$TICK_RULE${s:i+1:1}" != '11`' ] || TICK_ACTED=1
+				if [ "$ANSI_RULE" -eq 1 ] && { [ "${s:i+1:1}" != '`' ] || [ "$inb" -eq 0 ] || [ "$TICK_RULE" -eq 1 ]; }; then
 					i=$((i + 1))
 					word+=${s:i:1}
 				fi
 			else
 				word+=$c
+				if [ "$c$inb$TICK_RULE" = "\\11" ]; then # the backtick rule; a body line keeps the backslash too
+					case ${s:i+1:1} in
+					\\ | '`')
+						TICK_ACTED=1
+						i=$((i + 1))
+						word+=${s:i:1}
+						;;
+					esac
+				fi
 			fi
 			i=$((i + 1))
 			continue
@@ -2082,7 +2197,7 @@ heredoc_walk() { # heredoc_walk <text>
 			# Jump to the next character this walk acts on: the walk is one pass over every string
 			# in the text, and a commit message is mostly text no rule here reads.
 			case $top in
-			"'") case $frames in *b*) pattern="['\`]" ;; *) pattern="[']" ;; esac ;;
+			"'") case $frames in *b*) pattern="['\\\\\`]" ;; *) pattern="[']" ;; esac ;;
 			'$') case $frames in *b*) pattern="['\\\\\`]" ;; *) pattern="['\\\\]" ;; esac ;;
 			'"') pattern='["\\$`]' ;;
 			p | a | k) pattern='[]'"'"'"\\$`()}]' ;;
@@ -2113,9 +2228,30 @@ heredoc_walk() { # heredoc_walk <text>
 				continue
 			fi
 			if [ "$top" = '$' ] && [ "$c" = "\\" ]; then
-				# See `ansi_quote_opens`. A backtick that ends the substitution this is in is not taken.
+				# See `ansi_quote_opens`. With the backtick rule off, a backtick inside backticks is not taken.
 				i=$((i + 1))
-				case $frames${wbuf:i-wbase:1} in *b*'`') ;; *) i=$((i + 1)) ;; esac
+				case $frames${wbuf:i-wbase:1} in
+				*b*'`')
+					if [ "$TICK_RULE" -eq 1 ]; then
+						i=$((i + 1))
+						TICK_ACTED=1
+					fi
+					;;
+				*) i=$((i + 1)) ;;
+				esac
+				continue
+			fi
+			if [ "$top" = "'" ] && [ "$c" = "\\" ]; then
+				# The backtick rule — see `split_segments`. Asked only inside backticks: the pattern sees to that.
+				i=$((i + 1))
+				if [ "$TICK_RULE" -eq 1 ]; then
+					case ${wbuf:i-wbase:1} in
+					\\ | '`')
+						i=$((i + 1))
+						TICK_ACTED=1
+						;;
+					esac
+				fi
 				continue
 			fi
 			if [ "$top" = "'" ] || [ "$top" = '$' ]; then
@@ -2139,7 +2275,7 @@ heredoc_walk() { # heredoc_walk <text>
 				case ${wbuf:i-wbase+1:1} in
 				'(')
 					[ "${wbuf:i-wbase+2:1}" = '(' ] && heredoc_ahead "$t" $((i + 3))
-					if [ "${wbuf:i-wbase+2:1}" = '(' ] && arith_closes_double "$HEREDOC_AHEAD"; then
+					if [ "${wbuf:i-wbase+2:1}" = '(' ] && arith_closes_double "$HEREDOC_AHEAD" "$frames"; then
 						frames+=aa
 						i=$((i + 3))
 					else
@@ -2188,7 +2324,7 @@ heredoc_walk() { # heredoc_walk <text>
 					[ "${wbuf:i-wbase+1:1}" = '(' ] && heredoc_ahead "$t" $((i + 2))
 					if [ "$prev" = '<' ] || [ "$prev" = '>' ]; then
 						frames+=s
-					elif [ "${wbuf:i-wbase+1:1}" = '(' ] && arith_closes_double "$HEREDOC_AHEAD"; then
+					elif [ "${wbuf:i-wbase+1:1}" = '(' ] && arith_closes_double "$HEREDOC_AHEAD" "$frames"; then
 						frames+=aa
 						i=$((i + 1))
 					else
@@ -8719,8 +8855,22 @@ warn_ladder_tail() {
 # advisory is too, and a permanent denial inside then waits for the rerun.
 check_command() { # check_command <command> [<how many shell strings it stands in>]
 	SHELL_SEGMENTS=()
-	check_command_ansi "$1" || return 1
+	check_command_ticks "$1" || return 1
 	judge_shell_strings "${2:-0}"
+}
+check_command_ticks() { # check_command_ticks <command>
+	local warn rc
+	tick_rule 1
+	TICK_ACTED=0
+	check_command_ansi "$1" || return 1
+	[ "$TICK_ACTED" -eq 1 ] || return 0
+	warn=$WARN_REASON
+	tick_rule 0
+	check_command_ansi "$1"
+	rc=$?
+	tick_rule 1
+	[ -n "$WARN_REASON" ] || WARN_REASON=$warn
+	return "$rc"
 }
 check_command_ansi() { # check_command_ansi <command>
 	local warn rc
@@ -10630,6 +10780,55 @@ self_test() {
 	st_blocked $'echo a # don`t\nfoo `printenv`'
 	st_blocked $'echo a # don`t\necho `x`\ngit -C `pwd` push --force origin main'
 	st_allowed $'echo a # see `date` and \\`printenv\\`\nls'
+	# A quote left open inside backticks ends with them, in either kind of quote and in `$'…'`, so
+	# what stands behind is judged; a backtick a backslash holds ends nothing (AMH ledger row DD218).
+	st_blocked 'echo `echo '\''x`; printenv'
+	st_blocked 'echo `echo "x`; printenv'
+	st_blocked 'echo `echo $'\''x`; printenv'
+	st_blocked 'echo `echo '\''x`; git push --force origin main'
+	st_blocked 'git -C `echo '\''x` push --force origin main'
+	st_blocked 'echo $(echo `echo '\''x`; printenv)'
+	st_blocked 'echo `echo $(echo '\''x`; printenv'
+	st_blocked 'echo ${x:-`echo '\''x`}; printenv'
+	st_blocked $'echo `echo \'x\ny`\nprintenv'
+	st_blocked 'echo `echo '\''a\\`; printenv'
+	st_blocked 'bash -c '\''echo `echo "x`; printenv'\'
+	st_destructive_never_clears 'echo `echo "x`; rm -rf ~' 'your home directory'
+	st_destructive_never_clears 'rm -rf `echo "x` /' 'the filesystem root'
+	st_machine blocked bash 'echo `echo '\''x`; git credential fill'
+	st_machine blocked bash 'echo `echo "x`; rm -rf ~' 'your home directory'
+	st_hookfile_advisory fires 'echo `echo '\''x`; rm .git/hooks/pre-push'
+	st_attempts 'cat `echo '\''x` ghp_'"$(printf 'a%.0s' {1..36})"'/.netrc' '[REDACTED:'
+	# ...in the pass that joins continued lines, and in the one that reads comments, where a comment
+	# inside backticks ends with them too.
+	st_destructive_never_clears $'echo `echo \'x`; rm \\\n-rf /' 'the filesystem root'
+	st_destructive_never_clears $'echo `true # x`; rm \\\n-rf /' 'the filesystem root'
+	st_destructive_never_clears $'echo `echo \'a\\`b\'`; rm \\\n-rf /' 'the filesystem root'
+	st_blocked $'echo `echo \'x`; echo a # don\'t\nprintenv'
+	st_blocked $'echo a # it`s\necho `true # x`\necho \'it`s\'; printenv'
+	# ...and in the heredoc pass, where a backtick a backslash holds, in single quotes too, ends none.
+	st_body_judged $'echo `echo \'a\\`b\'`; echo \'x <<EOF\'\nprintenv\nEOF'
+	# ...and in the search for the `))` that makes a `((` arithmetic, where a `<<` is a shift.
+	st_blocked $'(( `echo \'0` + 1 << EOF ))\nprintenv\nEOF'
+	st_blocked $'echo $(( `echo \'0` + 1 << EOF ))\nprintenv\nEOF'
+	st_allowed $'echo $(( `echo 1` << 2 ))\nls'
+	# A `${` left open inside backticks ends with them too, so a `#` behind them starts a comment.
+	st_blocked $'echo `echo ${x`; echo a # don\'t\nprintenv'
+	st_blocked $'echo ${x:-`true # don\'t\nprintenv`}'
+	st_blocked $'echo `echo ${x` # `\necho \'x`y\'; printenv'
+	# Where a walker takes a quoted backtick inside `"$(…)"` for one that opens a substitution, the
+	# reading with the rule off holds the command.
+	st_blocked 'echo "$(echo '\''"'\'' '\''`'\'' "a'\''b")" ; echo '\''x`y'\'' ; printenv'
+	st_machine blocked bash 'echo "$(echo '\''"'\'' '\''`'\'' "a'\''b")" ; echo '\''x`y'\'' ; rm -rf ~' 'your home directory'
+	# A quoted backtick outside a substitution is text, and a string whole inside one keeps its operators.
+	st_allowed "echo '\`' ; echo ok"
+	st_allowed "echo '\`; printenv'"
+	st_allowed "echo '\`' '; printenv'"
+	st_allowed 'echo `echo '\''a; printenv'\''` ok'
+	st_allowed 'echo `echo "a; printenv"` ok'
+	st_allowed 'echo `echo '\''a\`; printenv'\''` ok'
+	st_allowed 'echo `echo "a\`; printenv"` ok'
+	st_allowed $'echo `echo \'a\\\\\'` \'; printenv\''
 	# Data, words that only look like a command, and ordinary commands.
 	st_allowed "echo 'git -C \$(pwd) push --force origin main'"
 	st_allowed "git commit -m 'git -C \`pwd\` push --force origin main'"
@@ -12836,7 +13035,7 @@ EOF'
 	st_blocked $'echo a&# don\'t\nprintenv'
 	st_blocked $'echo a|# don\'t\nprintenv'
 	st_blocked $'echo `# don\'t`\nprintenv'
-	# A region ends at the newline, inside backticks too: ended at a backtick the walker may have
+	# A comment that starts outside backticks ends at the newline: ended at a backtick the walker may have
 	# misplaced, it would put the `'` after it back into play.
 	st_blocked $'echo a # `don\'t\nprintenv'
 	st_blocked $'(echo a)# don\'t\nprintenv'

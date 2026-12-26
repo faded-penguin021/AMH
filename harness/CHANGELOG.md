@@ -140,6 +140,10 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   passed, and so did `git --namespace x clean -fd` and `git --config-env a.b=X reset --hard`, because the guard took the
   value for git's command. They now get the verdict they get without the option, `git credential fill` and the permanent
   denials in machine mode included. `--shallow-file` is read the same way.
+- **A quote left open inside backticks no longer hides the rest of the command.** `` echo `echo 'x`; git push --force ``
+  passed, because the guard looked for the end of the quote, and bash ends the backticks first and runs the push. What
+  stands behind the backticks is now judged on every rail, permanent denials and machine mode included. In a command with an
+  unpaired backtick in front, text inside a later quoted string can be refused though it is only data.
 - **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
   .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
   read the redirection as part of the hook's name, or as the program. They now get the one-time
