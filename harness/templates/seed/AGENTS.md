@@ -214,9 +214,9 @@ shortlist below is what a session is expected to carry without looking.
   binds you, not a script. An INLINE interpreter deletion — `python3 -c` and friends naming
   `shutil.rmtree`, `fs.rmSync`, `unlink` — gets one advisory that a rerun clears, and that
   advisory read a word in a command line, never your program. Everything around it is yours: a
-  path built from a variable the guard cannot expand, the same deletion behind a shell string
-  (`bash -c "rm -rf /"` is as invisible as the Python, and a harness that wraps every command in
-  `bash -lc` is behind that wrapper always), a deletion in a SCRIPT FILE or a test suite that
+  path built from a variable the guard cannot expand, the same deletion behind a shell the
+  guard does not read into (`eval`, `xargs sh -c`; it does read a literal `bash -c '…'`, two
+  levels deep), a deletion in a SCRIPT FILE or a test suite that
   deletes when it runs, a language or spelling off the list (`os.system("rm -rf /")`), and a
   script or task whose NAME says nothing about what it does. The most widely reported
   incident of this kind ran none of the shapes a rail can read: an agent asked to add a delete

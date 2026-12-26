@@ -66,7 +66,7 @@ Install the latest stable release of the Agentic Maintenance Harness (AMH) into 
 
 Run:
 
-    git clone --depth 1 --branch amh-v18.0.1 https://github.com/faded-penguin021/AMH.git /tmp/amh
+    git clone --depth 1 --branch amh-v18.1.0 https://github.com/faded-penguin021/AMH.git /tmp/amh
     /tmp/amh/scripts/amh-init.sh .
 
 Once the harness has been instantiated, read `AMH-ADOPT.md` and follow it completely.
@@ -193,8 +193,9 @@ It keeps three things and nothing else:
 - **the permanent deletion blocks:** the filesystem root, a home directory, a Windows drive root,
   and a `cmd /c` recursive delete written with `\"` nested quotes, the spelling behind the
   reported drive wipes;
-- **the credential blocks:** reading `.env`, private keys and tools' stored logins, dumping the
-  environment, `gh auth token`, `git credential fill`;
+- **the credential blocks:** reading, copying or uploading `.env`, private keys and tools' stored
+  logins, dumping the environment, `gh auth token`, `git credential fill`, fetching a credential from
+  a cloud's metadata service with `curl` or `wget`;
 - **the guard's refusal to pass a command it could not read.**
 
 It leaves out everything that is AMH's own process: the push rules, the forge rule, the hook-file
@@ -248,7 +249,7 @@ settings, and `--restricted` still loads them.
 Know its limits before you rely on it:
 
 - **It is a speed bump, not containment.** Everything the guard's header lists as not caught
-  gets past it: `bash -c`, interpreters, script files, `Start-Process`, `Invoke-Expression`, and
+  gets past it: `eval`, interpreters, script files, `Start-Process`, `Invoke-Expression`, and
   more. In PowerShell, `Get-Content .env` and PowerShell's other file readers pass too: the guard
   does not read them, and machine mode drops the one-time `.env` warning that stops them once in
   an AMH project. A container, a VM, or a user account that cannot write the disk is containment.

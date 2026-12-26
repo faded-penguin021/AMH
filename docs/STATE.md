@@ -16,7 +16,7 @@
 The AMH meta-repository — source of truth for the harness and its reference instance, which runs
 byte-identical copies of the scripts it ships; `AGENTS.md` describes both and is read in full
 every session.
-Adopted harness version: **AMH 18.0.1** — see `harness/VERSION`, the copy that counts.
+Adopted harness version: **AMH 18.1.0** — see `harness/VERSION`, the copy that counts.
 
 ## Current state
 
@@ -26,12 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-04-spill-guard-borrowings.md`, adopted, no findings listed: S1, S2, S6a and S3 approved on 2026-11-10, to
-  run in that order, each with its own review and its version settled when its behaviour is
-  final (its §2, items 4 and 5); S4, S5, S6b and S6c deferred.
-- `2026-11-10-command-guard-gap-review.md` and `2026-11-09-cc-safety-net-borrowings.md`: drafts,
-  nothing approved; the gap plan lists 2 findings, both proposed units, and the cc-safety-net plan
-  none; G1, one review of both, comes first, and the gap plan's Status carries it.
+- `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
+  plan runner in its §4 order; its Status names the next unit. 15 findings listed: eight with an approved unit, four
+  parked and three fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -50,16 +47,16 @@ Operational gotchas:
 > as a Changelog line or a ledger row. An item's form, how to test it before restating it, and
 > why the final chat message must: `docs/PROTOCOLS.md` → **Session discipline** 7.
 
-**OPEN — tag `amh-v18.0.1` once the train carrying it merges** (Cut a harness release:
-tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.0.1` — no output means
+**OPEN — tag `amh-v18.1.0` once the train carrying it merges** (Cut a harness release:
+tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
 
-**OPEN (2026-12-06) — continue measuring the constitution's cost, or close the question?**
-(**DD-169**, **DD-170**). Two pilot replays found no correctness effect, spend ×1.7 and ×8.1, and
-the ledger's value unmeasured. Options: (a) a middle arm (minimal rule file plus the guard rung)
-and units whose right answer rests on a ledger row; (b) close at DD-170. Recommendation: (a),
-the middle arm first, because it is cheapest and could keep the hygiene without most of the spend.
-
+**OPEN — decide whether a disk device or a mirroring `rsync` may be denied for good** (2026-12-25). The command
+guard gives `dd` and `mkfs` on a device, and `rsync --delete` onto `/` or a home directory, a one-time advisory
+(**DD-207**); a review asked for a permanent denial, which **DD-018** and **DD-106** keep to the present spellings.
+Options: keep the advisory, or extend the permanent list to one group or both. Recommended: extend it to `rsync` only:
+67 of 754 public commands write a device, often as the task itself, and none mirrors onto `/` or a home directory.
+Check: `scripts/command-guard.sh --machine --command 'rsync -a --delete src/ /'` — exit 0 means open.
 
 ## Decided non-items (don't re-litigate without new evidence)
 
@@ -90,25 +87,67 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
-- 2026-12-14 — **The shipped suite's no-cap queue-item case stops failing when a fixture's random HEAD
-  hash holds `800`: its needle counts the digits only where no hex digit touches them;
-  folded into the unreleased 18.0.1 at the owner's choice** (**DD-172**).
-- 2026-12-14 — **The scenario-04 arm builder checks scenario 03's world out with git and copies
-  it with `cp`, so its refused link survives a host `tar` that saves outward links as files; a
-  selftest case builds the arm under such a stand-in `tar`. DD-168 superseded; a macOS-only
-  link-target comparison in an older case parked** (**DD-171**).
-- 2026-12-06 — **Two pilot replays of the constitution-cost question: no correctness effect,
-  spend ×1.7 and ×8.1, the ladder catching hygiene only; the queue item now asks whether to
-  continue** (**DD-170**).
-- 2026-12-06 — **The Freehand preprint (arXiv 2612.02442) read against AMH, and a git-only look
-  at a downstream repository's history: overhead measured, correctness not; a controlled replay
-  queued for the owner** (**DD-169**).
-- 2026-12-06 — **The shipped suite's PATH shims no longer loop on a wrapper that runs "the next
-  one on PATH": a shim for a script chains to the next copy through a one-file directory, and a
-  chain of only scripts exits 127; drafted as PATCH 18.0.1, a per-case wall-clock bound and compiled wrappers parked.
-  The `amh-v18.0.0` queue item closed, the tag seen on `origin` at `d0ed26e` that day**
-  (**DD-166**, **DD-167**; the conformance self-test's failure under a host `tar` stand-in parked,
-  **DD-168**).
+- 2026-12-26 — **Command-guard gap plan G20: a git option whose value is the next word, `--attr-source HEAD` for one, no
+  longer hides the verb from the command guard** (**DD-217**).
+- 2026-12-26 — **Command-guard gap plan G16: an unquoted `$(…)`, `<(…)`, `>(…)` or backtick pair no longer hides the words
+  behind it from the command guard** (**DD-216**).
+- 2026-12-26 — **The command guard's self-test no longer spends the session's own `.env` advisory** (**DD-215**).
+- 2026-12-26 — **Command-guard gap plan G2: the pre-push rail refuses a forced push over a remote tip the clone never
+  fetched, no longer needs the guard's execute bit, and `session-start.sh` updates a hook AMH wrote** (**DD-214**).
+- 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and made ready for the plan runner: forks to Gemini 4
+  Carbon, every review Neon's, findings F9 to F11 now units G20 to G22; its Owner-queue item is closed** (**DD-213**).
+- 2026-12-26 — **The finished cc-safety-net plan moved to `docs/history/`, its reports and corpora with it; its outcomes
+  are ledger rows** (**DD-196** to **DD-212**).
+- 2026-12-25 — **Cc-safety-net plan N7b, its last unit: the command guard judges the string behind `bash -c` as a command of
+  its own, two levels deep; the plan is finished** (**DD-210** to **DD-212**).
+- 2026-12-25 — **Cc-safety-net plan N7a: `shell_string` in the command guard extracts the program behind `bash -c`
+  with its inner quotes kept; no rail reads it yet, so no verdict changes** (**DD-209**).
+- 2026-12-25 — **Cc-safety-net plan N9b: `git stash clear`, `git reflog delete`, `git reflog expire` with an immediate
+  expiry and `git gc --prune=now` get a one-time advisory** (**DD-208**).
+- 2026-12-25 — **Cc-safety-net plan N9a: `dd` and `mkfs` on a device, and `rsync --delete` onto a destination that is
+  unknown, `/` or a home directory, get a one-time advisory** (**DD-207**).
+- 2026-12-25 — **Cc-safety-net plan N5: `git checkout -- .`, `git checkout -f` with no revision and
+  `--pathspec-from-file` get the one-time advisory `git restore .` gets** (**DD-206**).
+- 2026-12-25 — **Cc-safety-net plan N2a: `git -C repo reset --hard`, with no revision, gets the one-time advisory the
+  bare command gets, and `git -C . reset --hard HEAD~1` no longer does** (**DD-205**).
+- 2026-12-25 — **Cc-safety-net plan N4b: the login and token files of other coding agents and command-line tools, 29
+  entries, are refused by the command guard and the Claude adapter's `Read` rails** (**DD-204**).
+- 2026-12-25 — **Cc-safety-net plan N6b: `curl` or `wget` of a cloud metadata path that returns a credential is
+  refused** (**DD-203**).
+- 2026-12-25 — **Cc-safety-net plan N3: a listed secret file that `curl`, `wget`, `scp` or `rsync` sends or fetches is
+  refused, as a copy by `cp` was** (**DD-202**).
+- 2026-12-25 — **Cc-safety-net plan N4a: 40 entries for credential stores checked against vendor sources, 29 admitted for the
+  command guard and 11 deferred** (**DD-201**).
+- 2026-12-25 — **Cc-safety-net plan N6a: the metadata endpoints that return a credential, from vendor sources, and
+  the public reports of an agent reading one** (**DD-200**).
+- 2026-12-25 — **Cc-safety-net plan N2: its verdict table run against the command guard, 2,571 of 6,983 rows
+  compared; two defects in reading git's options, one now unit N2a, one the gap plan's F9** (**DD-199**).
+- 2026-12-25 — **G1, one Neon review of the cc-safety-net plan and the command-guard gap plan, folded into both:
+  the first is rev 3 with N4 split and N6b, N9a and N9b promoted, the second rev 2, for the owner to
+  decide** (**DD-198**).
+- 2026-12-25 — **The cc-safety-net plan adopted and made ready for the plan runner: G1 first, then N2 to
+  N7b, forks to Gemini 4 Carbon; Neon reviews and Codex is not used; the command-guard gap plan stays
+  a draft** (**DD-196**, **DD-197**).
+- 2026-12-24 — **Constitution-cost queue item closed on the owner's answer: the next replay round is not
+  run and the full constitution stays; what the replay left unsettled stays unsettled** (**DD-195**).
+- 2026-12-24 — **Constitution replay, middle arm: 10% and 16% of the extra spend, guards green, the claim
+  not shown; the kit and results are in `docs/history/2026-12-24-constitution-replay/`** (**DD-195**).
+- 2026-12-24 — **The finished spill-guard plan moved to `docs/history/`; its outcomes are ledger rows** (**DD-173** to
+  **DD-194**).
+- 2026-12-24 — **Spill-guard plan S3b, its last unit: `redact.sh` recognises Slack's `xapp-`,
+  `xoxe.xapp-` and `xwfp-` tokens, a bare `xapp-` only with a number behind it; the plan is
+  finished and its four deferred units are ledger rows** (**DD-190** to **DD-194**).
+- 2026-12-24 — **Spill-guard plan S3: `redact.sh` recognises `ABIA`, `ACCA`, `xoxe-` and the OpenAI key with
+  a marker in it, and leaves DNA alone; Slack's `xapp-` and `xwfp-`, still missed, are the plan's finding
+  F11, unit S3b; the unreleased draft goes from 18.0.2 to MINOR 18.1.0** (**DD-189**).
+- 2026-12-22 through 2026-12-24 — **The 18.0.2 draft, folded: spill-guard plan S1, S1b, S1c, S1d, S1e,
+  S2, S2b, S6a, S6d, S6e and S6f, the two fixes for hosts where bash cannot write a temporary file, the
+  owner's advance approval of finding units and its end point, and the `amh-v18.0.1` queue item
+  closed** (**DD-173** to **DD-188**).
+- 2026-12-06 through 2026-12-14 — **The 18.0.1 train, folded: PATH shims that loop on a wrapper, a
+  flaking queue-item case, scenario 04 under a host `tar` stand-in, the Freehand preprint and the two
+  replays behind the queue item on the constitution's cost, and the `amh-v18.0.0` queue item
+  closed** (**DD-166** to **DD-172**).
 - 2026-11-26 through 2026-12-05 — **The 18.0.0 train, folded, and the descriptive prose brought
   up to it afterwards: the queue-cycle plan rev 2 to M8c (a finding's default triage, a plan
   retiring on its own trigger, bounded Owner-queue items, checks that never end in silence, CRLF

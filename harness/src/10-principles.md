@@ -557,8 +557,8 @@ invites, *the dangerous ones are handled*, is the one that loses a tree through 
 
 **The destructive rule the rails cannot hold goes in the constitution, next to the half they
 can.** A command scanner reads command text, so a deletion in a script file, a test suite that deletes when it
-runs, the same deletion behind a shell string (`bash -c` is the same blind spot as another
-language and by far the commonest one), and a path built from a variable it cannot expand are
+runs, the same deletion behind a shell it does not read into (`eval`, `xargs sh -c`; the guard here
+reads a literal `bash -c '…'`, two levels deep), and a path built from a variable it cannot expand are
 all invisible to it, and enumerating interpreters moves the miss rather than closing it — each has unbounded ways to
 spell a deletion. What a rail can still buy is a turn, and the narrowing that makes it affordable is worth more
 than the tier it enables: gate on the segment's LEADING command being an interpreter, then read
@@ -585,17 +585,20 @@ without one has no command rail at all, the gap the paragraph before this one co
 `pre-push` hook closes exactly that gap, because git runs it on every push whatever drives the
 shell. Install the SAME guard in a `--pre-push` mode there and judge git's per-ref stdin by
 OUTCOME, not by flag: reject a push to the default branch, a non-fast-forward (which is force by
-effect, so one ancestry test catches `--force`, `--force-with-lease` and a `+`-refspec alike
-wherever the ancestry is decidable — a shallow clone whose objects it cannot resolve fails open,
-the direction every rail here fails), and a branch deletion — the publication invariants the
+effect, so one ancestry test catches `--force`, `--force-with-lease` and a `+`-refspec alike; a
+remote tip the clone does not have is refused with it, in a shallow clone too, where the advice is
+to fetch the full history — git itself refuses a plain push there, so only a forced one is stopped
+— while any other failure of the test fails open, the direction every rail here fails), and a
+branch deletion — the publication invariants the
 command rail already holds, though judged by effect the two are not identical (a fast-forward
 `--force` the flag rail blocks rewrites no history and passes here). It is a
 guardrail and not a boundary, and prose that overstates it is a false enforcement claim (P3):
 `--no-verify` skips it, it sees git-CLI pushes and never a push made through a forge API, and
 `.git/hooks` is untracked so it binds only where installed — install it from the boot sequence
 (P14), which every session runs, not only from the one-time initializer that a fresh clone never
-re-runs. Install it NON-CLOBBERING: write the hook only where none exists, never take over a
-pre-push hook the script did not write, and say how to chain the check in where one is already
+re-runs. Install it NON-CLOBBERING: write the hook only where none exists or where the whole file
+is one the harness shipped before, so that a fix to it arrives; never take over any other
+pre-push hook, one the adopter edited included, and say how to chain the check in where one is already
 present — a reusable harness cannot own an arbitrary repository's hook lifecycle. Carry NO
 branch-prefix check: the harness assigns session branch names the repository may not itself
 prefix, so a prefix rail here rejects the very branches it exists to protect.
@@ -720,8 +723,9 @@ generic entropy matching, which mangles build output) that adapters pipe tool an
 through. One shape there is not a token and needs saying: a private key's value is the base64
 BODY under its header, so a per-line class matching `-----BEGIN … PRIVATE KEY-----` redacts the
 label and prints the key. Handle a key printed as a BLOCK — anchored between its markers,
-matching only wholly-base64 lines — and say plainly what that does not reach: a key embedded in
-a JSON or logfmt line shares that line with other text and stays in the clear. An unanchored
+matching only lines that are wholly base64 after an enumerated set of
+tool prefixes (`grep`, `cat -n`, a diff), or after a location its header line carries too — and say plainly what that does not reach: a prefix it does not name, and a key embedded in
+a JSON or logfmt line, which shares that line with other text. Both stay in the clear. An unanchored
 body pattern eats hashes and manifests; a length floor on the body leaks the short last line
 that every real key ends with. A marker over a live value is worse than no class at all, because
 it reads as handled. Adapters pipe this output

@@ -11,6 +11,238 @@ Each entry's **Upgrading** section is the complete list of what an adopter must 
 from the previous version. Scripts are copied; seeds are yours, so seed changes appear here
 as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.md).
 
+## 18.1.0 — 2026-12-24
+
+- **`redact.sh` recognises seven more token shapes.** AWS's service bearer tokens (`ABIA`) and
+  context-specific credentials (`ACCA`), Slack's refresh tokens (`xoxe-`), and an OpenAI key that has a
+  `-` or a `_` in it and none of the three named prefixes, known by the `T3BlbkFJ` in its middle. AWS and
+  Slack document theirs; OpenAI documents no key format, so that one rests on observed keys. The `xoxe.`
+  in front of a rotated Slack access token now goes with the token. The new classes are `aws_bearer_token`,
+  `aws_context_credential` and `openai_marked_key`.
+- **Slack's app-level and workflow tokens go too,** `xapp-`, `xoxe.xapp-` and `xwfp-`, as `slack_token`.
+  `xapp-` ends ordinary names as well, such as a pod called `ricxapp-<name>-<hash>`, so without `xoxe.` in front it
+  counts only with a number and a `-` behind it. A name that goes on with a number there, such as a dated
+  build, still loses its end, and an `xapp-` token with no number is missed.
+- **`ACCA` needs more than its length to count,** because it is a run of nucleotides too: a line of
+  DNA or RNA in the letters `A C G T U N` is left alone. One of the six characters behind `ACCA` must be
+  another capital or a digit, with ten more behind it, so a protein sequence may still be redacted.
+- **A command guard refusal no longer repeats a credential it found in the command.** A refusal
+  names what it refused, and a path, a ref, a variable or a heredoc delimiter can hold a token,
+  which went out again in the refusal, where no output filter sees it. Each such name now goes
+  whole through `scripts/redact.sh` before it is shown, as it was written and again with its
+  quotes and backslashes removed, as bash reads it, and the finished message goes through once
+  more. A name under eight characters is too short to hold a token and is shown as it is. This
+  covers the shapes `redact.sh` recognises and no others.
+- **A name is never cut before it is filtered.** The heredoc refusal showed about the first
+  forty characters of its delimiter, which could leave most of a token standing with nothing to
+  recognise it by. It now shows the whole delimiter, filtered. A name over 400 characters, or one
+  the scanner itself had to cut, is replaced by a fixed phrase.
+- **If the filter is missing or fails, the refusal stands.** The verdict, the exit status and the
+  stream do not change. The guard's own text is printed and a name of eight characters or more
+  reads `<name withheld>`. The guard sends a made-up token with every text, so a filter that runs
+  and redacts nothing counts as failed. A machine-mode copy runs no
+  filter, so its refusals always read this way.
+- **The record of an advised deletion no longer repeats a credential either.** The guard stores a
+  deletion's targets so that a rerun clears its advisory, and `--advisory-report` and the ladder
+  print the ones that never came back. A target now goes through the same filter before it is
+  stored, and reads `<name withheld>` where the filter fails; a line an older guard stored is
+  filtered when it is printed. Where anything was redacted or withheld, the stored line also ends
+  in a digest of the targets, which is never printed: two deletions that differ only in a token
+  still get an advisory each, and a rerun still clears. With no digest tool nothing is stored for
+  such a deletion, and its advisory fires on every attempt. Any other deletion is recorded and
+  reported as before.
+- **A credential typed as a `$'…'` word is recognised too.** The guard keeps such a word with its
+  escapes as typed, so a header with `\t` for its blanks, a private key with `\n` for its line ends
+  or a token with a letter as `\x41` was shown and stored as it was. A name is now also filtered
+  with its escapes decoded. Where the guard cannot tell what bash makes of it, and the command
+  holds a credential, every name of eight characters or more reads `<name withheld>`. No verdict
+  changes, except that with no digest tool a deletion naming such a credential is now advised on
+  every attempt, as one naming a plain token already was. A `$'…'` word in a command with no
+  credential is shown as before.
+- **Control characters in a name are shown as escapes,** `\n`, `\t`, `\x1b`, and the characters
+  that reorder text on screen as `\u{202e}` and the like. A forge call with an unknown HTTP method
+  is refused as before, with the method given as `unrecognised`.
+- **The redaction filter and the output-redaction hook keep working where bash cannot write
+  a temporary file.** Bash before 5.1 writes every heredoc and here-string to one. With no
+  writable temporary directory `redact.sh` lost its pattern list and passed every token through
+  with exit 0, and `redact-tool-output.sh` lost its program and left the raw output in place.
+  Neither needs a temporary file now, and as a filter `redact.sh` exits 1 with nothing on stdout if its
+  pattern list comes out empty or incomplete.
+- **A private key's body is redacted when a tool puts a prefix on each line.** `git log -p` of a
+  commit that removes a key, `grep`, `cat -n` and `nl` each printed the whole body under
+  `[REDACTED:private_key_block]`, because only a line that was wholly base64 counted as body. A
+  body line may now carry a grep location, a line number, one diff marker and indentation, in that
+  order. A location counts only where the key's header line starts with one too, so `key: value` or
+  `host:port` after a bare header with no END marker is left alone. After one that starts with a
+  path, or with text that reads like one such as `ERROR:`, such a line goes. Still not reached, among
+  others: the two-column markers of a merge diff, and mail quoting.
+- **The same holds for `git grep` on a revision, context lines without a number, and a path with a
+  blank or a colon.** `REV:PATH:`, `PATH-` and `C:\keys\id_rsa:1:` cannot be told from ordinary text by
+  their shape, so a body line there must start with what the key's own header line starts with, up to
+  a `:` or a `-`. After a header with no END marker, a single word behind that same text goes too.
+  Only the first 1000 bytes in front of the header are compared, and a path that starts with a blank, a
+  `-` or a `+` is not covered. The filter runs one more `sed`, and the output-redaction hook now ends
+  the line it adds to each text in a full stop, so that this rule cannot take it.
+- **The command guard no longer lets commands through where bash cannot write a temporary file.**
+  On the same hosts it lost the words of every PowerShell command and the lines of every command
+  that holds a heredoc, and without a working Python 3 it could not read any payload. Each was then
+  allowed, a force-push to the default branch included. The guard now splits and matches this text
+  in the shell itself, on every host.
+- **An option on `sudo`, `nice` and their kind no longer hides the command behind it.** The guard
+  judged `sudo rm -rf /` and let `sudo -u root rm -rf /` through, because it took `-u` for the
+  command. It now steps over the options of `sudo`, `nice`, `time`, `command`, `exec`, `nohup` and
+  `builtin`, and over the value of one that takes it, on every rail: force pushes, secret files,
+  environment dumps, deletions and the advisories. Commands that passed only because of such an
+  option are now refused or advised as they are without it. `command -v printenv` and `sudo -l`, which run
+  nothing, are allowed as before. The script's header names what is still not read, `sudo -s` with
+  a quoted `$NAME` among it. A word in front of `echo` that holds the letters `echo`, such as
+  `FOO='echo'`, no longer hides the credential variable `echo` prints.
+- **An escaped quote inside `$'…'` no longer hides the rest of the command.** The guard ended such
+  a word at the `\'`, which bash reads as part of it, and took everything after the word for quoted
+  text: `git commit -m $'don\'t'; git push --force origin main` passed, and so did a deletion of `/`
+  there. The guard now ends the word where bash does wherever it judges a command, so what
+  follows is judged as it is without the word, and text inside the word is no longer taken for a
+  command. A command that also holds a double quote, a backtick, `(`, `{`, `$$` or a line
+  continuation is read both ways and the stricter verdict wins, because the guard cannot always
+  place a quote there.
+- **A redirection in front of a command no longer hides it from two advisories.** `rm
+  .git/hooks/pre-push` and `python3 -c "shutil.rmtree(d)"` are stopped once, and with `2>/dev/null`
+  or `< file` in front, behind `sudo -u root` too, they passed, because the guard took the
+  redirection for the command. They now get the same one-time advisory, and
+  `2>/dev/null scripts/ladder.sh | tail` gets the warning it gets without the redirection.
+- **An escaped blank or quote in a redirection's target no longer hides a secret file.** `cat < 'my
+  dir/id_rsa'` was refused and `cat < my\ dir/id_rsa` passed, because the guard ended the target's
+  name at the blank, though a backslash made it part of the name. A backslash now takes the
+  next character with it there, inside double quotes too, so `cat < "a\" b/id_rsa" x` is refused.
+  Double quotes nested inside `"${…}"` are still misread. A target with no backslash in it is judged
+  as before.
+- **Four spellings of a redirection no longer hide a command.** `>|x rm -rf /`, `>&log rm -rf /`,
+  `{fd}>log rm -rf /` and `git &>log push --force` passed every rail, because the guard split the
+  command at the `|` or the `&`, or took `{fd}` for its name. They are now read as bash reads them,
+  as are `<&"$fd"`, `>&-` with a word glued behind it, and one redirection glued to the next
+  (`>a> b rm -rf /`). `powershell >log -c "…"` is read past the redirection too, and `rm>` with the
+  pre-push hook as its target is advised as `rm >` was. Text behind
+  `echo &>log` is no longer refused, since bash only prints it, and `git push … {fd}>log` is no
+  longer read as naming a second ref. A shell without `&>`, such as `dash`, runs that text as a
+  command.
+- **A substitution without double quotes no longer hides the words after it.** `git -C "$(pwd)" push
+  --force` was refused and `git -C $(pwd) push --force` passed, because the guard took the words behind
+  the `)` for a command of their own. `$(…)`, `<(…)`, `>(…)` and backticks now read as one unknown word of the
+  command around them, as an unexpanded variable does, and the command inside is judged as before. So
+  `cat $(pwd)/.netrc` is refused, `rm -rf $(cat list) ~` is denied for good, and `git -C $(pwd) reset --hard`
+  is advised. The other way round, `echo $(date) printenv`, `export $(cat vars)` and `git push -u origin
+  $(git branch --show-current)` are no longer refused, and `rm -rf ~/$(cat name)` gets the one-time
+  advisory in place of the permanent denial, as `rm -rf ~/$NAME` does. In a command that holds a `#` or a
+  `case`, where the guard can misplace the end of a substitution, the words behind one are still
+  judged as a command too. The advisory of a deletion with a
+  substitution among its targets clears on a rerun of the same command text only.
+- **A git option whose value is the next word no longer hides the command.** `git --attr-source HEAD push --force`
+  passed, and so did `git --namespace x clean -fd` and `git --config-env a.b=X reset --hard`, because the guard took the
+  value for git's command. They now get the verdict they get without the option, `git credential fill` and the permanent
+  denials in machine mode included. `--shallow-file` is read the same way.
+- **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
+  .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
+  read the redirection as part of the hook's name, or as the program. They now get the one-time
+  advisory. So does an `rm`, `mv` or `chmod` whose glued redirection writes to the hook or reads
+  it, as in `rm x >.git/hooks/pre-push`; with a blank behind the `>` it already did. An option no
+  longer takes a redirection for its value, so `chmod --reference >log .git/hooks/pre-push f`,
+  which only reads the hook's mode, is not advised.
+- **Two smaller misses closed on every host.** In a PowerShell deletion, the names after a line
+  end inside a comma-separated list are now judged; `Remove-Item` on such a list could reach the
+  pre-push hook. Without Python 3, a payload whose JSON has a line break beside a colon is now read.
+- **The command guard refuses to send a secret file, as it refuses to copy one.** `cp ~/.aws/credentials
+  /tmp/x` was refused, and `curl -T`, `scp` and `rsync` with the same file passed. A file on the guard's
+  list is now refused where it is the source of `curl` (`-T`, `-d` and the other `--data` options that
+  read a file, `--json`, `-F`), `wget` (`--post-file`, `--body-file`), `scp` or `rsync`, on a remote host
+  as well: `scp host:.aws/credentials .`. This holds in machine mode too. A destination, a key to log in
+  with (`scp -i id_rsa`) and text that only looks like a file (`curl --data-raw @id_rsa`) pass, and `.pem`
+  and `.key` files keep their one-time advisory. If you deploy a `.env` with `scp`, that command is now
+  refused for the agent. The script's header names what is still not read, `sftp`, `rclone` and `curl`'s
+  `file://` URLs among them.
+- **The command guard refuses to fetch a credential from a cloud's metadata service.** On a cloud machine,
+  `curl http://169.254.169.254/latest/meta-data/iam/security-credentials/<role>` prints the machine's own
+  keys, and nothing stopped it. `curl` and `wget` are now refused at the paths where AWS (EC2, ECS, EKS),
+  Google Cloud, Azure and Alibaba Cloud document a credential, in machine mode too. Every other path there
+  passes: instance ids, regions, user data, the session token, and the listing that only names the role.
+  A script line that fetches such a token into a variable is refused for the agent as well; let the cloud's
+  own tool or SDK fetch it. Other programs are not read, nor most addresses built from a variable; the
+  script's header says which.
+- **The command guard knows the login files of more tools.** `cat ~/.codex/auth.json` passed, though it prints a
+  login as `cat ~/.netrc` does. Now refused, in machine mode too, are the login and MCP-token files of Claude
+  Code, Codex, the Gemini CLI, OpenCode, Cursor, Kimi, Pi and Amp, the MCP tokens of Antigravity and Copilot,
+  `.pgpass`, `.mylogin.cnf`, `.vault-token`, Terraform's login file, RubyGems' `credentials`,
+  gcloud's databases and `legacy_credentials/`, the Windows paths of the `gh` and `gcloud` stores, and `~/.pypirc`.
+  The Claude Code templates deny the `Read` tool the same files. The settings beside them stay readable, and so
+  do files that mix settings with a possible token, such as `~/.claude.json`. Codex's guide moves a login with
+  `scp ~/.codex/auth.json`; that is refused for the agent, so do it yourself. Test data named like one of
+  these files, `.pgpass` for example, is refused as well. `~/.npmrc` written with Windows' `USERPROFILE`
+  variable is now refused too. `sqlite3` on a gcloud database is not read.
+- **`git -C repo reset --hard` gets the advisory `git reset --hard` gets.** With no revision it discards every
+  uncommitted change, and the guard took the value of `-C`, `--git-dir` or `--work-tree` for its target and let it
+  pass. It is now stopped once. A command that names a literal revision passes as before, and
+  `git -C . reset --hard HEAD~1`, which was stopped because of the `.`, now passes too. So do `git -C . rm -r -f ~` and
+  `git -C . worktree remove ~`, refused before for that `.` alone; without the `-C .` they always passed, and git
+  itself refuses a path outside the repository.
+- **`git checkout -- .` gets the advisory `git restore .` gets.** `git checkout` with a path overwrites your
+  uncommitted changes as `git restore` does, and the guard only looked at it when it was forced. It is now
+  stopped once when the paths are `.`, `:/` or hold a variable, as in `git checkout HEAD .` and `git checkout --
+  "$f"`. So are `git checkout -f` with no branch or commit to go to, which does what `git reset --hard` does,
+  `--pathspec-from-file` under either verb, and `git checkout` behind `xargs`, unless it creates a branch.
+  Switching branches passes as before, `git checkout "$BRANCH"` included, and so does a path written out, as in
+  `git checkout -- src/app.ts`. A forced checkout is no longer stopped for a variable that only names the branch
+  it creates, nor with `-p`, which git refuses; and `git restore -qS` counts as unstaging alone, as `-q -S` did.
+  `./` and `'*'` discard everything too and still pass under both verbs.
+- **Writing over a disk, and an `rsync` that deletes, get a one-time advisory.** `dd` with a device under `/dev/` as its
+  `of=`, and `mkfs`, `mke2fs` or `newfs` on one, are stopped once so that the agent checks which disk it is. `/dev/null`
+  and its kind, loop devices and image files pass. `rsync` with `--del` or a `--delete` option is stopped once when its
+  destination holds a variable, comes from `xargs`, or is `/` or a home directory, on a remote host too. A destination
+  written out, as in `rsync -a --delete dist/ host:/srv/app/`, passes, and so does a dry run. If your scripts deploy to
+  `"$HOST:$DIR"`, an agent that types that command is asked once. A device held in a variable passes; the script's
+  header names what else does. Machine mode does not change.
+- **Removing what git recovers from gets a one-time advisory.** `git stash clear`, `git reflog delete`, `git reflog
+  expire` with `--expire` or `--expire-unreachable` set to `now` or `all`, and `git gc --prune=now` or `--prune=all` are
+  stopped once, so that the agent first lists what would go. `git stash drop`, a plain `git gc`, `git reflog expire --all`
+  without such a value and any `--dry-run` pass. If your scripts shrink a repository with `git reflog expire --expire=now
+  --all && git gc --prune=now`, an agent that types that line is asked once. `git prune` deletes the same objects and still
+  passes. Machine mode does not change.
+- **The command behind `bash -c` is judged like any other.** `bash -c 'rm -rf ~'`, `bash -lc 'cat id_rsa'` and
+  `sh -c 'git push --force origin main'` all passed, because the guard took the quoted string for an argument. The
+  string behind `bash`, `sh`, `dash`, `zsh` or `ksh` with `-c` now gets the verdict it gets typed bare, a one-time
+  advisory included; machine mode reads it too, for what it refuses. Rerunning a cleared deletion bare or wrapped is the same deletion. Two
+  levels are read, and a `bash -c` inside a `bash -c` inside a `bash -c` is refused: drop a level. A
+  string in a variable or printed by a substitution, `eval`, `xargs sh -c`, `ssh host 'bash -c …'` and script files are
+  still not read. A long string costs its own reading again, once a level, so a wrapped program of many kilobytes can
+  reach the hook's ten-second limit where it did not before; split such a program.
+- **A refusal reads two more quotings as bash does when it looks for a credential.** A token split by `$"…"`, as in
+  `AK$"IA…"`, now makes the refusal withhold its names, and a `'…'` behind `$$` is no longer decoded as a `$'…'` word. No
+  verdict changes.
+- **The pre-push rail refuses a forced push over commits this clone never fetched.** When someone else had
+  advanced the branch, the remote tip was not in the clone, the rail could not tell what the push would do, and
+  `git push --force` overwrote their work. That push is now refused, with the `git fetch` to run first. A shallow
+  clone is told to fetch with `--unshallow`; there a forced push that would have been a fast-forward is refused
+  too, until the history is there. Plain pushes are not affected, because git refuses those over a tip it does not
+  have.
+- **The pre-push hook no longer depends on the guard's execute bit.** `scripts/command-guard.sh` without one
+  switched the rail off in silence. The hook now asks only whether the script can be read, and where there is none it
+  lets the push through and says on stderr that it was not checked.
+- **`session-start.sh` brings an installed pre-push hook up to date.** It replaces a hook whose whole text an
+  earlier AMH version wrote; one whose execute bit you took away stays off. A hook you edited, a symlink, and one AMH
+  did not write stay as they are; for an edited one the banner says what to change. A dangling symlink there is no
+  longer written through.
+
+### Upgrading
+
+Copy the 18.1.0 `command-guard.sh`, `ladder.sh`, `redact.sh`, `redact-tool-output.sh`, `session-start.sh`,
+`test-ladder-guards.sh` and manifest through the normal upgrade procedure, keeping all of them in the same `scripts/`
+directory. If a machine-mode copy of the guard is installed, refresh it
+as `docs/UPGRADING.md` describes. If you use Claude Code, also add the new `Read(...)` entries to
+`permissions.deny` in your `.claude/settings.json`: they are the ones in `harness/templates/configs/claude-settings.json` that your
+file lacks, from `Read(~/.claude/.credentials.json)` to the entry before `Read(~/.cargo/credentials)`. Without
+them the guard still refuses the shell commands, and the file-reading tool is not stopped. If your `AGENTS.md`
+says that a deletion behind `bash -c` is invisible to the guard, take the seed's new wording. Nothing else is
+required. The ladder's secret scan uses the same
+filter, so a file that holds one of the seven new shapes now fails it.
+
 ## 18.0.1 — 2026-12-06
 
 - **The shipped fixture suite no longer hangs where a tool on PATH is a script that runs "the

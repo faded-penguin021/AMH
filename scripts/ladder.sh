@@ -2131,7 +2131,8 @@ advisories() {
 			# The signature is the rail's identity for a target set: a command kind,
 			# then each operand `%q`-quoted and joined — or, for a command behind
 			# `xargs`, `xargs:` and a digest of the command text, then the kind, which
-			# names no pipeline because the text is not stored. Printed with the joiner
+			# names no pipeline because the text is not stored. Where a target held a
+			# credential shape it reads as redacted or withheld. Printed with the joiner
 			# trimmed, because this line is read by a person and the trailing `|`
 			# says nothing to one. Nothing parses it back.
 			printf '%s\n' "$unresolved" | sed -e 's/ *|$//' -e 's/^/         /'

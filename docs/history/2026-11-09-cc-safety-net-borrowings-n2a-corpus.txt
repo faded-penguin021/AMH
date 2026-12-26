@@ -1,0 +1,239 @@
+# The 234 commands unit N2a measured (2026-12-25): the distinct lines that run git with a directory option (-C, --git-dir
+# or --work-tree) and reset, checkout, switch, restore, rm or worktree, from the tests, Documentation and contrib of git
+# v2.47.0 and from 32 other public scripts and pages, of which nvm's and zinit's had one each. The test suite's wrappers
+# (test_must_fail and its kind) are taken off and <placeholders> written my-value. Judge them as text with
+# scripts/command-guard.sh --command; never run them. First column: exit before and after the unit.
+2>2	command git -C "${ZINIT[MODULE_DIR]}" reset --hard HEAD
+2>2	command git -c advice.detachedHead=false --git-dir="$INSTALL_DIR"/.git --work-tree="$INSTALL_DIR" checkout -f --quiet FETCH_HEAD || {
+0>0	git --git-dir=../.git --work-tree=.. rm -r ../my_submodule/
+0>0	git --git-dir=../.git --work-tree=.. rm -rf ../my_submodule/
+0>0	git --git-dir=mixed_worktree/.git --work-tree=mixed_worktree reset >actual
+0>0	git --git-dir=repo/.git --work-tree=repo rm somefile
+0>0	git -C "$SERVER" checkout --orphan beta
+0>0	git -C "$SERVER" checkout main
+2>2	git -C "$d" reset --hard A || return 1
+2>2	git -C "$indir" checkout -f HEAD || return 1
+0>0	git -C "$repairdir" worktree repair 2>err
+0>0	git -C $REPO checkout $BALLAST_BR
+0>0	git -C $REPO checkout $MATRIX_BR
+0>0	git -C $REPO checkout $TMP_BR
+2>2	git -C $REPO reset --hard
+2>2	git -C $REPO reset --hard HEAD~1 >/dev/null 2>&1
+0>0	git -C $num/src switch --detach HEAD || return 1
+0>0	git -C $repo checkout --recurse-submodules B2
+2>2	git -C $repo worktree add ../$worktree
+2>2	git -C $repo worktree remove ../$worktree || return 1
+0>0	git -C ../submod checkout HEAD^
+0>0	git -C .git worktree list >list2
+0>0	git -C bare worktree add --detach ../baretree
+0>0	git -C bare worktree add --detach ../goozy
+0>0	git -C bare worktree add --detach ../secondary main
+0>0	git -C bare.git worktree add --detach ../corrupt
+0>0	git -C bare.git worktree add --detach ../linkwt
+0>0	git -C bare.git worktree add ../worktree
+0>0	git -C bare.git worktree add wt
+0>0	git -C bare.git worktree repair
+0>0	git -C bare1 worktree add --detach ../there main
+0>0	git -C bare1 worktree list --porcelain >actual
+0>0	git -C bare1 worktree list >out
+0>0	git -C checkout-recurse checkout --recurse-submodules HEAD~1
+0>0	git -C checkout-recurse checkout --recurse-submodules first
+2>2	git -C child reset --hard "$OTHER"
+0>0	git -C client -c trace2.eventNesting=5 checkout HEAD^
+0>0	git -C client checkout --orphan b$i
+0>0	git -C client checkout FETCH_HEAD
+0>0	git -C client checkout b$i
+0>0	git -C client checkout c1
+0>0	git -C client checkout c4^^
+0>0	git -C client checkout c5
+0>0	git -C client checkout origin/main
+0>0	git -C client checkout origin/otherbranch
+2>2	git -C client restore --recurse-submodules --source=HEAD^ :/
+0>0	git -C clone1 switch -c one
+0>0	git -C clone2 switch -c two
+0>0	git -C clone_no_checkout switch main
+0>0	git -C conflict reset --hard BASE
+0>0	git -C corrupt-partial checkout --force
+0>0	git -C dest checkout "$rev" -b branch
+0>0	git -C destination checkout init.t
+0>2	git -C df_plus_edit_edit reset --hard
+0>2	git -C df_plus_modify_delete reset --hard
+0>2	git -C directory-file reset --hard
+0>2	git -C directory-submodule reset --hard
+0>2	git -C directory-submodule/path reset --hard
+0>2	git -C dirty reset --hard
+0>0	git -C downstream checkout -b downstream-branch
+0>0	git -C downstream checkout @{u}
+0>0	git -C downstream checkout origin/super
+0>0	git -C downstream/sub checkout -b downstream-branch
+0>0	git -C downstream/sub/deepsub checkout -b downstream-branch
+0>0	git -C elsewhere worktree lock --reason hahaha ../source
+0>0	git -C empty_repo worktree add --orphan -b newbranch worktreedir
+2>2	git -C escaped reset --hard $COMMIT
+0>0	git -C fer1/repo worktree add ../second
+0>0	git -C fer2/repo worktree add ../second
+0>2	git -C file-submodule reset --hard
+0>0	git -C foo checkout --detach
+0>0	git -C foo rm foo.txt
+0>0	git -C forced-updates reset --hard HEAD~1
+0>0	git -C full checkout -b merge-5-to-8 commits/5
+0>0	git -C full reset --hard HEAD~1
+0>0	git -C full reset --hard commits/1
+0>0	git -C full reset --hard commits/2
+0>0	git -C full reset --hard commits/3
+0>0	git -C full reset --hard commits/4
+0>0	git -C full-checkout checkout df-conflict-1
+0>0	git -C full-checkout checkout df-conflict-2
+0>2	git -C full-checkout reset --hard
+0>0	git -C full-checkout reset base -- folder1/\*
+0>0	git -C full-checkout reset update-folder1 -- \*/a
+0>0	git -C full-checkout reset update-folder1 -- folder1
+0>0	git -C full-checkout reset update-folder1 >full-checkout-out
+0>0	git -C full-checkout reset update-folder2 -- folder2/a
+0>0	git -C full-checkout reset update-folder2 -- folder\*
+0>0	git -C gloopy worktree add --detach ../guppy
+0>0	git -C here checkout newmain
+0>0	git -C here worktree list >out
+0>0	git -C k checkout B2
+2>2	git -C main worktree add "$base_path/checkout-recurse" --detach
+2>2	git -C main worktree add "$base_path/linked_submodule" "$rev1_hash_main"
+2>2	git -C main worktree add "$base_path/worktree" "$rev1_hash_main"
+2>2	git -C main worktree add "$base_path/worktree-submodule-update" "$rev1_hash_main"
+0>0	git -C main worktree add --detach ../side
+0>0	git -C main-branch-submodule switch -c hello
+2>2	git -C main/sub worktree add "$base_path/linked_submodule/sub" "$rev1_hash_sub"
+0>0	git -C mainmoved worktree repair ../sidemoved
+0>0	git -C mainwt worktree add --detach ../linkwt
+0>2	git -C merge-search reset --hard
+0>0	git -C middle/bottom checkout -f FETCH_HEAD
+0>0	git -C moved worktree repair 2>err
+0>0	git -C my-value checkout my-value
+0>0	git -C myclient checkout anotherbranch
+0>0	git -C myserver checkout --orphan anotherbranch
+0>0	git -C myserver checkout main
+0>0	git -C nested_checkout checkout -f --recurse-submodules HEAD 2>err
+0>0	git -C new-place checkout under-rebase
+0>0	git -C other-tree checkout --detach
+0>0	git -C otherrepo worktree add --orphan otherrepo_wt
+0>0	git -C otherrepo worktree remove otherrepo_wt
+0>0	git -C outer-repo worktree add ../outer-secondary
+0>0	git -C path reset --hard B
+0>0	git -C pc1 checkout main
+0>0	git -C project-clone -c submodule.recurse worktree add ../project-3
+0>0	git -C project-clone -c submodule.recurse worktree add ../project-5
+0>0	git -C project-clone worktree add ../project-2
+0>0	git -C project-clone worktree add ../project-4
+0>0	git -C recursivesuper/super reset --hard HEAD^
+2>2	git -C recursivesuper/super/submodule reset --hard $submodulesha1^
+0>0	git -C repo checkout -b main
+0>0	git -C repo checkout -b otherbranch HEAD^^
+0>0	git -C repo checkout base
+0>2	git -C repo reset --hard
+0>2	git -C repo reset --hard 2>err
+0>0	git -C repo reset --soft HEAD^
+0>0	git -C repo switch --orphan noref
+2>2	git -C repo worktree add $opts foobar/ 2>actual
+0>0	git -C repo worktree add --detach ../worktree
+0>0	git -C repo worktree add --detach ../worktree main
+0>0	git -C repo worktree add --detach ../wt
+0>0	git -C repo worktree add --orphan -b main ../wt
+0>0	git -C repo worktree add --orphan -b orphanbranch ../wt
+0>0	git -C repo worktree add --quiet ../worktree 2>err
+0>0	git -C repo worktree add --quiet foobar_branch foobar/ 2>actual
+0>0	git -C repo worktree add ../worktree
+0>0	git -C repo worktree add ../wt1
+0>0	git -C repo worktree add ../wt2
+0>0	git -C repo worktree add wt
+0>0	git -C repo worktree remove -f ../wt
+0>0	git -C repo worktree remove ../foo
+0>0	git -C repo worktree remove ../worktree
+0>0	git -C repo-bare.git worktree add ../repo-wt
+0>0	git -C repo2/sub checkout -b work
+0>0	git -C repo_local worktree add ./foo repo_upstream/foo
+0>0	git -C same-name-downstream checkout main
+0>0	git -C server checkout --detach
+0>0	git -C server checkout --orphan anotherbranch
+0>0	git -C server checkout -b fake-$i
+0>0	git -C server checkout -b newbranch base
+0>0	git -C server checkout -b otherbranch HEAD^^
+0>0	git -C server checkout -b wt-$i
+0>0	git -C server checkout b1
+0>0	git -C server rm foo.t
+0>0	git -C shallow-server checkout -b branch
+0>0	git -C shallow-server checkout main
+0>0	git -C source worktree lock .
+0>0	git -C sparse-checkout checkout df-conflict-1
+0>0	git -C sparse-checkout checkout df-conflict-2
+0>2	git -C sparse-checkout reset --hard
+0>0	git -C sparse-index checkout -b expand-$side base
+0>0	git -C sparse-index checkout df-conflict-1
+0>0	git -C sparse-index checkout df-conflict-2
+0>0	git -C sparse-index reset -- folder1/a
+0>2	git -C sparse-index reset --hard
+0>0	git -C sparse-index rm -r .
+0>0	git -C src-super/src-sub checkout $SUB_ONE
+0>0	git -C src-super/src-sub checkout $SUB_TWO
+0>0	git -C sub checkout --detach sub-first
+0>0	git -C sub checkout branch-a
+0>0	git -C sub checkout spam
+0>0	git -C sub checkout sub-second
+0>0	git -C sub checkout sub-third
+0>0	git -C sub checkout world ../all
+0>0	git -C sub reset --quiet -- ":!sub/"
+0>0	git -C sub rm -r --cached -- ":!sub/" >actual
+0>0	git -C sub1 --git-dir=../.git worktree add --detach bozo
+0>0	git -C sub1 checkout -b "add_nested_sub"
+0>0	git -C sub1 checkout -b keep_branch
+0>0	git -C sub1 checkout -b modify_sub1_recursively
+0>0	git -C sub1 checkout modifications
+0>0	git -C sub1/sub2 checkout -b modify_sub1_recursively
+0>0	git -C sub2 --git-dir=../.git worktree add --detach bozo
+0>0	git -C sub3 worktree add ../sub3_second_work_tree
+0>0	git -C submod checkout HEAD^
+0>0	git -C submod checkout branch1
+0>0	git -C submod checkout branch2
+0>0	git -C submod reset --hard A
+0>0	git -C submod reset --hard B
+0>0	git -C submod reset --hard C
+0>0	git -C submod/subsubmod checkout HEAD^
+0>0	git -C submodule checkout .gitmodules
+0>0	git -C subs checkout side
+0>0	git -C subs checkout side -- bero
+0>0	git -C super checkout -b branch1
+0>0	git -C super checkout -b branch2 main
+0>0	git -C super checkout .gitmodules
+2>2	git -C super reset --hard $ORIG
+2>2	git -C super reset --hard $ORIG_SUPER;
+0>0	git -C super reset --hard HEAD^
+0>0	git -C super/dir/sub checkout -b branch1
+0>0	git -C super/dir/sub checkout -b branch2 main
+0>2	git -C super/dir_1/dir_2/sub reset --hard
+0>0	git -C super/submodule checkout .gitmodules
+2>2	git -C super/submodule reset --hard $submodulesha1^
+0>0	git -C superclone checkout -b feat HEAD~1
+0>2	git -C swamp reset --hard
+0>0	git -C test checkout main;
+0>0	git -C testrepo reset --hard HEAD^^
+0>0	git -C there worktree list >out
+0>0	git -C top/middle checkout -f FETCH_HEAD
+0>0	git -C tweak checkout HEAD deep/deeper2/a
+0>2	git -C unmerged reset --hard
+0>0	git -C unreliable-client checkout HEAD 2>err
+2>2	git -C upstream reset --hard $ORIG_UPSTREAM;
+0>0	git -C upstream switch -c foo
+0>0	git -C work checkout branch2
+0>0	git -C work reset --hard HEAD^
+0>0	git -C work reset --hard main^
+0>0	git -C work/gar/bage checkout branch2
+0>0	git -C worktree checkout -f
+0>0	git -C worktree checkout branch1
+0>0	git -C wt checkout --orphan orphan-branch
+0>0	git -C wt checkout --orphan orphan-foo-wt
+0>0	git -C wt worktree prune --verbose 2>actual
+0>0	git -C wt-base worktree add ../wt-secondary
+0>0	git -C wt1 switch --ignore-other-worktrees shared
+0>0	git -C wt1 switch -C shared
+0>0	git -C wt1 switch shared
+0>0	git -C wt2 switch --ignore-other-worktrees shared
+0>0	git -C wt2 switch -C shared
+0>0	git -C wt2 switch shared

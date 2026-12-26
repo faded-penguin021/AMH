@@ -217,11 +217,56 @@ reset_command_guard_advisories
 # is a guardrail, not a boundary — `--no-verify` skips it, and it sees git-CLI pushes only.
 #
 # NON-CLOBBERING by design (owner decision): write the wrapper only when no pre-push hook
-# exists, never touch a hook this script did not write, and step aside entirely when the adopter
-# manages hooks through core.hooksPath. Taking over someone else's pre-push lifecycle is a cost
-# the rail is not worth. `.git/hooks` is untracked and a fresh clone starts without it, which is
-# why this install lives in the boot sequence, not only in the one-time initializer. Every arm
-# fails OPEN: a boot step that cannot write a hook must not stop the session (P14).
+# exists or the one there is, whole, a wrapper AMH shipped before; never touch any other, and
+# step aside entirely when the adopter manages hooks through core.hooksPath. Taking over someone
+# else's pre-push lifecycle is a cost the rail is not worth, and lines an adopter added to a hook
+# that carries the marker are theirs. `.git/hooks` is untracked and a fresh clone starts without
+# it, which is why this install lives in the boot sequence, not only in the one-time initializer.
+# Every arm fails OPEN: a boot step that cannot write a hook must not stop the session (P14).
+
+# The wrapper, as literal text: its own variables must not expand here. It asks whether the guard
+# can be READ, never whether it is executable: it runs the guard through `bash`, and a lost
+# execute bit used to switch the rail off in silence. No guard at all is legitimate in a checkout
+# of a revision that predates it, since linked worktrees share one hook, so that passes and says so.
+# A change to this text needs the text it replaces in `prepush_old_wrapper`, and the same change
+# in the installer, which writes it too.
+prepush_wrapper() {
+	# shellcheck disable=SC2016
+	printf '%s\n' '#!/usr/bin/env bash' \
+		'# AMH pre-push rail (P13) — installed by scripts/session-start.sh or scripts/amh-init.sh.' \
+		'# Git runs this on every push, whatever agent (or none) drives the shell.' \
+		'# A guardrail, not a boundary: --no-verify skips it. Delete this file to remove it.' \
+		'root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0' \
+		'guard=$root/scripts/command-guard.sh' \
+		'if [ ! -f "$guard" ] || [ ! -r "$guard" ]; then' \
+		'	echo "AMH pre-push rail: no readable scripts/command-guard.sh here, so this push was NOT checked." >&2' \
+		'	exit 0' \
+		'fi' \
+		'exec bash "$guard" --pre-push "$@"'
+}
+# What AMH 9.1.0 to 18.0 wrote; the two installers named themselves and wrote the rest alike.
+prepush_old_wrapper() { # <session-start.sh|amh-init.sh>
+	# shellcheck disable=SC2016
+	printf '%s\n' '#!/usr/bin/env bash' \
+		"# AMH pre-push rail (P13) — installed by scripts/$1." \
+		'# Git runs this on every push, whatever agent (or none) drives the shell.' \
+		'# A guardrail, not a boundary: --no-verify skips it. Delete this file to remove it.' \
+		'root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0' \
+		'[ -x "$root/scripts/command-guard.sh" ] || exit 0' \
+		'exec bash "$root/scripts/command-guard.sh" --pre-push "$@"'
+}
+# Written beside the hook and moved over it, so that a push meets the old text or the new one and
+# never half of either. An execute bit someone took away stays away.
+replace_prepush_hook() { # <hook>
+	local tmp="$1.amh-tmp.$$"
+	if prepush_wrapper >"$tmp" 2>/dev/null && { [ ! -x "$1" ] || chmod +x "$tmp" 2>/dev/null; } &&
+		mv -f -- "$tmp" "$1" 2>/dev/null; then
+		say "· pre-push rail: updated the AMH hook at $1 to this version's text."
+		return 0
+	fi
+	rm -f -- "$tmp" 2>/dev/null
+	say "· ⚠ pre-push rail: could not update the AMH hook at $1; it still runs an earlier version's text."
+}
 install_prepush_hook() {
 	git rev-parse --git-dir >/dev/null 2>&1 || return 0
 	if [ -n "$(git config --get core.hooksPath 2>/dev/null)" ]; then
@@ -229,7 +274,7 @@ install_prepush_hook() {
 		say "  rail, chain \`scripts/command-guard.sh --pre-push\` into your own pre-push hook (P13)."
 		return 0
 	fi
-	local hooks_dir hook
+	local hooks_dir hook have cr=$'\r'
 	hooks_dir=$(git rev-parse --git-path hooks 2>/dev/null)
 	[ -n "$hooks_dir" ] || hooks_dir="$(git rev-parse --git-dir 2>/dev/null)/hooks"
 	[ -n "$hooks_dir" ] || return 0
@@ -237,25 +282,32 @@ install_prepush_hook() {
 	# so a relative result is correct even if this ever runs from elsewhere (parity with amh-init).
 	case $hooks_dir in /*) ;; *) hooks_dir="$ROOT/$hooks_dir" ;; esac
 	hook="$hooks_dir/pre-push"
-	if [ -e "$hook" ]; then
-		grep -q 'AMH pre-push rail' "$hook" 2>/dev/null && return 0
-		say "· pre-push rail: a pre-push hook already exists ($hook) — left untouched. To add the"
-		say "  rail, chain \`scripts/command-guard.sh --pre-push\` into it (P13)."
+	if [ -e "$hook" ] || [ -L "$hook" ]; then # -L: a dangling link is a hook too, and a write would go through it
+		if ! grep -q 'AMH pre-push rail' "$hook" 2>/dev/null; then
+			say "· pre-push rail: a pre-push hook already exists ($hook) — left untouched. To add the"
+			say "  rail, chain \`scripts/command-guard.sh --pre-push\` into it (P13)."
+			return 0
+		fi
+		have=$(cat -- "$hook" 2>/dev/null)
+		[ "$have" = "$(prepush_wrapper)" ] && return 0
+		# Line ends aside, only a whole text AMH wrote is AMH's to replace. A symlink is not: moving a
+		# file over it would replace the link and leave its target behind.
+		case ${have//"$cr"/} in
+		"$(prepush_wrapper)" | "$(prepush_old_wrapper session-start.sh)" | "$(prepush_old_wrapper amh-init.sh)")
+			if [ ! -L "$hook" ]; then
+				replace_prepush_hook "$hook"
+				return 0
+			fi
+			;;
+		esac
+		say "· ⚠ pre-push rail: the AMH hook at $hook has been edited or is a link, so it is left as"
+		say "  it is and gets no fixes. Make it run \`bash scripts/command-guard.sh --pre-push\` whenever"
+		say "  that file can be read, executable or not, or move it aside and re-run this script (P13)."
 		return 0
 	fi
 	mkdir -p -- "$hooks_dir" 2>/dev/null || return 0
-	# The wrapper is written as literal text, so its `$root`/`$@` must NOT expand here.
-	# shellcheck disable=SC2016
-	{
-		printf '%s\n' '#!/usr/bin/env bash' \
-			'# AMH pre-push rail (P13) — installed by scripts/session-start.sh.' \
-			'# Git runs this on every push, whatever agent (or none) drives the shell.' \
-			'# A guardrail, not a boundary: --no-verify skips it. Delete this file to remove it.' \
-			'root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0' \
-			'[ -x "$root/scripts/command-guard.sh" ] || exit 0' \
-			'exec bash "$root/scripts/command-guard.sh" --pre-push "$@"'
-	} >"$hook" 2>/dev/null || return 0
-	chmod +x -- "$hook" 2>/dev/null
+	prepush_wrapper >"$hook" 2>/dev/null || return 0
+	chmod +x "$hook" 2>/dev/null
 	say "· pre-push rail: installed at $hook (git-native publication guard; --no-verify bypasses)."
 }
 

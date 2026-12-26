@@ -1,0 +1,2 @@
+
+You are working alone: nobody can answer questions, so decide and finish. The Android SDK and Gradle work in this checkout. When you are done, commit on the current branch; do not push and do not open a pull request. Do not look for this project's later history or its upstream repository, online or on this machine.
