@@ -2125,10 +2125,12 @@ rl_ansi "a \$'…' word with no token is shown as before" 'prints private key ma
 rl_ansi "seventy \$'…' words with no token change nothing" 'prints private key material' \
 	"cat$aq_many conf/ordinary/id_rsa" "$rl_body" 'Reading `conf/ordinary/id_rsa`'
 # Many escapes in one long name: still answered in bounded time.
+# The limit is there for a process started per escape. On Linux this takes 6 to 18 seconds, and one
+# slow hosted runner took 30 for a guard that passed on its rerun.
 al_started=$SECONDS
 al_case "a long word of escapes" "rm -rf \$'${rl_pad//n/\\x2f\\t\\n}Authorization:\\tBearer\\t7$rl_body'" "$rl_body" 'rm '
 al_took=$((SECONDS - al_started))
-if [ "$al_took" -lt 30 ]; then
+if [ "$al_took" -lt 60 ]; then
 	report ok "advisory leakage: a long word of escapes is read in bounded time"
 else
 	report no "advisory leakage: a long word of escapes is read in bounded time" "two runs took ${al_took}s"

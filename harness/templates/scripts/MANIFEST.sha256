@@ -11,4 +11,4 @@
 b795fa69548068f6e601aea2d5ace2c8d7518dde8e2af805179fd60369acc778  scripts/redact-tool-output.sh
 59b5c3ef10857ea258e30ef0eb0207af0796d67ffc1f194fbfb9d1ce5c101e88  scripts/redact.sh
 de2448a3d72e58e4f745414fe401de79319fb07fcb6ba3a1359ee30127e00c6f  scripts/session-start.sh
-7466e68e002c2f822608c5632c7c06626dda19aab397c991cfea3fd1cc04d6ad  scripts/test-ladder-guards.sh
+63833d6d403f11451f58123dfebd053aa2de5ecf0dc8685a175229a1e14bc5ea  scripts/test-ladder-guards.sh

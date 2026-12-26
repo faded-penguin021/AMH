@@ -87,6 +87,7 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **The long-escape fixture's time limit is 60 seconds, not 30: a slow CI host took 30, and the same commit passed on a rerun.**
 - 2026-12-26 — **Command-guard gap plan G17: a quote left open inside backticks ends with them, so it no longer hides the
   rest of the command from the command guard; a miss found beside it, a line end escaped at the very end, is unit G23** (**DD-218**).
 - 2026-12-26 — **Command-guard gap plan G20: a git option whose value is the next word, `--attr-source HEAD` for one, no
