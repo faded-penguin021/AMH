@@ -1,22 +1,22 @@
 # PLAN — close the command-guard gaps two reviews found
 
-> **Status: rev 2 (G1's fold, 2026-12-25), an open draft. Nothing in it is approved. G1 is done; the next step
-> is the owner's: decide whether to adopt rev 2, and which units.** Each code unit then starts only on the
-> owner's explicit approval of that unit.
-> One decision is already answered (§2, item 3): **the incident bar does not gate a
-> command-guard gap.** What gates a unit here is what it would newly refuse, not whether the
-> loss has happened yet.
-> **Every measurement in §3 is re-taken when the unit that acts on it starts.**
-> **G1 ran as the first unit of the cc-safety-net plan's runner run** (owner, 2026-12-25, **DD-196**),
-> under that plan's G1 section. The owner adopted that plan alone; this one stays a draft, and
-> whether to adopt its rev 2, and which units, is the owner's decision after G1. Check: `scripts/command-guard.sh --command 'rm -r ~'` — exit 0 means that gap
-> is still open. The backtick-quote and stand-down-exit decisions are findings F1 and F2 (§8), scoped as
-> G17 and inside G3. **Every §3 measurement was replayed on 2026-12-25 after DD-173 to DD-190: none had changed.**
+> **Status: rev 3 (2026-12-26), adopted by the owner on 2026-12-26 and run by the plan runner on
+> `session/spill-guard-s1` under §2, items 6 to 9.** Every unit §4.1 lists is approved, to run in §4's
+> order (§2, item 1).
+> **G0 is done (2026-11-10).**
+> **G1 is done (2026-12-25).**
+> The next unit is G2.
+> The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
+> **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
+> **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
+> shapes §3.14 lists were replayed on 2026-12-26, after the cc-safety-net plan's last unit, and none had changed.
+> **The incident bar does not gate a command-guard gap** (§2, item 3): what gates a unit is what it would newly
+> refuse, not whether the loss has happened yet.
 
 The plan is provisional while it is live. Its durable outcomes go to Changelog lines and ledger
 rows. Code cites ledger rows and never this file, and no ledger row may cite this file's path.
-When the work is done, archive this file to `docs/history/` or delete it (`docs/PROTOCOLS.md` →
-**Session discipline** 5).
+When the work is done, this file goes to `docs/history/` or is deleted, as `docs/PROTOCOLS.md` →
+**Session discipline** 5 says for a plan a runner drives: never in the last unit's own commit (§2, item 8).
 
 Unit names carry a `G` prefix (for *gap*). That keeps them distinct from the owner-queue-closure
 plan's Units 0–4, the research-gaps plan's `H` units, the spill-guard plan's `S` units and the
@@ -53,7 +53,8 @@ Two reviews of `scripts/command-guard.sh`, both asked for by the owner on 2026-1
   file to classify a command (**DB-027**), and no script detects a host or a session through
   one vendor's variables (**DA-022**).
 
-**Since rev 1, both older plans finished.** S1, S6a, H4a and H4b have landed; S6b and S6c are deferred ledger rows
+**Since rev 1, all three older plans finished**, the cc-safety-net plan on 2026-12-25, so the units named above have
+landed or are ledger rows (**DD-198** to **DD-212**). S1, S6a, H4a and H4b have landed; S6b and S6c are deferred ledger rows
 (**DD-193**, **DD-194**). The payload parser on a non-UTF-8 code page is no queue item but a decided
 non-item (**DD-106**) until a Windows host can test it.
 
@@ -62,17 +63,12 @@ something another plan declined, and say so where they do it (G9b, G10a).
 
 ## 2. Owner decisions
 
-1. **Whether to adopt this plan, and which units.** Open. G1 comes first and may change the
-   options. Adopting the plan approves no unit. **Answered in part by the owner, 2026-11-10:
-   adoption is decided for this plan and the cc-safety-net plan together.** On 2026-12-25 the owner
-   started the cc-safety-net plan on its own; this plan's adoption stays open.
-2. **G1's reviewer and mandate.** The reviewer is answered: Gemini 4 Neon at `-e high`
-   (owner, 2026-12-25, no Codex; it was gpt-6-astra before).
-   **Mandate answered by the owner, 2026-11-10: one review covers this plan and the
-   cc-safety-net plan, with the mandate N1 had.** Read for two plans, that is authority to
-   overturn either plan's decisions and to add, rewrite, delete or move units between them,
-   with the ledger's decided rows, the `AGENTS.md` hard boundaries and the other three live
-   plans outside it. Its findings fold in as a new revision of each plan.
+1. **Whether to adopt this plan, and which units.** **Answered by the owner on 2026-12-26: all units, run by the
+   plan runner, every review by Neon and forks to Carbon, and the session may decide, fix and resume a stuck run**
+   (**DD-213**). It approves every unit §4.1 lists, F9 to F11 as G20 to G22 included. The §4.2 entry stays deferred.
+   Only units on this plan's own subject may be added (item 9).
+2. **G1's reviewer and mandate.** Settled: G1 was one Gemini 4 Neon review at `-e high` over this plan and the
+   cc-safety-net plan, with authority to overturn either plan's decisions, and it has run (§9).
 3. **Whether the incident bar gates these gaps. Answered by the owner, 2026-11-10: it does
    not.** In the owner's words: "I'd warn against the incident bar for the command guard. You
    don't want to delete the root of the drive, read a .env before thinking on how to guard
@@ -95,19 +91,71 @@ something another plan declined, and say so where they do it (G9b, G10a).
      on that bar and N8 on **DD-018**. The 2026-11-13 unit struck the bar as N9's and N6b's
      basis and promoted neither: G1 decided them on
      2026-12-25: N6b and, from N9, N9a and N9b are units; the rest of N9 is deferred or declined. N8 is unchanged.
-4. **Order against the other plans.** S6a rewrites the prefix loops G8 and G9 also read. S1
-   rewrites the reason text several units add to. N3 and N4b widen the reader and store lists
-   beside G12a, and N5 edits the destructive git arms beside G9a. S1 and S6a
-   have landed; whichever of two overlapping units lands second rebases onto the other.
-5. **One fresh-context reviewer per code unit.** Every code unit changes a shipped script or
-   guard semantics, so each owes the **Rule-review protocol**. That needs the standing
-   no-subagents instruction lifted for exactly that pass, as the spill-guard plan's decision 4
-   did.
-6. **The forks named inside the units** (G2's shallow case, G3's unreadable-payload arm, G5's
-   inventory, G6's key, G7's match, G9's `rm -r` tier and its `cd` placement, G10's deny rail,
-   G12's members).
-7. **Version semantics** stay provisional until each unit's final behaviour is known
-   (**Session discipline** 7(c)).
+4. **Order against the other plans.** Those plans are finished and their units have landed, so §4's order is the only one.
+5. **One fresh-context reviewer per unit.** **Answered: approved, for every unit** (the owner's standing go-ahead
+   of 2026-11-09), one pass each, run as item 8 says. Every code unit changes a shipped script or guard
+   semantics, so each is in **Rule-review protocol** scope.
+6. **Forks go to Gemini 4 Carbon, not to the owner** (owner, 2026-12-26), as in the cc-safety-net plan (**DD-196**). This
+   covers the four fork kinds of `docs/PROTOCOLS.md` → **Session discipline** 7 and every fork a unit's text names, for
+   the units item 1 approves and those item 9 adds, only.
+   - The unit puts all its forks to Carbon in one `neon-advisor` call, each with its options, what was measured and
+     the session's recommendation, applies the choice, and records it with Carbon's reason in the unit's ledger row.
+     At most one call per unit; when `.orch/neon.sh usage` shows under 20% of the 5-hour window left, ask Neon at `-e high` instead.
+   - Routine engineering judgement inside a unit's scope is not a fork and needs no call.
+   - Not Carbon's: what a binding procedure or a standing decision reserves to the owner. That is a leaked
+     credential (**Incident: leaked credential**), a second review pass or a unit whose pass could not run
+     (**Rule-review protocol**), a blocker that survives two retries (**Session discipline** 6), installing or
+     refreshing a machine-mode copy (**DD-066**), a new dependency, reopening a Decided non-item or a deferred ledger row,
+     setting an approved unit aside, and a guard that opens a file to classify it (**DB-027**). The unit follows that
+     procedure and the run stops there: it commits the record, the runner parks, and it does not push.
+   - A fork may choose the smallest option its text names, that a member stays out or that only prose changes; that
+     finishes the unit and is not setting it aside.
+   - A finding outside a unit's scope is placed by item 9, never put to Carbon for approval.
+   - The hard boundaries in `AGENTS.md` are not forks and still bind.
+7. **Version semantics** stay provisional until each unit's final behaviour is known (**Session discipline** 7(c)).
+   The unit follows `CONTRIBUTING.md`, folds its entry into the changelog's top version while that has no tag on
+   `origin`, and raises that version when its own change calls for more. An ambiguous call is a fork (item 6).
+8. **How a unit runs under the plan runner.**
+   - **Reviewer:** item 5's one pass is Gemini 4 Neon at `-e high` through `.orch/neon.sh`, with the rule-review
+     mandate where the diff, or what the unit was set to change, is in its scope (**Session discipline** 10), run by the unit's own session, and it blocks. It is also the review the
+     runner asks for before a commit: one pass, not two, and the corrected diff is not reviewed again. `.orch/neon.sh rules`
+     calls nobody when no `RULE_FILES` path changed; such a unit gives the mandate to `.orch/neon.sh ask -e high`. No other
+     reviewer is used. With no Neon quota the unit does not commit unreviewed work; it stops as the runner's brief says.
+   - **Commit, never push.** The runner runs the full ladder itself and pushes only on green. The unit still runs the
+     ladder before its commit (`--guards-only` for a docs-only unit) and `--guards-only` after it.
+   - **Done marker:** in the unit's commit, append `: done <date>` to the unit's heading, add a line
+     `> **<unit> is done (<date>).**` to the Status block, and move "The next unit is" along. Neither line may use the
+     words the runner reads as waiting: parked, blocked, unreviewed, Owner queue, needs the owner, waits for or on
+     the owner. A unit that did not finish says so with one of them, and why. A unit that ends by finding its change
+     not needed is done once its pass has tested that.
+   - **`docs/STATE.md`:** a Changelog line, and this plan's finding count when §8 changes.
+   - **CI lints with the newest stable shellcheck**, and an older local one passes what CI refuses: four commits of the
+     cc-safety-net plan's run were red on CI that way. Where `.orch/tools/shellcheck-stable/` exists, the runner is
+     started with it first on `PATH`; the unit checks `shellcheck --version` before its ladder and names it in the commit body.
+   - **The last unit's commit also closes the plan**, as **Session discipline** 5 says: triage the findings, write one
+     ledger row per deferred or set-aside unit with its reopening condition, and mark the plan finished on its
+     `docs/STATE.md` line. The next session on the branch moves this file and the files beside it. The last unit is
+     the last in §4's order when it runs. It replaces the "The next unit is" line with
+     `> **The plan is finished: every unit in §4.1 is done.**`
+9. **Findings become units, in scope only and up to an end point** (the owner's rule of 2026-12-24, **DD-179**, and of
+   2026-12-26: only units that belong to this plan). This is the approval in advance that **Session discipline** 5,
+   step 3 allows, for this plan only.
+   - **In scope** is a gap or a false refusal in what `scripts/command-guard.sh`, its pre-push hook or its adapters
+     judge, with a measurement and a `Check:`. The unit writes it to §8, with the sentence on why it is none of the four
+     fork kinds, and in the same commit adds it to §4.1 as a `####` heading with the next free `G` number: defect or
+     widening, scope, what must not change, fixtures, effect on machine mode, acceptance. It places it both in §4's
+     order line and at that position in §4.1, moves "The next unit is" where that changes, and updates the count in
+     `docs/STATE.md`. It is approved as written there.
+   - **Place:** a defect goes right before G12a and a widening right before G13, or, where that unit has run, right
+     before the first unit not done, or else last; either goes behind a unit it depends on.
+   - It is no unit when it reopens a deferred or declined item (§4.2, `docs/STATE.md` → **Decided non-items**, a ledger row).
+     It then goes to §8 with a reopening condition.
+   - **The end point:** a finding made by a unit that was itself added under this item is no unit, nor is one the plan's last unit makes. It goes to §8 with a
+     condition a session could observe that reopens it. So does one that restates a miss a unit documented and
+     accepted, unless a new measurement shows an ordinary command reaching it.
+   - **Out of scope,** `scripts/redact.sh`, the ladder, CI and every other subject: a ledger row with a reopening
+     condition, and never a unit here.
+   - What cannot wait or only the owner can do still goes to the Owner queue (**Session discipline** 5, step 1).
 
 ## 3. What was measured
 
@@ -181,7 +229,7 @@ string is judged as its Python form for Claude and Codex, and for the other two 
 `command` field as "Shell command or script". Both Claude fragments, the project adapter and
 the machine-mode one, match the `Bash` and `PowerShell` tools only, and `extract_command` accepts
 those two names only for a payload of that shape. On this host the spawn tool is also listed as `Agent`, while the
-adapter's spawn matcher is `Task`. What the host does with either is not verified (§7).
+adapter's spawn matcher is `Task`. What the host does with either was observed on 2026-12-26 (§3.14).
 
 ### 3.3 The forge rail: three spellings, and an inventory with a client-shaped hole
 
@@ -378,32 +426,63 @@ Text only, by §3's method. The control beside each is DENY.
 | `cmd /c "git push --force origin main"`; `cmd /c "set"` | ALLOW | the inner push on its own |
 | `echo "${x:-"a <<EOF"}"`, which is valid bash and opens no heredoc | DENY | a false refusal |
 
+### 3.14 Replayed on 2026-12-26, at `60f97cc`
+
+Text only, by `scripts/command-guard.sh --command` or `--powershell`, each shape sent twice with fresh state; the two hook rows
+by a payload on stdin. Replayed: the `Check:` command of F1, F2 and F6 to F14; two of F4's commands and one of F5's; §3.2's surrogate row;
+and one or two shapes for each of G5a, G5b, G7, G8, G9a, G9b, G10a (its `chmod` row), G11, G12a, G12b, G13 and G14. Each verdict is the
+one recorded above, so the cc-safety-net plan's units closed none of these. Not replayed: §3.1 (G2), §3.4 (G6), §3.8's `amh.conf` rows
+and G10b's subject, F15, and the rows of §3.13 that no `Check:` names.
+
+**The host observation G4 needed,** made the same day with Claude Code 2.1.358 on Linux: a nested `claude -p` in a scratch
+directory, whose hooks logged each tool's name and its input's field names. PreToolUse fired for `Monitor`, under that name, matcher
+`Monitor` included, with a string `command` beside `description` and `timeout_ms`. The spawn tool arrived as `Agent`, and a hook with the matcher
+`Task` fired for it, as one with `Agent` did. So the spawn rail is wired there, and a command given to `Monitor` reaches no command guard.
+
 ## 4. The units
 
 **Common rules for every code unit.** Each follows `docs/RUNBOOK.md` → **Change a shipped
 script**: the template first, `bash -n`, copy down, `scripts/build-manifest.sh`; a `--self-test`
 fixture shown to FAIL against the old script; the **Rule-review protocol** and the full
-`scripts/ladder.sh`; a STATE Changelog line and checklist tick, and a ledger row for a durable
+`scripts/ladder.sh`; a STATE Changelog line, and a ledger row for a durable
 bug class or a rail change. Each unit also corrects the header bullet it makes false.
+
+**What a unit that changes a command's verdict uses,** where it applies. A word of the command enters a refusal through `reason_value` (**DD-173**), and one fixture
+shows a token in that word redacted. A new self-test helper opens with `st_mine || return 0` (**DD-126**). Prefixes and their
+options are stepped over with `prefix_option_width` (**DD-182**). The string behind `bash -c` is judged as a command of its
+own (**DD-210**), so a unit pins one fixture that its new verdict reaches it there.
+
+**Acceptance of every code unit (binary),** beside what its own section adds. All five hold:
+- where a script's behaviour changes, each fixture for it was seen failing on the old script and passes now;
+- every control and every existing fixture passes, with `--machine` cases for what the unit says reaches it;
+- the local copy is byte-identical, the manifest is regenerated and the header bullet it makes false is corrected;
+- the one review has reported and each finding has an outcome;
+- the full `scripts/ladder.sh` is green.
+
+**A corpus** a unit measures over is kept beside this file, named after it with the unit's id, holds no credential, and
+does not come from logging live sessions.
 
 **A widening unit carries one more acceptance line,** by §2's item 3: what it newly refuses,
 measured over ordinary commands and written in the commit body, with the near-misses that must
 stay allowed pinned as fixtures.
 
-**Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a, G12b,
-G15 to G19 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b and G11 change
-rails it drops.
+**Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a,
+G15 to G21 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
+rails it drops. G4, G12b and G14 say for themselves.
 
-**Proposed order (G1's, 2026-12-25): G0 → G1 → G2 → G16 → G17 → G9a → G18 → G19 → G3 → G15 → G5a → G10a → G7 → G12a →
-G8 → G9b → G11 → G12b → G5b → G10b → G13 → G14 → G6**, with G4 whenever a host observation is available.
+**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G12a → G8 →
+G9b → G22 → G11 → G12b → G5b → G10b → G13 → G14 → G6.** The sections of §4.1 stand in this order.
 Defects come first, by what they lose, then widenings that cost ordinary work nothing, then those whose cost is
 measured first. G2 is the one measured case in which a rail allowed the loss of someone else's commits; an
-ordinary command reaches G16 (`git -C $(pwd) push --force`); G11 needs G16's splitter. G15 and G16 came from the
-spill-guard plan (**DD-187**). Units split by G1 carry a letter.
+ordinary command reaches G16 (`git -C $(pwd) push --force`); G11 needs G16's splitter. Carbon placed three on 2026-12-26: G20
+follows G16, since both let a force push through; G21 follows G15, which settles what a backslash in a name is; G22 follows
+G9b, its cost being measured already. It put G4
+last because its host probe might not run; the probe has since run (§3.14), so G4 follows G3 and G10a, the units whose code it shares.
+G16 pairs backticks before G17 corrects where one ends, so G16 leaves that rule as it finds it.
 
 ### 4.1 Proposed
 
-#### G0 — commit this plan (administrative; this session)
+#### G0 — commit this plan (administrative): done 2026-11-10
 
 Commits this file, with an Owner-queue item to run G1 and a Changelog line. It is docs-only, so
 its acceptance is `scripts/ladder.sh --guards-only`. It approves nothing. **Review owed:** none
@@ -445,7 +524,91 @@ of its own; G1 is its review.
 shallow and for a partial clone separately; a `git fetch --depth=1` turns a full clone into a shallow one. The
 wrapper tests that the script is a readable file.
 
-#### G3 — the hook judges every shell payload it is handed, or says that it could not (defect)
+#### G16 — an unquoted substitution does not hide the words after it (defect)
+
+This is §8's finding F5, moved here from the spill-guard plan's unit S6g. `split_segments` ends a segment at `$(`, `` ` ``,
+`<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
+in `git -C $(pwd) push --force origin main` the push is judged as a command named `push`.
+
+**Measure first.** Re-take F5's probes, on each rail and through the hook, and list what relies on the
+split: the inner command, which must still be judged, a subshell's `(`, and a `)` in a `case` arm.
+
+**Scope.** The words of the command around an unquoted substitution, on every rail that reads
+segments, with the inner command judged as now.
+
+**What must not change.**
+- The inner command's verdict, and that of `( cmd )`, a function's body and a `case` arm.
+- A substitution in double quotes, whose inside no walker reads (the script's header names it).
+- The verdict, the advisory key and the text for a command with no substitution.
+- A deletion with a substitution among its targets is still advised.
+
+**Fixtures.** Seen failing first: F5's commands, with each of the four spellings. Controls: the same
+text quoted as data, `echo $(true) push --force`, and a legal push whose `-C` value is a substitution.
+
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+**Rev 2.** Mending `split_segments` alone would leave `git -C $(git rev-parse --show-toplevel) push --force origin main`
+open (ALLOW today), because `split_words` breaks at the blanks inside the substitution. Either the outer segment
+keeps one inert word holding a `$` in its place, so that an unknown target stays unknown, or `split_words` and
+`strip_redirections` read a substitution as one word. That command, a nested substitution and a `)` in a `case`
+arm inside one are fixtures.
+
+#### G20 — a git option with a separate value does not hide the verb (defect; finding F9)
+
+**Scope.** The deletion rail and the walk behind the push, `core.hooksPath` and `git credential` rails step over the value of
+`--config-env`, `--namespace` and `--attr-source`, as they do for `-c` and `-C`, from one list.
+**Must not change:** `--config-env=…` and the other glued forms, and a directory from `-C`, `--git-dir` or `--work-tree`.
+**Fixtures,** seen failing first: F9's commands. Controls: `git --namespace x status`, and the option as a word of a
+commit message. It reaches machine mode for what that mode keeps.
+**Acceptance.** F9's commands reach the verdict each has without the option.
+
+#### G17 — a quote inside backticks (defect; finding F1)
+
+**Scope.** Every bash quote walker ends a backtick substitution at the first unescaped backtick, quotes or not, as bash
+and `heredoc_walk` do. **Must not change:** a backtick inside single quotes that are not in a substitution, and any
+command without one. **Fixtures,** seen failing first: `` echo `echo 'x`; printenv ``, `` echo `echo "x`; rm -rf ~ `` and
+the first with a force push behind it. Control: `` echo '`' ; echo ok ``. It reaches machine mode.
+**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+
+#### G9a — the deletion rail: `rm -r`, a drive path under `-C`, and versioned interpreters (defect and widening)
+
+- **`rm -r` without `-f`** (widening). The permanent target list at once, machine mode included. **Fork:** whether it gets
+  the ordinary advisory as well, decided after that advisory's rate is measured over ordinary commands.
+- **`git_place_join`** (defect) treats a drive-letter path and a leading `\\` as anchored.
+- **Interpreter names** (widening) fold a trailing version (`python3.12`). **Fork:** whether `pypy3` and a runner prefix such
+  as `uv run` join the list.
+- **Acceptance.** §3.7's `rm`, `-C` and interpreter rows reach their control's verdict, except the rows left to a fork;
+  the `rm -r ~` row of §3.11 exits 2.
+
+#### G18a — a redirection in the PowerShell arm (defect; finding F6 and part of F7)
+
+**Scope.** A redirection is a token of its own in `ps_split_statements`, glued or not, and the `&` of `2>&1` ends no statement;
+the target still reaches the hook-file advisory.
+**Must not change:** the verdict of any statement with no redirection, and what the arm's comment lists as unread.
+**Acceptance.** Each §3.13 PowerShell row with a redirection, and F6's commands, reach their control's verdict, every existing
+fixture passes unchanged. No Windows host has run it, and the commit says so. It reaches machine mode.
+
+#### G18b — the rest of the PowerShell arm's reader (defect; the rest of finding F7)
+
+**Scope,** each shape measured in §3.13:
+- an empty here-string ends where it ends;
+- a value glued by a colon (`-Path:C:\`) counts in the pipeline arm;
+- `powershell_wrapper_deletion` takes the prefixes PowerShell takes (`-Exec`) and `-Command:`;
+- `\*` and `\Users` name the current drive's root and its `Users`.
+
+**Must not change:** what the arm's comment lists as unread, and G18a's verdicts.
+**Acceptance.** Each other §3.13 PowerShell row reaches its control's verdict, every existing fixture passes unchanged. No
+Windows host has run it, and the commit says so. It reaches machine mode.
+
+#### G19 — the `cmd.exe` reader, and a quote inside `"${…}"` (defect; finding F8)
+
+**Scope.** `cmd_tokenize` ends a word at `,`, `;` and `=` as `cmd.exe` does; `cmd //c"…"` is read like `cmd /c"…"`; `\*` as in
+G18b; and `heredoc_walk` nests the quotes inside `"${x:-"…"}"`, so that valid bash is not refused. **Not in it:** the
+other rails behind `cmd /c` (`cmd /c "git push --force …"`), a widening, which the header names as a miss instead.
+**Acceptance.** Each §3.13 `cmd` row but that one reaches its control's verdict, the last row is ALLOW, and every
+existing fixture passes unchanged. It reaches machine mode.
+
+#### G3 — the hook judges every shell payload it is handed, or says that it could not (defect and widening)
 
 It covers what §3.2 measured on Linux; **DD-069**'s code-page half stays closed (**DD-106**).
 
@@ -458,7 +621,7 @@ It covers what §3.2 measured on Linux; **DD-069**'s code-page half stays closed
   The payload's shape is the host's, not the agent's, and "nothing was judged" is the state
   that row exists for.
 - In the fallback, find `"command"` as a key: followed by `:`, at the depth of `tool_input`.
-- **Acceptance.** Every exit-0 row of §3.2 except the `Monitor` row becomes 2, in both modes,
+- **Acceptance.** Every exit-0 row of §3.2 except the `Monitor` row (G4) and any the fork leaves open becomes 2, in both modes,
   and the external review's example stays 2. Windows stays unobserved, and the commit says so.
 
 **Rev 2, which wins over the bullets above.**
@@ -468,190 +631,11 @@ It covers what §3.2 measured on Linux; **DD-069**'s code-page half stays closed
 - **It is a widening, not a defect,** where it refuses a payload the guard cannot read: the third design rule and
   **DD-113** say such a payload gets no answer.
 - **F2 is scoped here, as two cases.** (a) Valid JSON from a known host whose command is missing or no string: the
-  host is known, so it can be answered in its own shape. (b) Truncated JSON (`{"toolCall":`): the host is
+  host is known, so it can be answered in its own shape. A `command` that is present and empty, or only line ends,
+  is a harmless call and stays allowed: the parser tells it apart from a missing one. (b) Truncated JSON (`{"toolCall":`): the host is
   unproven, an answer in one host's shape lets the call pass on another, and it needs an observation of
-  Antigravity before the silence changes. (b) stays as it is until then.
-
-#### G4 — the host's other shell-running tools (adapter; needs a host observation first)
-
-- **Measure first, on a real host:** whether PreToolUse fires for `Monitor`, under what tool
-  name, and with the command in which field; and whether the `Task` matcher fires for the
-  spawn tool this host lists as `Agent`. One observation each, scoped to the host version.
-- **Then:** widen both Claude fragments' matchers and `extract_command`'s name list together.
-  `scripts/guards/adapter-set.sh` pins the matchers, so it moves in the same unit. The Codex
-  adapter's tool surface is not inventoried here.
-- If the host fires nothing for `Monitor`, this ends as a sentence in the header and in
-  `AGENTS.md` → **Working guidance**, and still owes its pass (**Session discipline** 10).
-
-#### G5a and G5b — the forge rail reads the spellings it already denies (G5a, defect), and its inventory (G5b, widening)
-
-- **Defect half.** A leading slash on a `gh api` endpoint; the query string in the class match;
-  `http://`. Acceptance: §3.3's first three rows are DENY, and the controls do not move.
-- **Widening half, the owner's call, row by row:** merging a pull request and writing content
-  to the default branch through the API; collaborator and branch-protection mutations through
-  GraphQL; and the client's subcommands for classes the rail already denies. **Fork:** this
-  tier blocks with no rerun, and the owner sometimes instructs a merge or a release, so either
-  these get the one-time advisory instead, or the block reason says how an instructed one
-  proceeds.
-
-**Rev 2: two units.** **G5a** is the defect half. Its cause is wider than §3.3 says: `forge_operation_class` removes
-the query string for the repository-root arm only and matches every class on the text that still holds it, and
-`https://` is fixed in two functions. **G5b** is the widening half. Refusing `gh pr merge`, `gh release create`,
-`gh secret set` or `gh workflow run` outright would stop work the owner asked for, so an advisory is recommended;
-and the contents and merges endpoints are judged by their target branch, so a commit to a feature branch passes.
-
-#### G6 — the subagent rail binds its advisory to a spawn (defect against the header's claim)
-
-**Fork**, and the reason this is not one obvious fix: binding needs something that identifies a
-spawn, and the rail deliberately reads no payload field. Options: (a) key on a digest of the
-spawn's own input, read through the parser the hook already has, giving up that neutrality for
-the one field; (b) keep the toggle and correct the header to say that one advisory can be
-cleared by a different spawn; (c) hold a spawn that arrives while another's advisory is
-outstanding. Acceptance for (a) or (c): two different spawns interleaved are each refused once.
-
-**Rev 2.** Option (a) ties the rail to one vendor's payload fields, lets two identical spawns clear each other, and
-needs the toggle where Python does not run.
-
-#### G7 — the `.env` and key advisories: what spends them, and when they rearm (defect against **DB-030**)
-
-- **Match.** `.env` as a path component, not as a substring of an identifier, so that
-  `process.env` and `os.environ` stop spending it. The cost is stated: `prod.env` then misses
-  this tier unless the pattern is written to keep it.
-- **Rearm.** Per command-text digest, as the interpreter and hook-file tiers do, re-firing
-  where no digest tool exists (**DD-071**).
-- **Measure first:** the advisory rate of the candidate pattern over a corpus of ordinary
-  commands from a JavaScript and a Python repository. A per-text key over today's pattern would
-  stop every distinct command that mentions `process.env`, which is the alarm that cries wolf.
-  The corpus does not come from logging live sessions (the cc-safety-net plan's §5 says why).
-- **Acceptance.** Both §3.5 sequences end in a refusal of the `.env` read; the corpus rate is
-  in the commit body.
-
-**Rev 2.** The key tier is measured apart from the `.env` tier: `jq -r '.key'` and `obj.key` fire it today, which only
-its one shot per session makes bearable. The corpus holds commit messages and greps that name `.env`, which a
-path-component match still stops. Neither tier moves to a per-text key where its rate is high, and `.envrc` and
-`prod.env` do not drop out before G12b decides them.
-
-#### G8 — secret values: names, and readers fed a here-string (rule widening)
-
-- **Names,** each with clean near-misses in the fixture, since a tail of `url` alone would
-  refuse `$BASE_URL`: connection strings by their qualifier (`DATABASE_URL`, `DB_URL`,
-  `REDIS_URL`, `*_DSN`, `CONNECTION_STRING`); components that end in `PASSWORD`; `_PWD`,
-  `_PASS`, `PASSPHRASE`, `_PAT`, `APIKEY`; plurals; `SECRET_KEY_BASE`. Near-misses that must
-  stay allowed: `$PWD`, `$OLDPWD`, `$BASE_URL`, `$BYPASS`, `$COMPASS`.
-- **Here-strings,** for the reader commands only. `gh auth login --with-token <<< "$TOKEN"`
-  and `docker login --password-stdin <<< "$PASS"` are the correct way to hand over a secret and
-  must stay allowed.
-- **Not in this unit:** tracing and verbose flags (G14).
-
-**Rev 2: narrower names.** A bare `_PASS` or `_PAT` tail would refuse `$TEST_PASS`, `$FIRST_PASS`, `$FILE_PAT` and
-`$REGEX_PAT`, so those two are listed by qualifier (`DB_`, `SMTP_`, `REDIS_`, `AUTH_`; `GH_`, `GITHUB_`, `GITLAB_`,
-`AZURE_`, `ADO_`). Plurals pass through the benign qualifiers, widened so that `$MAX_TOKENS`, `$INPUT_TOKENS`,
-`$OUTPUT_TOKENS` and `$JSON_KEYS` stay allowed. All of these are near-miss fixtures.
-
-#### G9a and G9b — the deletion rail: `rm -r`, a drive path under `-C` and versioned interpreters (G9a), a `cd` in the same command (G9b)
-
-- **`rm -r` without `-f`.** **Fork:** judge it against the permanent target list only, or
-  give it the ordinary advisory as well. Recommended: both. Agents almost always write
-  `-rf`, so the added prompts are few. The permanent half reaches machine mode.
-- **Placement under `cd`.** When a `cd` or `pushd` with a literal operand precedes the verb in
-  the same `&&` or `;` list, judge a relative operand where it lands, as `-C` is judged. A `cd`
-  whose operand is an unquoted variable sets the unexpanded-variable paragraph. The same
-  placement serves the credential-store names. Only for a `cd` the walk can read: a variable's
-  value, a `cd` in an earlier command, and a subshell stay unknown.
-  **This reopens something another plan declined.** The cc-safety-net plan's §5 declines
-  "Expanding literal variables, `for` lists and `cd` operands" as evasion shapes, to reopen on
-  an incident. The literal `cd` is taken out of that list here on two grounds: `cd ~ && rm -rf *`
-  is a mistake's spelling, not an evasion's, and §2's item 3 removes the incident condition.
-  Variables and `for` lists stay where that plan left them. **Fork:** the owner's.
-- **`git_place_join`** treats a drive-letter path and a leading `\\` as anchored.
-- **Interpreter names** fold a trailing version (`python3.12`); `pypy3` and a runner prefix
-  such as `uv run` are separate list members and are the owner's call.
-- **Acceptance.** §3.7's rows reach their control's verdict, except the rows left to a fork;
-  the two `rm` rows of §3.11 exit 2.
-
-**Rev 2: two units.** **G9a** holds `rm -r` (a widening), `git_place_join` (a defect) and versioned interpreter names (a
-widening). For `rm -r`: the permanent targets at once; the ordinary advisory only after its rate is measured.
-**G9b** (widening) holds the `cd`. The splitter flattens a subshell, so a naive reading would deny
-`(cd ~ && ls) && rm -rf *` for good, in a directory that never changed. G9b tracks `( … )` and `||`, and pins that
-command and `(cd ~ && ls) && rm -rf build` at today's verdict.
-
-#### G10a and G10b — the guard's own files (G10a), and the banner's default-branch report (G10b) (the **DD-051** class)
-
-The cc-safety-net plan's §5 says the narrow self-protection AMH needs "exists already", naming
-the hook-file deny rail and the adapter pins. §3.8 measures where that does not reach.
-
-- The hook-file advisory also fires for `rm`, `mv` and `chmod` naming the guard script.
-- The guard reads the two keys it needs from `amh.conf` and no longer sources the file, so a
-  stray statement there cannot end the guard. The file stays the adopter's, and the other
-  scripts are untouched.
-- The session banner reports `DEFAULT_BRANCH` against the remote's default branch when a local
-  ref records one, as present, differs, or could-not-ask. A report, not a gate.
-- **Fork:** whether the Claude adapter also denies the editing tools on the guard script, as it
-  does for `.git/hooks/`. In this repository the playbook already forbids editing the local
-  copy.
-- **Acceptance.** §3.8's `chmod`, `rm` and `mv` rows are ADV; the two `amh.conf` rows on a copy
-  end in the default-branch verdict; the adapter rows are unchanged unless the fork says
-  otherwise.
-
-**Rev 2: two units.** **G10a** is the guard script: the advisory, the adapter fork and the key reader. The reader must
-take quotes, a trailing comment and CRLF, or a valid `amh.conf` falls back to `main` and unguards a `master`
-repository. `chmod +x` on the script is an ordinary repair and gets the advisory too. The machine-mode adapter
-already denies the editing tools on its own copy. **G10b** is the banner line in `scripts/session-start.sh`.
-
-#### G11 — the command push rail and refs nobody named (rule widening, small)
-
-- A refspec holding a glob, `--tags` and `--follow-tags` are denied with the reason `--all`
-  already gives. `--prune` is measured against git first.
-- An unquoted `$(…)` in the ref position gets a reason that is true of it.
-- **Acceptance.** §3.9's rows; `git push -u origin session/x` stays allowed.
-
-**Rev 2.** The false reason in §3.9 is G16's defect, not this rail's: the splitter ends the segment at `$(`, so no ref is
-left to read. G11 runs after G16, re-measures that row beside `git push -u origin "$BRANCH"` (ALLOW today), and only
-then decides what an unreadable ref gets.
-
-#### G12a and G12b — plain readers (G12a), env-file names and tools with other uses (G12b) (rule widening)
-
-- **Readers.** `jq` and `yq` first: the store list protects JSON and YAML files, and these are
-  the tools that read them. Then the plain readers of §3.10 (`tac`, `rev`, `paste`, `hexdump`,
-  `sha224sum`, `b2sum`), which cost nothing on any other operand. `stat`, an editor and the
-  `git` subcommands each get their own line in the unit, because each has an ordinary use on a
-  secret file's NAME that prints no value. **Fork:** which of those the owner wants. Programs
-  that send a file elsewhere are N3's.
-- **Env-file names.** `.envrc`, and a `*.env` suffix. The suffix is the costly one and is
-  measured before it is proposed.
-- **Store names go to N4a, not here.** Its vendor-source table is where a store earns its
-  place. This plan hands it three candidates it does not list: `~/.my.cnf`, and the Windows
-  locations the external review reports for `gh` and `gcloud` (§6, finding 2C).
-- **Acceptance.** §3.10's reader and env-file rows are DENY, in both modes; the precision line
-  of §4's opening.
-
-**Rev 2: two units.** **G12a:** `jq`, `yq`, `tac`, `rev`, `paste`, `hexdump`, `sha224sum`, `b2sum` and `openssl … -in`,
-with their option values skipped, so that a filter is not read as a file. **G12b:** `.envrc`, `*.env`, `stat`, an
-editor and the `git` subcommands, each measured first; `git status .env`, `git check-ignore .env` and
-`git rm --cached .env` stay allowed. The three store names are in the cc-safety-net plan's N4a.
-
-#### G13 — `DROP TABLE` in the `psql -c` arm (rule widening)
-
-`DROP TABLE` and `ALTER TABLE … DROP COLUMN` join the three verbs the arm reads.
-
-- **Measure first:** how often each appears in ordinary migration work, since a verb that
-  fires on routine use teaches an agent to skim the advisory that also guards `rm -rf`.
-- The header's sentence that this tier admits a verb on a public report changes with the
-  unit, under §2's item 3.
-- The git verbs a review raised here (`git branch -D`, `git stash clear`) are in the cc-safety-net plan (N9b, and N9's declined rows), and `git clean -f` without `-d` is in its not-taken list (§5).
-
-#### G14 — process environments and traced secrets (rule widening)
-
-- **`ps`.** The option grammar per platform comes first. On Linux `-e` selects every process
-  and only the bare `e` shows environments (procps-ng's help text); macOS and BSD were not
-  measured. A rule that reads `e` in any cluster refuses `ps -ef`.
-- **Tracing and verbose flags beside a credential-shaped expansion** (`set -x`, `bash -x`,
-  `curl -v`). **Measure first:** how often `set -x` shares a command with such an expansion in
-  ordinary work, and whether an advisory or a denial fits.
-
-**Rev 2.** `bash -x deploy.sh` is not a target: the guard never opens the script (**DB-027**), so refusing it would refuse
-all shell debugging. The arm reads only a command that itself holds both the tracing or verbose flag and the
-credential-shaped expansion.
+  Antigravity before the silence changes. G3 ships (a) only. It leaves (b) in §8's F2 as residue that reopens
+  when a session observes Antigravity's payloads, and that does not keep G3 from being done.
 
 #### G15 — a quote or a backslash inside a file's name does not hide it (defect)
 
@@ -682,65 +666,189 @@ and a project's `.npmrc` behind an escaped blank.
 becomes `/home/a/ b/.npmrc` and fails the one-component test. The escaped blank is taken out before that step,
 and `C:\Users\John Smith\.npmrc` is a control.
 
-#### G16 — an unquoted substitution does not hide the words after it (defect)
+#### G21 — a private key or an env file behind a backslashed Windows path (defect; finding F10)
 
-This is §8's finding F5, moved here from the spill-guard plan's unit S6g. `split_segments` ends a segment at `$(`, `` ` ``,
-`<(` and `>(`, and at the `)` or `` ` `` that closes one, so the words behind a substitution begin a new segment:
-in `git -C $(pwd) push --force origin main` the push is judged as a command named `push`.
+**Scope.** `names_private_key_file` and `names_env_file` read `\` as `/` before they compare, as `names_credential_store` does,
+after G15 has settled what an escaped blank is. **Fork:** whether bash reads it so too, where an unquoted
+backslash is an escape, or the PowerShell and `cmd.exe` arms only.
+**Must not change:** the verdict for a name with no backslash, `id_rsa.pub` and `.env.example` behind such a path, and
+G15's fixtures. **Acceptance.** F10's two commands are DENY. No Windows host has run it, and the commit says so.
 
-**Measure first.** Re-take F5's probes, on each rail and through the hook, and list what relies on the
-split: the inner command, which must still be judged, a subshell's `(`, and a `)` in a `case` arm.
+#### G5a — the forge rail reads the spellings it already denies (defect)
 
-**Scope.** The words of the command around an unquoted substitution, on every rail that reads
-segments, with the inner command judged as now.
+- **Scope.** A leading slash on a `gh api` endpoint; the query string in the class match; `http://`.
+- The cause is wider than §3.3 says: `forge_operation_class` removes the query string for the repository-root arm
+  only and matches every class on the text that still holds it, and `https://` is fixed in two functions.
+- **Acceptance.** §3.3's first three rows are DENY, and the controls do not move.
 
-**What must not change.**
-- The inner command's verdict, and that of `( cmd )`, a function's body and a `case` arm.
-- A substitution in double quotes, whose inside no walker reads (the script's header names it).
-- The verdict, the advisory key and the text for a command with no substitution.
-- A deletion with a substitution among its targets is still advised.
+#### G10a — the guard's own files (the **DD-051** class)
 
-**Fixtures.** Seen failing first: F5's commands, with each of the four spellings. Controls: the same
-text quoted as data, `echo $(true) push --force`, and a legal push whose `-C` value is a substitution.
+The cc-safety-net plan's §5 says the narrow self-protection AMH needs "exists already", naming
+the hook-file deny rail and the adapter pins. §3.8 measures where that does not reach.
 
-**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+- The hook-file advisory also fires for `rm`, `mv` and `chmod` naming the guard script. `chmod +x` on the script is an
+  ordinary repair and gets the advisory too.
+- The guard reads the two keys it needs from `amh.conf` and no longer sources the file, so a stray statement there
+  cannot end the guard. The file stays the adopter's, and the other scripts are untouched. The reader must take
+  quotes, a trailing comment and CRLF, or a valid `amh.conf` falls back to `main` and unguards a `master` repository.
+- **Fork:** whether the Claude adapter also denies the editing tools on the guard script, as it does for `.git/hooks/`.
+  In this repository the playbook already forbids editing the local copy, and the machine-mode adapter already
+  denies the editing tools on its own copy.
+- **Acceptance.** §3.8's `chmod`, `rm` and `mv` rows are ADV; the two `amh.conf` rows on a copy end in the
+  default-branch verdict; the adapter rows are unchanged unless the fork says otherwise.
 
-**Rev 2.** Mending `split_segments` alone would leave `git -C $(git rev-parse --show-toplevel) push --force origin main`
-open (ALLOW today), because `split_words` breaks at the blanks inside the substitution. Either the outer segment
-keeps one inert word holding a `$` in its place, so that an unknown target stays unknown, or `split_words` and
-`strip_redirections` read a substitution as one word. That command, a nested substitution and a `)` in a `case`
-arm inside one are fixtures.
+#### G4 — the host's other shell-running tool (adapter; rule widening)
 
-#### G17 — a quote inside backticks (defect; finding F1)
+- **Observed already** (§3.14): on Claude Code 2.1.358 a command given to `Monitor` reaches no command guard, and the
+  `Task` matcher does fire for `Agent`, so the spawn matcher stays as it is.
+- **Scope.** Both Claude fragments' matchers and `extract_command`'s name list take `Monitor` together.
+  `scripts/guards/adapter-set.sh` pins the matchers, so it moves in the same unit. It reaches machine mode through that
+  mode's own fragment; the installed copy outside the repository is not touched (**DD-066**).
+- **Not here:** the Codex adapter's tool surface, which is not inventoried.
+- **Acceptance.** §3.2's `Monitor` row becomes 2 in both modes, a harmless `Monitor` command passes, and a payload of an
+  unknown tool that has a `command` still gets no answer. The host version is in the commit body.
 
-**Scope.** Every bash quote walker ends a backtick substitution at the first unescaped backtick, quotes or not, as bash
-and `heredoc_walk` do. **Must not change:** a backtick inside single quotes that are not in a substitution, and any
-command without one. **Fixtures,** seen failing first: `` echo `echo 'x`; printenv ``, `` echo `echo "x`; rm -rf ~ `` and
-the first with a force push behind it. Control: `` echo '`' ; echo ok ``. It reaches machine mode.
-**Acceptance.** Those fixtures pass, every existing fixture passes unchanged.
+#### G7 — the `.env` and key advisories: what spends them, and when they rearm (defect against **DB-030**)
 
-#### G18 — the PowerShell arm's reader (defect; findings F6 and F7)
+- **Match.** `.env` as a path component, not as a substring of an identifier, so that
+  `process.env` and `os.environ` stop spending it. The cost is stated: `prod.env` then misses
+  this tier unless the pattern is written to keep it.
+- **Rearm.** Per command-text digest, as the interpreter and hook-file tiers do, re-firing
+  where no digest tool exists (**DD-071**).
+- **Measure first:** the advisory rate of the candidate pattern over a corpus of ordinary
+  commands from a JavaScript and a Python repository. A per-text key over today's pattern would
+  stop every distinct command that mentions `process.env`, which is the alarm that cries wolf.
+  The corpus does not come from logging live sessions (the cc-safety-net plan's §5 says why).
+- **Fork:** on the measured rates, whether each tier moves to a per-text key, and whether the match keeps `prod.env`.
+- **Acceptance.** Both §3.5 sequences end in a refusal of the `.env` read; the corpus rate is
+  in the commit body.
 
-**Scope,** each shape measured in §3.13:
-- a redirection is a token of its own in `ps_split_statements`, glued or not, and the `&` of `2>&1` ends no statement;
-  the target still reaches the hook-file advisory;
-- an empty here-string ends where it ends;
-- a value glued by a colon (`-Path:C:\`) counts in the pipeline arm;
-- `powershell_wrapper_deletion` takes the prefixes PowerShell takes (`-Exec`) and `-Command:`;
-- `\*` and `\Users` name the current drive's root and its `Users`.
+**Rev 2.** The key tier is measured apart from the `.env` tier: `jq -r '.key'` and `obj.key` fire it today, which only
+its one shot per session makes bearable. The corpus holds commit messages and greps that name `.env`, which a
+path-component match still stops. Neither tier moves to a per-text key where its rate is high, and `.envrc` and
+`prod.env` do not drop out before G12b decides them.
 
-**Must not change:** the verdict of any statement with no redirection, and what the arm's comment lists as unread.
-**Acceptance.** Each §3.13 PowerShell row reaches its control's verdict, every existing fixture passes unchanged. No
-Windows host has run it, and the commit says so. It reaches machine mode. If it does not fit one session, the
-redirections ship first.
+#### G12a — plain readers (rule widening)
 
-#### G19 — the `cmd.exe` reader, and a quote inside `"${…}"` (defect; finding F8)
+- `jq`, `yq`, `tac`, `rev`, `paste`, `hexdump`, `sha224sum`, `b2sum` and `openssl … -in`, with their option values skipped, so
+  that a filter is not read as a file. The store list protects JSON and YAML files, and `jq` and `yq` are the tools
+  that read them; the other plain readers cost nothing on any other operand.
+- **Acceptance.** §3.10's rows for these are DENY, in both modes; a `jq` filter that spells a listed name stays allowed.
 
-**Scope.** `cmd_tokenize` ends a word at `,`, `;` and `=` as `cmd.exe` does; `cmd //c"…"` is read like `cmd /c"…"`; `\*` as in
-G18; and `heredoc_walk` nests the quotes inside `"${x:-"…"}"`, so that valid bash is not refused. **Not in it:** the
-other rails behind `cmd /c` (`cmd /c "git push --force …"`), a widening, which the header names as a miss instead.
-**Acceptance.** Each §3.13 `cmd` row but that one reaches its control's verdict, the last row is ALLOW, and every
-existing fixture passes unchanged. It reaches machine mode.
+#### G8 — secret values: names, and readers fed a here-string (rule widening)
+
+- **Names,** each with clean near-misses in the fixture, since a tail of `url` alone would
+  refuse `$BASE_URL`: connection strings by their qualifier (`DATABASE_URL`, `DB_URL`,
+  `REDIS_URL`, `*_DSN`, `CONNECTION_STRING`); components that end in `PASSWORD`; `_PWD`,
+  `_PASS`, `PASSPHRASE`, `_PAT`, `APIKEY`; plurals; `SECRET_KEY_BASE`. Near-misses that must
+  stay allowed: `$PWD`, `$OLDPWD`, `$BASE_URL`, `$BYPASS`, `$COMPASS`.
+- **Here-strings,** for the reader commands only. `gh auth login --with-token <<< "$TOKEN"`
+  and `docker login --password-stdin <<< "$PASS"` are the correct way to hand over a secret and
+  must stay allowed.
+- **Not in this unit:** tracing and verbose flags (G14).
+
+**Rev 2: narrower names.** A bare `_PASS` or `_PAT` tail would refuse `$TEST_PASS`, `$FIRST_PASS`, `$FILE_PAT` and
+`$REGEX_PAT`, so those two are listed by qualifier (`DB_`, `SMTP_`, `REDIS_`, `AUTH_`; `GH_`, `GITHUB_`, `GITLAB_`,
+`AZURE_`, `ADO_`). Plurals pass through the benign qualifiers, widened so that `$MAX_TOKENS`, `$INPUT_TOKENS`,
+`$OUTPUT_TOKENS` and `$JSON_KEYS` stay allowed. All of these are near-miss fixtures.
+
+#### G9b — a `cd` in the same command places a relative operand (rule widening)
+
+- When a `cd` or `pushd` with a literal operand precedes the verb in the same `&&` or `;` list, judge a relative operand
+  where it lands, as `-C` is judged. A `cd` whose operand is an unquoted variable sets the unexpanded-variable
+  paragraph. The same placement serves the credential-store names. Only for a `cd` the walk can read: a variable's
+  value, a `cd` in an earlier command, and a subshell stay unknown.
+- **This reopens something another plan declined.** The cc-safety-net plan's §5 declined "Expanding literal variables,
+  `for` lists and `cd` operands" as evasion shapes, to reopen on an incident. The literal `cd` is taken out of that
+  list here on two grounds: `cd ~ && rm -rf *` is a mistake's spelling, not an evasion's, and §2's item 3 removes the
+  incident condition. Variables and `for` lists stay where that plan left them. The owner approved it on 2026-12-26.
+- The splitter flattens a subshell, so a naive reading would deny `(cd ~ && ls) && rm -rf *` for good, in a directory
+  that never changed. G9b tracks `( … )` and `||`, and pins that command and `(cd ~ && ls) && rm -rf build` at
+  today's verdict.
+- **Acceptance.** §3.7's `cd` rows reach their control's verdict; the `cd ~ && rm -rf *` row of §3.11 exits 2.
+
+#### G22 — `git prune` (rule widening; one-time advisory; finding F11)
+
+**Scope.** `git prune` that would delete at once gets the advisory `git gc --prune=now` gets (**DD-208**), in project mode only.
+**Must not change:** `-n`, `--dry-run`, an older `--expire`, `git remote prune`, `git worktree prune` and `git fetch --prune`.
+**Measured first:** its rate over the corpus the `gc` arm was measured on, which is in `docs/history/`.
+**Acceptance.** F11's `Check:` exits 2 once and then passes; the controls stay ALLOW.
+
+#### G11 — the command push rail and refs nobody named (rule widening, small)
+
+- A refspec holding a glob, `--tags` and `--follow-tags` are denied with the reason `--all`
+  already gives. `--prune` is measured against git first.
+- An unquoted `$(…)` in the ref position gets a reason that is true of it.
+- **Acceptance.** §3.9's rows; `git push -u origin session/x` stays allowed.
+
+**Rev 2.** The false reason in §3.9 is G16's defect, not this rail's: the splitter ends the segment at `$(`, so no ref is
+left to read. G11 runs after G16, re-measures that row beside `git push -u origin "$BRANCH"` (ALLOW today), and only
+then decides what an unreadable ref gets.
+
+#### G12b — env-file names, and tools with other uses (rule widening)
+
+- **Names:** `.envrc`, and a `*.env` suffix, DENY in both modes as `.env` is. The suffix is the costly one. **Fork:** whether it goes in,
+  on its measured rate over files of that name that hold no secret.
+- **Tools:** `stat`, an editor and the `git` subcommands of §3.10, each measured first, because each has an ordinary use on a
+  secret file's NAME that prints no value. **Fork:** which of them go in, and at which tier. Only a DENY reaches machine mode.
+- `git status .env`, `git check-ignore .env` and `git rm --cached .env` stay allowed.
+- **Not here:** programs that send a file elsewhere (**DD-202**) and store names (**DD-201**, **DD-204**).
+- **Acceptance.** `cat .envrc` is DENY in both modes, each other member chosen has its chosen verdict, and each rate is in
+  the commit body.
+
+#### G5b — the forge rail's inventory (rule widening)
+
+- **Row by row:** merging a pull request and writing content to the default branch through the API; collaborator and
+  branch-protection mutations through GraphQL; and the client's subcommands for classes the rail already denies.
+- **Fork:** this tier blocks with no rerun, and the owner sometimes instructs a merge or a release, so Carbon decides which rows go in
+  and at which tier: either these get the one-time advisory instead, or the block reason says how an instructed one proceeds. Refusing `gh pr merge`,
+  `gh release create`, `gh secret set` or `gh workflow run` outright would stop work the owner asked for, so an
+  advisory is recommended.
+- The contents and merges endpoints are judged by their target branch, so a commit to a feature branch passes.
+- **Acceptance.** Each row chosen reaches its chosen tier; the reads beside it (`gh pr view`, `gh release list`, a `GET`)
+  stay allowed.
+
+#### G10b — the banner reports the default branch (the **DD-051** class; `scripts/session-start.sh`)
+
+- The session banner reports `DEFAULT_BRANCH` against the remote's default branch when a local ref records one, as
+  present, differs, or could-not-ask. A report, not a gate.
+- **Acceptance.** A fixture for each of the three answers; the banner's other lines are unchanged.
+
+#### G13 — `DROP TABLE` in the `psql -c` arm (rule widening)
+
+`DROP TABLE` and `ALTER TABLE … DROP COLUMN` join the three verbs the arm reads.
+
+- **Fork:** whether each joins, on that rate.
+- **Measure first:** how often each appears in ordinary migration work, since a verb that
+  fires on routine use teaches an agent to skim the advisory that also guards `rm -rf`.
+- The header's sentence that this tier admits a verb on a public report changes with the
+  unit, under §2's item 3.
+- The git verbs a review raised here (`git branch -D`, `git stash clear`) are in the cc-safety-net plan (N9b, and N9's declined rows), and `git clean -f` without `-d` is in its not-taken list (§5).
+
+#### G14 — process environments and traced secrets (rule widening)
+
+- **`ps`.** The option grammar per platform comes first. On Linux `-e` selects every process
+  and only the bare `e` shows environments (procps-ng's help text); macOS and BSD were not
+  measured. A rule that reads `e` in any cluster refuses `ps -ef`.
+- **Tracing and verbose flags beside a credential-shaped expansion** (`set -x`, `bash -x`,
+  `curl -v`). **Measure first:** how often `set -x` shares a command with such an expansion in
+  ordinary work. **Fork:** whether an advisory, a denial or nothing fits.
+
+**Rev 2.** `bash -x deploy.sh` is not a target: the guard never opens the script (**DB-027**), so refusing it would refuse
+all shell debugging. The arm reads only a command that itself holds both the tracing or verbose flag and the
+credential-shaped expansion. A denial reaches machine mode and an advisory does not.
+
+#### G6 — the subagent rail binds its advisory to a spawn (defect against the header's claim)
+
+**Fork**, and the reason this is not one obvious fix: binding needs something that identifies a
+spawn, and the rail deliberately reads no payload field. Options: (a) key on a digest of the
+spawn's own input, read through the parser the hook already has, giving up that neutrality for
+the one field; (b) keep the toggle and correct the header to say that one advisory can be
+cleared by a different spawn; (c) hold a spawn that arrives while another's advisory is
+outstanding. Acceptance for (a) or (c): two different spawns interleaved are each refused once.
+
+**Rev 2.** Option (a) ties the rail to one vendor's payload fields, lets two identical spawns clear each other, and
+needs the toggle where Python does not run.
 
 ### 4.2 Deferred, with its prerequisite
 
@@ -754,9 +862,9 @@ existing fixture passes unchanged. It reaches machine mode.
 |---|---|---|
 | Options on `sudo`, `nice`, `time` defeat every rail (external review 1A) | landed: S6a, **DD-182** | — |
 | `timeout`, `stdbuf`, `setsid` | deferred: S6b, **DD-193** | — |
-| `.pgpass`, `.pypirc`, the coding CLIs' own credential files (external review 2C, in part) | cc-safety-net plan, N4a and N4b | re-measured ALLOW here |
-| `curl -F f=@.env`, `scp .env host:` | cc-safety-net plan, N3 | re-measured ADV here: the session one-shot only |
-| `git branch -D`, `git stash clear` (external review 3C) | cc-safety-net plan: `git stash clear` is N9b; `git branch -D` is declined (N9) | — |
+| `.pgpass`, `.pypirc`, the coding CLIs' own credential files (external review 2C, in part) | landed: N4a and N4b, **DD-201**, **DD-204** | — |
+| `curl -F f=@.env`, `scp .env host:` | landed: N3, **DD-202** | — |
+| `git branch -D`, `git stash clear` (external review 3C) | cc-safety-net plan: `git stash clear` landed as N9b (**DD-208**); `git branch -D` is declined (N9) | — |
 | `git clean -f` without `-d` | cc-safety-net plan §5, not taken | `git clean -fx` and `-fX` re-measured ALLOW |
 | The payload parser on a non-UTF-8 code page | a decided non-item (**DD-069**, **DD-106**) | not in G3 until a Windows host can test it |
 | PowerShell's own readers, `Get-Content .env` (external review 2E) | the guard's header, POWERSHELL bullet | re-measured: `Get-Content .env` is ADV, `Get-Content ~/.aws/credentials` is ALLOW. A named miss; no unit proposed |
@@ -797,9 +905,6 @@ this plan's own.
   its own.
 - No Windows or macOS host was observed. `rm -r` was measured with GNU coreutils only; `ps`
   with procps-ng's help text only.
-- Whether the host fires PreToolUse for `Monitor`, and whether the `Task` matcher fires for the
-  tool this host lists as `Agent` (G4). Whether the PreToolUse guard fired at all in this
-  session was not observed either.
 - What Codex does when its hook's script is missing, how its payload presents a command, and
   its tool surface.
 - The order in which a host runs hooks for tool calls issued in one turn (G6).
@@ -815,21 +920,22 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. Fifteen findings: ten proposed units, one fixed, four parked. G1 scoped F1 as G17, F2 inside G3, and F6 inside G18.
+had parked, moved here when it closed. Fifteen findings: ten with an approved unit (F1 is G17,
+F2(a) G3, F4 G15, F5 G16, F6 G18a, F7 G18a and G18b, F8 G19, F9 G20, F10 G21, F11 G22), one fixed, four parked. Where an entry says "a proposed unit",
+the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
   backtick, quotes or not, while every walker in the command guard reads a `'` inside one as
   opening a string that hides the rest; the guard's header names it, and it reaches heredoc
   bodies too (**DD-059**). Check: `scripts/command-guard.sh --command "echo \`echo 'x\`; printenv"`
-  — exit 0 means open. **Disposition:** a proposed unit, G17, which runs only on
-  the owner's approval at the plan's adoption (§2, item 1). **No fork:** no unit in flight waits
-  on it, and the choice it needs is the adoption decision the owner already holds.
+  — exit 0 means open. **Disposition:** unit G17, approved at the plan's adoption (§2, item 1). It is none of the four fork kinds: the change is
+  reversible, bash's own grammar is the spec, the version would be a PATCH, and no process changes.
 - **F2 — whether the command guard's stand-down exits answer Antigravity.** An unreadable
   payload or an early exit answers nothing, which that host takes as allow (owner, 2026-11-25).
   Check: `printf '%s' '{"toolCall":' | scripts/command-guard.sh` — exit 0 with no output means
-  open. **Disposition:** a proposed unit, beside G3's unreadable-payload fork (§2, item 6), which G1 placed inside G3, and which runs only on the owner's approval. **No
-  fork:** no unit in flight waits on it, and no session decides it: the user-visible choice it
-  holds goes to the owner through G3's fork (§2, item 6) and the plan's adoption.
+  open. **Disposition:** case (a) is in unit G3; case (b)
+  stays open and reopens when a session observes Antigravity's payloads. It is none of the four fork kinds: nothing is
+  built for (b) until then.
 - **F3 — commands where bash cannot write a temporary file (2026-12-22).** The guard splits a
   PowerShell command with here-strings, which bash before 5.1 writes to a temporary file; with
   nowhere to write one the word list is empty and the command is let through, a force-push to the
@@ -862,10 +968,10 @@ had parked, moved here when it closed. Fifteen findings: ten proposed units, one
   stopped once, and `Remove-Item .git/hooks/pre-push>$null` and `Remove-Item x >.git/hooks/pre-push`
   exit 0, before S6f and after it; with a blank in front of the operator and behind it both are
   stopped. Check: `scripts/command-guard.sh --powershell 'Remove-Item .git/hooks/pre-push>$null'`,
-  exit 0 means open. **Disposition:** a proposed unit, inside G18. It is none of the four fork
+  exit 0 means open. **Disposition:** unit G18a. It is none of the four fork
   kinds: the change is reversible, **DD-188** is the precedent, the version would be a PATCH like
   S6f's, and no process changes.
-- **F7 — PowerShell shapes that pass (2026-12-25; found by G1), a proposed unit, G18.** The PowerShell rows of §3.13: a glued or
+- **F7 — PowerShell shapes that pass (2026-12-25; found by G1), units G18a and G18b.** The PowerShell rows of §3.13: a glued or
   leading redirection, an empty here-string, a colon-glued path, a shortened option and `\*`. Check:
   `scripts/command-guard.sh --powershell 'Remove-Item -Recurse>$null C:\'` — exit 0 means open. It is none of the
   four fork kinds: the change is reversible, PowerShell's own grammar is the spec, the version would be a PATCH
@@ -874,7 +980,7 @@ had parked, moved here when it closed. Fifteen findings: ten proposed units, one
   the last row of §3.13. Check: `scripts/command-guard.sh --command 'cmd /c "rd,/s,/q,C:\"'` — exit 0 means open. It is
   none of the four fork kinds, for the reasons F7 gives.
 - **F9 — a git option with a separate value hides the verb (2026-12-25; found by the cc-safety-net plan's unit
-  N2), a proposed unit.** The deletion rail steps over the value of `-c`, `-C`, `--git-dir` and `--work-tree` only,
+  N2), unit G20.** The deletion rail steps over the value of `-c`, `-C`, `--git-dir` and `--work-tree` only,
   and reads the value of `--config-env`, `--namespace` and `--attr-source` as the subcommand, so the permanent denial
   is missed too, in machine mode as well. The walk that serves the push, `core.hooksPath` and `git credential` rails
   knows the first two and not the third. Measured with `--command` at `a54c620`: `git -c a.b=c clean -fd` is stopped once;
@@ -886,14 +992,14 @@ had parked, moved here when it closed. Fifteen findings: ten proposed units, one
   It is none of the four fork kinds: the change is reversible, the push rail's option list is the precedent (it also holds `--super-prefix`, which git 2.43.0 no longer takes), the
   version would be a PATCH like S6e's, and no process changes.
 - **F10 — a private key or `.env` behind a backslashed Windows path (2026-12-25; found by the cc-safety-net plan's unit
-  N3), a proposed unit.** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
+  N3), unit G21.** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
   `names_env_file` do not, so no program on the list is refused there. Measured with `--powershell` on the guard as it was
   before N3: `cat C:\Users\dev\.netrc` is refused, `cat C:\Users\dev\.ssh\id_rsa` exits 0, and `cat C:\Users\dev\.env`
   exits 0 once its one-time advisory is spent. N3 changed neither function. It is the ordinary spelling of a path on
   Windows. Check: `scripts/command-guard.sh --powershell 'cat C:\Users\dev\.ssh\id_rsa'` — exit 0 means open.
   It is none of the four fork kinds: the change is reversible, `names_credential_store` is the precedent, the version
   would be a PATCH, and no process changes.
-- **F11 — `git prune` passes (2026-12-25; found by the cc-safety-net plan's unit N9b), a proposed unit.** With no `--expire` it
+- **F11 — `git prune` passes (2026-12-25; found by the cc-safety-net plan's unit N9b), unit G22.** With no `--expire` it
   deletes every unreachable object at once, as `git gc --prune=now` does, which N9b gives a one-time advisory (**DD-208**).
   Measured in a scratch repository with git 2.43.0: both deleted the same staged and then dropped object. Of the 558 commands
   N9b kept, 11 are a `git prune` with that effect, most of them git's own tests. `-n` and an older `--expire` must pass.

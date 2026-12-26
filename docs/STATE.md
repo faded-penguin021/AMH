@@ -26,8 +26,9 @@ Release state: `scripts/session-start.sh` probes the declared version's tag ever
 Live plans, each in `docs/plans/`, where a unit starts only on the owner's explicit approval of
 that unit, given for it or in advance when the plan was adopted:
 
-- `2026-11-10-command-guard-gap-review.md`: rev 2, a draft with nothing approved, G1 done; 15 findings listed, ten
-  proposed units, four parked and one fixed. Its adoption is in the Owner queue.
+- `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
+  plan runner in its §4 order; its Status names the next unit. 15 findings listed: ten with an approved unit, four
+  parked and one fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -49,11 +50,6 @@ Operational gotchas:
 **OPEN — tag `amh-v18.1.0` once the train carrying it merges** (Cut a harness release:
 tagging is the owner's step). Check: `git ls-remote --tags origin amh-v18.1.0` — no output means
 open.
-
-**OPEN — decide whether to adopt rev 2 of the command-guard gap plan, and which units** (2026-12-25).
-Options: all of it in its §4 order, the defects only, or none. Recommended: the defects first, G2, G16, G17,
-G9a, G18, G19, G3, G15 and G5a, because ordinary commands reach G2 and G16. Its §9 has the review. Check:
-`scripts/command-guard.sh --command 'git -C $(pwd) push --force origin main'` — exit 0 means G16 is open.
 
 **OPEN — decide whether a disk device or a mirroring `rsync` may be denied for good** (2026-12-25). The command
 guard gives `dd` and `mkfs` on a device, and `rsync --delete` onto `/` or a home directory, a one-time advisory
@@ -91,6 +87,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and made ready for the plan runner: forks to Gemini 4
+  Carbon, every review Neon's, findings F9 to F11 now units G20 to G22; its Owner-queue item is closed** (**DD-213**).
 - 2026-12-26 — **The finished cc-safety-net plan moved to `docs/history/`, its reports and corpora with it; its outcomes
   are ledger rows** (**DD-196** to **DD-212**).
 - 2026-12-25 — **Cc-safety-net plan N7b, its last unit: the command guard judges the string behind `bash -c` as a command of
