@@ -10,7 +10,8 @@
 > **G20 is done (2026-12-26).**
 > **G17 is done (2026-12-26).**
 > **G9a is done (2026-12-26).** The commands it measured are in `2026-11-10-command-guard-gap-review-g9a-corpus.txt`; it added no finding.
-> The next unit is G18a.
+> **G18a is done (2026-12-26).** It added no finding.
+> The next unit is G18b.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -585,7 +586,7 @@ the first with a force push behind it. Control: `` echo '`' ; echo ok ``. It rea
 - **Acceptance.** §3.7's `rm`, `-C` and interpreter rows reach their control's verdict, except the rows left to a fork;
   the `rm -r ~` row of §3.11 exits 2.
 
-#### G18a — a redirection in the PowerShell arm (defect; finding F6 and part of F7)
+#### G18a — a redirection in the PowerShell arm (defect; finding F6 and part of F7): done 2026-12-26
 
 **Scope.** A redirection is a token of its own in `ps_split_statements`, glued or not, and the `&` of `2>&1` ends no statement;
 the target still reaches the hook-file advisory.
@@ -934,8 +935,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17. Sixteen findings: eight with an approved unit
-(F2(a) is G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F10 G21, F11 G22, F16 G23), four fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F9 by G20), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17. Sixteen findings: seven with an approved unit
+(F2(a) is G3, F4 G15, F7 G18b, F8 G19, F10 G21, F11 G22, F16 G23), five fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F9 by G20), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -982,12 +983,12 @@ the owner's adoption on 2026-12-26 approved it.
   stopped once, and `Remove-Item .git/hooks/pre-push>$null` and `Remove-Item x >.git/hooks/pre-push`
   exit 0, before S6f and after it; with a blank in front of the operator and behind it both are
   stopped. Check: `scripts/command-guard.sh --powershell 'Remove-Item .git/hooks/pre-push>$null'`,
-  exit 0 means open. **Disposition:** unit G18a. It is none of the four fork
+  exit 0 means open. **Disposition:** fixed on 2026-12-26 by G18a (**DD-220**); the same check now gives exit 2. It was none of the four fork
   kinds: the change is reversible, **DD-188** is the precedent, the version would be a PATCH like
   S6f's, and no process changes.
 - **F7 — PowerShell shapes that pass (2026-12-25; found by G1), units G18a and G18b.** The PowerShell rows of §3.13: a glued or
-  leading redirection, an empty here-string, a colon-glued path, a shortened option and `\*`. Check:
-  `scripts/command-guard.sh --powershell 'Remove-Item -Recurse>$null C:\'` — exit 0 means open. It is none of the
+  leading redirection, closed on 2026-12-26 by G18a (**DD-220**), and, still open for G18b, an empty here-string, a colon-glued path, a shortened option and `\*`. Check:
+  `scripts/command-guard.sh --command 'pwsh -Exec Bypass -Command "Remove-Item -Recurse C:\"'` — exit 0 means open. It is none of the
   four fork kinds: the change is reversible, PowerShell's own grammar is the spec, the version would be a PATCH
   like S6f's, and no process changes.
 - **F8 — `cmd.exe` shapes that pass, and a false refusal in bash (2026-12-25; found by G1), a proposed unit, G19.** The `cmd` rows and

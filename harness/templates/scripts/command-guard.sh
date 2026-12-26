@@ -476,7 +476,7 @@
 #     incident: an agent rewrote the hook that guarded it, to weaken it — a Claude Code hook,
 #     not this file, so this rail rests on the class (AMH ledger row DD051). Not read, and
 #     passing: any other way to reach the file — `cp`, `ln`, `tee`, `truncate`, a `>`
-#     redirect other than one behind `rm`, `mv` or `chmod` in bash, an interpreter, a `..`
+#     redirect other than one behind `rm`, `mv` or `chmod` in bash or beside those cmdlets in PowerShell, an interpreter, a `..`
 #     component, `hooks/pre-push` from inside `.git`, a path built by
 #     `$(git rev-parse --git-path hooks)` or a variable — and any hook directory named by
 #     `core.hooksPath`. The file-editing tools are the adapter's to deny, not this script's.
@@ -6715,7 +6715,7 @@ cmd_wrapper_deletion() { # cmd_wrapper_deletion <raw text> <word after `cmd`>...
 # `"..."` with backtick escapes, here-strings, `${name}`, `#` and `<# #>` comments — and splits
 # statements at `;`, line ends, pipes, `&`, `&&`, `||` and braces, so a script block's body is a
 # statement of its own; `ps_commands` then pulls out the command of every `(...)`, `$(...)` and
-# `@(...)` and drops the assignment, cast, `&` and `.` in front of a command. Each command goes
+# `@(...)`, and drops each redirection and the assignment, cast, `&` and `.` in front of a command. Each command goes
 # one of three ways: `Remove-Item` and its aliases to their own arm; `cmd` to the shared
 # `cmd.exe` arm; anything else re-quoted word by word to the bash rails, which then see exactly
 # the words PowerShell would pass — so `git push --force origin main` and `git clean -fdx` are
@@ -6731,8 +6731,9 @@ cmd_wrapper_deletion() { # cmd_wrapper_deletion <raw text> <word after `cmd`>...
 # `-EncodedCommand`; `--%`; a parameter-value spelling this file does not model; a statement word
 # holding both quote characters, which cannot be re-quoted for the bash walkers and is skipped by
 # them; a `$(...)` inside a double-quoted string, which PowerShell runs and every reader here
-# treats as text; and, from bash, `pwsh -c` text reaches only the deletion scan, not the push
-# rails. A pipeline into `Remove-Item` takes its targets from a `Get-ChildItem` or `Get-Item`
+# treats as text; a redirection whose target has a sub-expression glued into it, of which only the first
+# piece is taken for the target and the rest for words (`>a$(x).log git push`, `git >a$(x).log push`); and, from bash,
+# `pwsh -c` text reaches only the deletion scan, not the push rails. A pipeline into `Remove-Item` takes its targets from a `Get-ChildItem` or `Get-Item`
 # feeding it and is recorded by producer otherwise. A variable target (`$p`, `$env:TEMP\x`) is
 # recorded as written and gets the unexpanded-variable paragraph in its PowerShell form. Not
 # verified: another agent that hands PowerShell text over under the name `Bash` (the Codex
@@ -6742,6 +6743,9 @@ PS_WORD_SEP=$'\x1f'
 # closes it. `ps_commands` turns them into the commands they hold.
 PS_OPEN=$'\x1d'
 PS_CLOSE=$'\x1e'
+# A redirection operator, its stream number included, is this one word, with its target behind it;
+# `2>&1` gets the target `&1`. `ps_commands` takes both out of the command they stand in.
+PS_REDIRECT=$'\x1c'
 # Splits PowerShell text into statements and each statement into the words PowerShell's
 # argument mode would hand a command, with quoting removed. Sets PS_STATEMENT_WORDS (each entry
 # the words joined by PS_WORD_SEP), PS_STATEMENT_RAW (each statement's raw text) and
@@ -6757,6 +6761,10 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 	local s=$1
 	local i=0 n=${#s} c nx rest chunk mode='' word='' inword=0 stmt='' raw_start=0 piped=0
 	local wbase=0 wbuf='' wsafe=0
+	# A stream number is one only as the first character of a token, so: where the word began, whether
+	# a quote began a token, and where that quote ended. A string ends its token, so behind the
+	# operator, at `target`, it is the whole target, whatever is glued to it (`>'log'git push`).
+	local wstart=0 quoted=0 qend=-1 target=-1
 	PS_STATEMENT_WORDS=()
 	PS_STATEMENT_RAW=()
 	PS_STATEMENT_PIPED=()
@@ -6782,6 +6790,10 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 				else
 					mode=''
 					i=$((i + 1))
+					[ "$quoted" -eq 0 ] || qend=$i
+					if [ "$target" -ge 0 ] && [ "$wstart" -eq "$target" ]; then
+						stmt=$stmt$word$PS_WORD_SEP word='' inword=0
+					fi
 				fi
 				continue
 			fi
@@ -6805,6 +6817,10 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 				else
 					mode=''
 					i=$((i + 1))
+					[ "$quoted" -eq 0 ] || qend=$i
+					if [ "$target" -ge 0 ] && [ "$wstart" -eq "$target" ]; then
+						stmt=$stmt$word$PS_WORD_SEP word='' inword=0
+					fi
 				fi
 				;;
 			*)
@@ -6861,10 +6877,38 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 			continue
 			;;
 		esac
+		[ "$inword" -eq 1 ] || wstart=$i
 		case $c in
 		"'" | '"')
+			quoted=$((1 - inword))
+			ps_token_ends "$word" && quoted=1
 			inword=1 PS_CONSUMED_CODE=1
 			mode=$c
+			;;
+		'>')
+			# It ends the word in front of it, whose last character is the stream when a token begins there.
+			case $word in
+			*[1-6*])
+				if [ "$wstart" -eq $((i - 1)) ]; then
+					word='' inword=0
+				elif [ "$qend" -eq $((i - 1)) ] || ps_token_ends "${word%?}"; then
+					word=${word%?}
+				fi
+				;;
+			esac
+			if [ "$inword" -eq 1 ]; then stmt=$stmt$word$PS_WORD_SEP word='' inword=0; fi
+			stmt=$stmt$PS_REDIRECT$PS_WORD_SEP
+			PS_CONSUMED_CODE=1
+			case ${wbuf:i-wbase+1:2} in
+			'&1' | '&2')
+				stmt=$stmt'&1'$PS_WORD_SEP
+				i=$((i + 3))
+				;;
+			'>'*) i=$((i + 2)) ;;
+			*) i=$((i + 1)) ;;
+			esac
+			target=$i
+			continue
 			;;
 		'@')
 			# `@'` or `@"` before a line end opens a here-string; `@(` is an array sub-expression.
@@ -6949,6 +6993,7 @@ ps_split_statements() { # sets PS_STATEMENT_WORDS PS_STATEMENT_RAW PS_STATEMENT_
 			;;
 		' ' | $'\t' | $'\r')
 			if [ "$inword" -eq 1 ]; then stmt=$stmt$word$PS_WORD_SEP word='' inword=0; fi
+			[ "$target" -ne "$i" ] || target=$((i + 1))
 			;;
 		'(' | ')')
 			if [ "$inword" -eq 1 ]; then stmt=$stmt$word$PS_WORD_SEP word='' inword=0; fi
@@ -6983,45 +7028,70 @@ PS_STATEMENT_RAW=()
 PS_STATEMENT_PIPED=()
 PS_CONSUMED_CODE=0
 
+# True when PowerShell begins a new token behind <word>, though this reader keeps one word there: at
+# the comma of a list, the colon of `-Path:` and the `=` of `$o=`.
+ps_token_ends() { # ps_token_ends <word>
+	case $1 in
+	*, | '$'*= | '['*']$'*=) return 0 ;;
+	-*:*:) return 1 ;;
+	-*:) return 0 ;;
+	esac
+	return 1
+}
+
 # Turns one statement into the COMMANDS it runs: the statement's own, and one per
 # sub-expression — `Write-Output (git push -f origin main)` runs `git push`, and
 # `[void](Remove-Item C:\ -Recurse)` runs `Remove-Item`. Inside its parent a sub-expression is
 # one opaque word, `(` + its words + `)`, so `Remove-Item (Join-Path $HOME x)` hands the arm one
 # target it cannot place rather than a `$HOME` it would read as the home directory. Each
 # command loses the prefixes that run a command rather than being one: an assignment
-# (`$o = `, `$o=`), a type cast (`[void]`), and the `&` and `.` operators. Sets PS_COMMANDS.
+# (`$o = `, `$o=`), a type cast (`[void]`), and the `&` and `.` operators. A redirection is no
+# word of a command wherever it stands, so it leaves with its target, which only the hook-file
+# advisory reads. Sets PS_COMMANDS, and PS_COMMAND_TARGETS beside it: each command's targets, joined.
 ps_commands() { # ps_commands <joined statement>
-	local w depth=0 inner rest
-	local cur=('')
+	local w depth=0 inner
+	local cur=('') targets=('') awaits=(0)
 	PS_COMMANDS=()
+	PS_COMMAND_TARGETS=()
 	ps_words "$1"
 	for w in "${PS_WORDS[@]}"; do
 		case $w in
 		"$PS_OPEN")
 			depth=$((depth + 1))
-			cur[depth]=''
+			cur[depth]='' targets[depth]='' awaits[depth]=0
+			continue
 			;;
 		"$PS_CLOSE")
 			[ "$depth" -gt 0 ] || continue
 			inner=${cur[depth]}
-			ps_command_push "$inner"
+			ps_command_push "$inner" "${targets[depth]}"
 			depth=$((depth - 1))
 			inner=${inner%"$PS_WORD_SEP"}
-			cur[depth]=${cur[depth]}"(${inner//"$PS_WORD_SEP"/ })"$PS_WORD_SEP
+			w="(${inner//"$PS_WORD_SEP"/ })"
 			;;
-		*) cur[depth]=${cur[depth]}$w$PS_WORD_SEP ;;
+		"$PS_REDIRECT")
+			awaits[depth]=1
+			continue
+			;;
 		esac
+		if [ "${awaits[depth]}" -eq 1 ]; then
+			targets[depth]=${targets[depth]}$w$PS_WORD_SEP
+			awaits[depth]=0
+		else
+			cur[depth]=${cur[depth]}$w$PS_WORD_SEP
+		fi
 	done
 	while [ "$depth" -gt 0 ]; do
-		ps_command_push "${cur[depth]}"
+		ps_command_push "${cur[depth]}" "${targets[depth]}"
 		depth=$((depth - 1))
 	done
-	ps_command_push "${cur[0]}"
+	ps_command_push "${cur[0]}" "${targets[0]}"
 	return 0
 }
 PS_COMMANDS=()
+PS_COMMAND_TARGETS=()
 
-ps_command_push() { # ps_command_push <joined words, maybe with a trailing separator>
+ps_command_push() { # ps_command_push <joined words, maybe with a trailing separator> <its targets, the same>
 	local rest=${1%"$PS_WORD_SEP"} w tail
 	while [ -n "$rest" ]; do
 		w=${rest%%"$PS_WORD_SEP"*}
@@ -7046,7 +7116,10 @@ ps_command_push() { # ps_command_push <joined words, maybe with a trailing separ
 		*) break ;;
 		esac
 	done
-	[ -n "$rest" ] && PS_COMMANDS+=("$rest")
+	if [ -n "$rest" ]; then
+		PS_COMMANDS+=("$rest")
+		PS_COMMAND_TARGETS+=("${2%"$PS_WORD_SEP"}")
+	fi
 	return 0
 }
 
@@ -7105,7 +7178,9 @@ ps_remove_item() { # ps_remove_item <word>... (after the command name)
 		fi
 		case $w in
 		'>'* | [0-9*]'>'*)
-			# A redirection: `2>&1`, `*> $null`, `> out.txt`. A bare operator claims the next word.
+			# A quoted or escaped word spelled like a redirection; `ps_commands` took the real ones out.
+			# No Windows file name holds a `>`, so it is no target. A word that is only an operator also
+			# claims the next one, which PowerShell does not do: `Remove-Item '>' x` is an error there.
 			case $w in '>' | '>>' | [0-9*]'>' | [0-9*]'>>') take=skip ;; esac
 			continue
 			;;
@@ -7578,16 +7653,17 @@ is_hook_file_command() {
 }
 
 # The PowerShell walk: the deletion and move cmdlets and their aliases, with `\` read as the
-# path separator it is there. `chmod` is no cmdlet, but Git for Windows puts one on PATH.
+# path separator it is there. `chmod` is no cmdlet, but Git for Windows puts one on PATH. The
+# target of a redirection beside one of them, in front of the command or behind it, is judged too.
 is_ps_hook_file_command() {
-	local cmd=$1 k c w p
+	local cmd=$1 k j w p
 	local stmts=() parts=()
 	ps_split_statements "$cmd"
 	stmts=(${PS_STATEMENT_WORDS[@]+"${PS_STATEMENT_WORDS[@]}"})
 	for k in ${stmts[@]+"${!stmts[@]}"}; do
 		ps_commands "${stmts[$k]}"
-		for c in ${PS_COMMANDS[@]+"${PS_COMMANDS[@]}"}; do
-			ps_words "$c"
+		for ((j = 0; j < ${#PS_COMMANDS[@]}; j++)); do
+			ps_words "${PS_COMMANDS[j]}"
 			case ${#PS_WORDS[0]} in ?? | ? | 1?? | 2[0-4]? | 25[0-5]) ;; *) continue ;; esac
 			ps_lower "${PS_WORDS[0]##*\\}"
 			# Git for Windows' own `rm.exe`, `mv.exe` and `chmod.exe` are on PATH beside the cmdlets.
@@ -7604,6 +7680,10 @@ is_ps_hook_file_command() {
 				for p in ${parts[@]+"${parts[@]}"}; do
 					names_prepush_hook_path "${p//\\//}" && return 0
 				done
+			done
+			ps_words "${PS_COMMAND_TARGETS[j]}"
+			for w in "${PS_WORDS[@]}"; do
+				names_prepush_hook_path "${w//\\//}" && return 0
 			done
 		done
 	done
@@ -12255,6 +12335,76 @@ EOF'
 	ST_CHECKER=check_powershell_command st_blocked 'git push --force origin main'
 	ST_CHECKER=check_powershell_command st_blocked 'Set-Location C:\x; git push origin HEAD:main'
 	ST_CHECKER=check_powershell_command st_interpreter_advisory_once 'python3 -c "import shutil; shutil.rmtree('"'"'x'"'"')"' rmtree
+	# A redirection is no word of a command, glued or apart, in front of it, inside it or behind it, and
+	# the `&` of `2>&1` ends no statement (AMH ledger row DD220).
+	local st_redirect
+	for st_redirect in '>$null' '>>log.txt' ' 2>$null' ' 2>>log.txt' ' 2>&1' ' *>&1' ' *>$null' '>&2' ' > $null' ' 3> "my log"' \
+		'>a>b' ' 2>&1>log.txt' '>(Join-Path a b)' ' > $(Get-Name)'; do
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse$st_redirect C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item$st_redirect -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse C:\\$st_redirect" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse \"C:\\\"${st_redirect# }" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse 'C:\\'${st_redirect# }" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "${st_redirect# } Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Get-ChildItem C:\\$st_redirect | Remove-Item -Recurse" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "cmd$st_redirect /c rd /s /q C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "cmd /c \"rd /s /q C:\\\"${st_redirect# }" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_blocked "git push$st_redirect --force origin main"
+		ST_CHECKER=check_powershell_command st_blocked "\$o = ${st_redirect# } git push --force origin main"
+		ST_CHECKER=check_powershell_command st_blocked "Write-Output (git push$st_redirect --force origin main)"
+		ST_CHECKER=check_powershell_command st_destructive_advisory_once "git clean -fdx$st_redirect"
+		ST_CHECKER=check_powershell_command st_destructive_advisory_once "Remove-Item -Recurse build$st_redirect"
+		ST_CHECKER=check_powershell_command st_interpreter_advisory_once "python3 -c$st_redirect \"import shutil; shutil.rmtree('x')\"" rmtree
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Remove-Item .git/hooks/pre-push$st_redirect"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Move-Item$st_redirect .git\\hooks\\pre-push x"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory silent "Get-Content .git/hooks/pre-push$st_redirect"
+		ST_CHECKER=check_powershell_command st_allowed "Remove-Item C:\\x.txt$st_redirect"
+		ST_CHECKER=check_powershell_command st_allowed "git status$st_redirect"
+		ST_CHECKER=check_powershell_command st_allowed "${st_redirect# }"
+		st_destructive_never_clears "pwsh -Command 'Remove-Item$st_redirect -Recurse C:\\'" 'the root of a Windows drive'
+	done
+	# Its target is read by the hook-file advisory alone: no command, and no path to delete or to read.
+	for st_redirect in '>' '> ' '>>' ' 2>' ' 2> ' ' *>'; do
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Remove-Item x$st_redirect.git/hooks/pre-push"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Remove-Item x$st_redirect'.git\\hooks\\pre-push' -Force"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Write-Output (Remove-Item x$st_redirect.git/hooks/pre-push)"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory silent "Remove-Item x$st_redirect.git/hooks/pre-commit"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory silent "Write-Output x$st_redirect.git/hooks/pre-push"
+		ST_CHECKER=check_powershell_command st_destructive_advisory_once "Remove-Item -Recurse build${st_redirect}C:\\"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "${st_redirect# }.git/hooks/pre-push Remove-Item x"
+		ST_CHECKER=check_powershell_command st_allowed "cat x$st_redirect~/.netrc"
+		ST_CHECKER=check_powershell_command st_blocked "cat ~/.netrc${st_redirect}x"
+		# A string is the whole target: what is glued behind it is a word of the command.
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "${st_redirect# }'my log'Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse$st_redirect\"log\"C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse$st_redirect'it''s'C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_blocked "${st_redirect# }'log'2>&1 git push --force origin main"
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Remove-Item$st_redirect\"log\".git/hooks/pre-push"
+	done
+	ST_CHECKER=check_powershell_command st_allowed '>rm Write-Output C:\ -Recurse'
+	# A stream number is one only where a word starts; elsewhere it ends the name in front of `>`.
+	ST_CHECKER=check_powershell_command st_hookfile_advisory silent 'Remove-Item .git/hooks/pre-push2>$null'
+	ST_CHECKER=check_powershell_command st_destructive_never_clears 'Remove-Item -Recurse C:\*>$null' 'the root of a Windows drive'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'Remove-Item -Recurse C:\2>$null'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once "Remove-Item -Recurse a'C:\\'2>\$null"
+	for st_redirect in '2>$null' '2>&1' '*>log'; do
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse -Path:'C:\\'$st_redirect" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "Remove-Item -Recurse 'a',\"C:\\\"$st_redirect" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_hookfile_advisory fires "Remove-Item x,'.git/hooks/pre-push'$st_redirect"
+		ST_CHECKER=check_powershell_command st_destructive_never_clears "\$o=$st_redirect Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+		ST_CHECKER=check_powershell_command st_blocked "[string]\$o=$st_redirect git push --force origin main"
+	done
+	# Its target is no operand of the push or of the reset either.
+	ST_CHECKER=check_powershell_command st_allowed "git push origin $BRANCH_PREFIX/x > log.txt"
+	ST_CHECKER=check_powershell_command st_allowed 'git reset --hard HEAD > $null'
+	# Any other `&` still ends the statement, and a sub-expression in the target still runs.
+	ST_CHECKER=check_powershell_command st_destructive_never_clears "Write-Output x 2>&1 & Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+	ST_CHECKER=check_powershell_command st_blocked 'Write-Output x > (git push --force origin main)'
+	# Quoted or escaped, the operator is part of a word.
+	ST_CHECKER=check_powershell_command st_hookfile_advisory silent "Remove-Item '.git/hooks/pre-push>log'"
+	ST_CHECKER=check_powershell_command st_hookfile_advisory silent 'Remove-Item .git/hooks/pre-push`>log'
+	ST_CHECKER=check_powershell_command st_allowed 'git commit -m "x 2>&1 & git push --force origin main > y"'
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once "Remove-Item -Recurse '>' C:\\"
 	# From bash, `powershell -Command` and `pwsh -c` hand their text to the PowerShell reader,
 	# read with bash's own quoting so the single quotes inside survive.
 	st_destructive_never_clears "pwsh -c 'Remove-Item C:\\ -Recurse -Force'" 'the root of a Windows drive'
@@ -14137,6 +14287,9 @@ git push --force origin main
 	st_machine blocked powershell 'cmd /c "rmdir /s /q \"D:\My Documents\Projects\_scratch_sitevideo\profile\""' 'nested quotes'
 	st_machine blocked powershell "Remove-Item -Recurse -Force C:\\" 'the root of a Windows drive'
 	st_machine blocked powershell "rm -r -fo D:\\" 'the root of a Windows drive'
+	st_machine blocked powershell "Remove-Item -Recurse>\$null C:\\" 'the root of a Windows drive'
+	st_machine blocked powershell "2>&1 Remove-Item -Recurse C:\\" 'the root of a Windows drive'
+	st_machine allowed powershell 'Remove-Item x>.git/hooks/pre-push'
 	# The credential tier, whole.
 	st_machine blocked bash 'cat .env' 'credential values'
 	st_machine blocked bash 'cat id_ed25519' 'private key material'

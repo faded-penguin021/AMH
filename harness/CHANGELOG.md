@@ -149,6 +149,13 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   target it gets the one-time advisory, and for a target written out, clearing it with or without `-f` clears both. A long option that only holds an
   `r`, as in `rm --force --verbose`, no longer counts as recursive, a comment behind an `rm` is no longer read, and `rm --help`
   passes.
+- **A redirection in a PowerShell command no longer hides the command.** `Remove-Item -Recurse>$null C:\`, `2>&1 Remove-Item
+  -Recurse C:\` and `git push>$null --force origin main` passed, because the guard read a glued redirection as part of the
+  word in front of it, one in front of the command as the command, and the `&` of `2>&1` as the end of the statement. They now
+  get the verdict they get without it, in machine mode too. A `Remove-Item` or `Move-Item` whose redirection writes to the
+  pre-push hook gets the one-time advisory wherever that redirection stands. The other way round, the file is no
+  longer taken for a word of the command, so `cat x > ~/.netrc`, `git push origin session/x > log.txt` and
+  `git reset --hard HEAD > $null` pass there, as they do in bash.
 - **Two more spellings of a deletion are read.** `git -C sub -C 'C:\Users\me' clean -fdx` got an advisory, because the guard joined
   the Windows path to the directory before it; it is now denied for good, as with a path that starts with `/`. And
   `python3.12 -c "shutil.rmtree(d)"`, `pypy3` and any other listed interpreter with a version in its name get
