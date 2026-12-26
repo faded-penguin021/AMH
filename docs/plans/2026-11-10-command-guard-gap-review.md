@@ -14,7 +14,8 @@
 > **G18b is done (2026-12-26).** It added findings F17 and F18, now unit G24.
 > **G19 is done (2026-12-26).** It added findings F19 to F21, now unit G25.
 > **G3 is done (2026-12-26).** It added no finding. F2's case (b) stays open in §8.
-> The next unit is G15.
+> **G15 is done (2026-12-26).** It added no finding.
+> The next unit is G21.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -646,7 +647,7 @@ It covers what §3.2 measured on Linux; **DD-069**'s code-page half stays closed
   Antigravity before the silence changes. G3 ships (a) only. It leaves (b) in §8's F2 as residue that reopens
   when a session observes Antigravity's payloads, and that does not keep G3 from being done.
 
-#### G15 — a quote or a backslash inside a file's name does not hide it (defect)
+#### G15 — a quote or a backslash inside a file's name does not hide it (defect): done 2026-12-26
 
 This is §8's finding F4, moved here from the spill-guard plan's unit S1f. The secret-file rails compare a name that still
 holds what bash removes. `redirect_targets` drops only a quote at either end of the target, so
@@ -959,8 +960,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: nine with an approved unit
-(F4 G15, F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), seven fixed (F1 by G17, F3 by **DD-175**, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: eight with an approved unit
+(F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), eight fixed (F1 by G17, F3 by **DD-175**, F4 by G15, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -983,7 +984,7 @@ the owner's adoption on 2026-12-26 approved it.
   only those holding a heredoc were. Check: `(trap '' XFSZ; ulimit -f 0; read -r v <<<x && echo "check is void"; printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"git push --force origin main"}}' | bash scripts/command-guard.sh 2>&1; echo "exit $?") | cat`,
   run from a `BASH_COMPAT=5.0 bash` — exit 0 means open, unless it says the check is void.
   **Disposition:** fixed on 2026-12-22 (**DD-175**); the same check now gives exit 2.
-- **F4 — a quote inside a file's name (2026-12-24; the spill-guard plan's F9), a proposed unit, G15.** A quote inside the name in an input
+- **F4 — a quote inside a file's name (2026-12-24; the spill-guard plan's F9): fixed by G15, 2026-12-26 (**DD-224**); `cat id\_rsa` still passes.** A quote inside the name in an input
   redirection hides a secret file from the read rail. Measured with `--command`: `cat ~/'.netrc'` and
   `tr a b < "d"/id_rsa` are refused, and `tr a b < ~/'.netrc'`, `tr a b < "$HOME"/".netrc"` and
   `tr a b < d/"id_rsa"` exit 0, before S1e and after it. Of the same class, an escaped blank in a home

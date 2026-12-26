@@ -116,6 +116,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   next character with it there, inside double quotes too, so `cat < "a\" b/id_rsa" x` is refused.
   Double quotes nested inside `"${…}"` are still misread. A target with no backslash in it is judged
   as before.
+- **A quote inside a file's name no longer hides a secret file,** in machine mode too. `cat ~/'.netrc'` was refused and `tr a b <
+  ~/'.netrc'` passed, because the guard took only the outermost quotes off a redirection's target. It now takes every quote out,
+  as it does for an argument, so `tr a b < d/"id_rsa"` is refused and `tr a b < .env.'example'`, a template, no longer is. And
+  `/home/a\ b/.npmrc` is refused like `'/home/a b/.npmrc'`, wherever a command reads, copies or sends it; a project's `.npmrc`
+  behind an escaped blank passes as before, unless it sits under a Windows home directory in a folder whose name begins with a
+  blank.
 - **Four spellings of a redirection no longer hide a command.** `>|x rm -rf /`, `>&log rm -rf /`,
   `{fd}>log rm -rf /` and `git &>log push --force` passed every rail, because the guard split the
   command at the `|` or the `&`, or took `{fd}` for its name. They are now read as bash reads them,

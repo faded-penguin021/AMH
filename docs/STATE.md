@@ -28,8 +28,8 @@ that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
   plan runner in its §4 order; its Status names the next unit. G9a's commands are in
-  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: nine with an approved unit, five
-  parked and seven fixed.
+  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: eight with an approved unit, five
+  parked and eight fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
 
@@ -88,6 +88,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Command-guard gap plan G15: a quote inside the name of a redirection's target, or an escaped blank in a
+  home directory's name, no longer hides a secret file** (**DD-224**).
 - 2026-12-26 — **Command-guard gap plan G3: the hook refuses a shell call whose command it cannot read, and a lone surrogate
   or a description that is the word `command` no longer hides one** (**DD-223**).
 - 2026-12-26 — **The command-guard gap plan adopted, every unit of it, and its first eight code units, folded: G2, G16, G20,
