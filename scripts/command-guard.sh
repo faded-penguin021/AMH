@@ -4399,6 +4399,20 @@ command_word() { # command_word <word>
 }
 COMMAND_WORD=''
 
+# True when git reads the word after this global option as the option's value (git.c). It is the
+# one list for both walks that look for git's verb, the deletion rail's and the one behind the
+# push, `core.hooksPath` and `git credential` rails: each had its own, and an option missing from
+# one had its value read as the verb there, so `git --attr-source HEAD push --force` passed
+# (AMH ledger row DD217). Only the separate form is here; `--namespace=x` is one word. Older
+# git took `--super-prefix`. `--exec-path` is not listed: it takes a value only behind `=`, and
+# bare it prints a path and runs nothing.
+git_option_takes_word() { # git_option_takes_word <word>
+	case $1 in
+	-C | -c | --config-env | --git-dir | --work-tree | --namespace | --attr-source | --super-prefix | --shallow-file) return 0 ;;
+	esac
+	return 1
+}
+
 # `core.hooksPath` is where git looks for every hook, the pre-push rail's included, so a
 # command that points it elsewhere switches that rail off without touching the hook file.
 # Git folds the case of a section and key name (`CORE.HOOKSPATH` is the same key), and a
@@ -4677,11 +4691,12 @@ check_segment() {
 				names_hooks_path_key "${args[$j]#--config-env=}" && hooks_override=${args[$j]}
 				j=$((j + 1))
 				;;
-			# Git takes these options' values as the NEXT word too (git.c), and read as lone
-			# flags each value was taken for the subcommand: `git --git-dir /r push --force`
-			# went unjudged while `--git-dir=/r` was denied.
-			-C | --exec-path | --git-dir | --work-tree | --namespace | --super-prefix) j=$((j + 2)) ;;
-			-*) j=$((j + 1)) ;;
+			-*)
+				# Read as a lone flag, an option's value is taken for the subcommand:
+				# `git --git-dir /r push --force` went unjudged while `--git-dir=/r` was denied.
+				git_option_takes_word "${args[$j]}" && j=$((j + 1))
+				j=$((j + 1))
+				;;
 			*) break ;;
 			esac
 		done
@@ -7864,8 +7879,10 @@ is_destructive_segment() {
 				DESTRUCTIVE_PLACE_KINDS+=W
 				i=$((i + 1))
 				;;
-			-c) i=$((i + 2)) ;;
-			-*) i=$((i + 1)) ;;
+			-*)
+				git_option_takes_word "$w" && i=$((i + 1))
+				i=$((i + 1))
+				;;
 			*) break ;;
 			esac
 		done
@@ -11488,6 +11505,18 @@ printenv'
 	st_blocked 'git --git-dir /some/repo push --force origin x'
 	st_blocked 'git --work-tree /some/tree push --force origin x'
 	st_blocked 'git --namespace foo push --force origin x'
+	st_blocked 'git --attr-source HEAD push --force origin main'
+	st_blocked 'git --shallow-file /tmp/s push --force origin main'
+	st_blocked 'git --attr-source HEAD --namespace x -C /some/repo push --force origin main'
+	st_blocked "bash -c 'git --attr-source HEAD push --force origin main'"
+	ST_CHECKER=check_powershell_command st_blocked 'git --attr-source HEAD push --force origin main'
+	st_blocked 'git --attr-source HEAD config core.hooksPath /tmp'
+	st_blocked 'git --attr-source HEAD credential fill'
+	# Glued, the value is no word of its own, and the verb is the very next one.
+	st_blocked 'git --attr-source=HEAD push --force origin main'
+	st_blocked 'git --namespace=x push --force origin main'
+	# `--exec-path` takes a value only glued; bare, git prints a path and runs nothing.
+	st_blocked 'git --exec-path=/x push --force origin main'
 	st_dotenv_advisory_once 'python3 -c "open('"'"'.env'"'"')"'
 	# `.pem`/`.key` get the advisory tier, not the block tier: the extension is a container,
 	# not a secret marker. Both directions, each on its own unspent state file.
@@ -11730,6 +11759,22 @@ EOF'
 	st_destructive_advisory_once 'git -C "$HOME" worktree remove wt'
 	rm -f -- "$self_destructive_advisory_state"
 	st_destructive_advisory_once 'git --git-dir="$HOME" clean -fd'
+	rm -f -- "$self_destructive_advisory_state"
+	# A global option whose value is the next word hides neither the verb nor the place, and
+	# its glued form takes no word (AMH ledger row DD217).
+	local git_option
+	for git_option in '--config-env a.b=X' '--namespace x' '--attr-source HEAD' '--super-prefix x/' \
+		'--shallow-file s' '-c a.b=c' '--config-env=a.b=X' '--namespace=x' '--attr-source=HEAD'; do
+		st_destructive_advisory_once "git $git_option clean -fd"
+		rm -f -- "$self_destructive_advisory_state"
+		st_destructive_advisory_once "git $git_option -C repo reset --hard"
+		rm -f -- "$self_destructive_advisory_state"
+		st_destructive_never_clears "git -C ~ $git_option clean -fd" 'your home directory'
+		st_destructive_never_clears "git $git_option --work-tree=\"\$HOME\" clean -fd" 'your home directory'
+	done
+	st_destructive_advisory_once "bash -c 'git --attr-source HEAD clean -fd'"
+	rm -f -- "$self_destructive_advisory_state"
+	ST_CHECKER=check_powershell_command st_destructive_advisory_once 'git --attr-source HEAD clean -fd'
 	rm -f -- "$self_destructive_advisory_state"
 	# ...and where the placement lands ON the home directory, the denial stands. No pathspec,
 	# `.`, a glob and a magic pathspec all clean from the `-C` directory itself, and a
@@ -13626,6 +13671,16 @@ cat .env'
 	st_allowed 'gh auth status --json hosts --template "-t"'
 	st_allowed 'git credential-store --file get store'
 	st_allowed 'git --git-dir /some/repo status'
+	# An option's value is not the verb, and an option named in a message is no option.
+	st_allowed 'git --namespace x status'
+	st_allowed 'git --attr-source HEAD status'
+	st_allowed 'git --namespace clean status -fd'
+	st_allowed 'git --exec-path /x push --force origin main'
+	st_allowed 'git --attr-source'
+	st_allowed 'git --config-env a.b=X commit -m x'
+	st_allowed 'git commit -m "git --attr-source HEAD push --force origin main"'
+	st_allowed 'git commit -m --namespace clean -fd'
+	st_allowed "git --attr-source HEAD push -u origin $BRANCH_PREFIX/x"
 	st_allowed 'cat < "notes with space.txt"'
 	st_allowed 'cat <&3'
 	st_allowed 'gh auth login'
@@ -13784,6 +13839,7 @@ git push --force origin main
 	st_machine blocked bash 'xargs rm -rf ~' 'your home directory'
 	st_machine blocked bash '< list.txt rm -rf ~' 'your home directory'
 	st_machine blocked bash 'git --git-dir="$HOME/.cfg" --work-tree="$HOME" clean -fd' 'your home directory'
+	st_machine blocked bash 'git -C ~ --namespace x clean -fd' 'your home directory'
 	st_machine blocked powershell 'cmd /c "rmdir /s /q \"D:\My Documents\Projects\_scratch_sitevideo\profile\""' 'nested quotes'
 	st_machine blocked powershell "Remove-Item -Recurse -Force C:\\" 'the root of a Windows drive'
 	st_machine blocked powershell "rm -r -fo D:\\" 'the root of a Windows drive'
@@ -13798,6 +13854,9 @@ git push --force origin main
 	st_machine blocked bash 'source .env' 'loads every credential'
 	st_machine blocked bash 'gh auth token' 'GitHub token'
 	st_machine blocked bash 'git credential fill' 'credential helper'
+	st_machine blocked bash 'git --attr-source HEAD credential fill' 'credential helper'
+	st_machine allowed bash 'git --attr-source HEAD push --force origin main'
+	st_machine allowed bash 'git --attr-source HEAD clean -fd'
 	st_machine blocked powershell 'gh auth token' 'GitHub token'
 	st_machine blocked powershell 'cat C:\Users\dev\.netrc' 'login tokens'
 	# The same tier when the file is sent rather than read; the advisories stay out of it.

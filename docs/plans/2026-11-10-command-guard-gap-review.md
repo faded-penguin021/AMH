@@ -7,7 +7,8 @@
 > **G1 is done (2026-12-25).**
 > **G2 is done (2026-12-26).**
 > **G16 is done (2026-12-26).**
-> The next unit is G20.
+> **G20 is done (2026-12-26).**
+> The next unit is G17.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -555,7 +556,7 @@ keeps one inert word holding a `$` in its place, so that an unknown target stays
 `strip_redirections` read a substitution as one word. That command, a nested substitution and a `)` in a `case`
 arm inside one are fixtures.
 
-#### G20 — a git option with a separate value does not hide the verb (defect; finding F9)
+#### G20 — a git option with a separate value does not hide the verb (defect; finding F9): done 2026-12-26
 
 **Scope.** The deletion rail and the walk behind the push, `core.hooksPath` and `git credential` rails step over the value of
 `--config-env`, `--namespace` and `--attr-source`, as they do for `-c` and `-C`, from one list.
@@ -922,8 +923,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. Fifteen findings: nine with an approved unit (F1 is G17,
-F2(a) G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F9 G20, F10 G21, F11 G22), two fixed (F5 by G16), four parked. Where an entry says "a proposed unit",
+had parked, moved here when it closed. Fifteen findings: eight with an approved unit (F1 is G17,
+F2(a) G3, F4 G15, F6 G18a, F7 G18a and G18b, F8 G19, F10 G21, F11 G22), three fixed (F3 by **DD-175**, F5 by G16, F9 by G20), four parked. Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -992,7 +993,8 @@ the owner's adoption on 2026-12-26 approved it.
   without the option. Git 2.43.0 ran `clean -fdn` behind each of the three.
   Check: `scripts/command-guard.sh --command 'git --attr-source HEAD push --force origin main'` — exit 0 means open.
   It is none of the four fork kinds: the change is reversible, the push rail's option list is the precedent (it also holds `--super-prefix`, which git 2.43.0 no longer takes), the
-  version would be a PATCH like S6e's, and no process changes.
+  version would be a PATCH like S6e's, and no process changes. **Disposition:** fixed on 2026-12-26 by G20 (**DD-217**);
+  the same check now gives exit 2.
 - **F10 — a private key or `.env` behind a backslashed Windows path (2026-12-25; found by the cc-safety-net plan's unit
   N3), unit G21.** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
   `names_env_file` do not, so no program on the list is refused there. Measured with `--powershell` on the guard as it was

@@ -136,6 +136,10 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   `case`, where the guard can misplace the end of a substitution, the words behind one are still
   judged as a command too. The advisory of a deletion with a
   substitution among its targets clears on a rerun of the same command text only.
+- **A git option whose value is the next word no longer hides the command.** `git --attr-source HEAD push --force`
+  passed, and so did `git --namespace x clean -fd` and `git --config-env a.b=X reset --hard`, because the guard took the
+  value for git's command. They now get the verdict they get without the option, `git credential fill` and the permanent
+  denials in machine mode included. `--shallow-file` is read the same way.
 - **A redirection behind the command no longer hides a word from the hook-file and interpreter advisories.** `rm
   .git/hooks/pre-push>/dev/null` and `python3 -c >log "shutil.rmtree(d)"` passed, because the guard
   read the redirection as part of the hook's name, or as the program. They now get the one-time
