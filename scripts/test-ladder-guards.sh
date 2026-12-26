@@ -2449,6 +2449,27 @@ for pl_input in '{"hook_event_name":"AfterTool","tool_name":"run_shell_command",
 	'{"toolCall":' '{"tool_name":"Bash","tool_input":{"command":"printenv'; do
 	pl_case "no answer to ${pl_input:0:70}" pass '' "$pl_input"
 done
+# A python3 that exits unread breaks the pipe its payload comes through. With SIGPIPE ignored, as a CI
+# runner leaves it, that must add nothing to the answer; more than a pipe holds makes it certain. The
+# shim leaves a mark, since a run that never reached it would answer the same.
+mkdir -p "$WORK/pl-unread"
+# shellcheck disable=SC2016 # the variable belongs to the script this writes
+printf '#!/bin/sh\n: >"$TMPDIR/py-ran"\nexit 1\n' >"$WORK/pl-unread/python3"
+chmod +x "$WORK/pl-unread/python3"
+printf -v pl_input '%*s' 200000 ''
+rm -rf "$WORK/pl"
+(
+	trap '' PIPE
+	pl_run unread "$WORK/pl-unread:$PATH" \
+		'{"toolCall":{"name":"run_command","args":{"Description":"'"$pl_input"'","CommandLine":"ls"}}}'
+)
+if [ -e "$WORK/pl/unread/py-ran" ] && [ "$(cat "$WORK/pl/unread/rc")" = 0 ] &&
+	[ "$(cat "$WORK/pl/unread/out")" = '{"decision":"allow"}' ] && [ ! -s "$WORK/pl/unread/err" ]; then
+	report ok "payload: a python3 that exits unread adds no pipe error to the answer"
+else
+	report no "payload: a python3 that exits unread adds no pipe error to the answer" \
+		"rc=$(cat "$WORK/pl/unread/rc"): $(head -c 300 "$WORK/pl/unread/out" "$WORK/pl/unread/err")"
+fi
 
 # --- baseline
 d=$(mk baseline)

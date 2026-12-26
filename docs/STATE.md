@@ -88,6 +88,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-26 — **Two faults of G3 that only CI showed: the no-Python reader lost a carriage return on Git Bash, and a
+  python3 that exits unread put a pipe error on the hook's stderr** (**DD-225**).
 - 2026-12-26 — **Command-guard gap plan G15: a quote inside the name of a redirection's target, or an escaped blank in a
   home directory's name, no longer hides a secret file** (**DD-224**).
 - 2026-12-26 — **Command-guard gap plan G3: the hook refuses a shell call whose command it cannot read, and a lone surrogate

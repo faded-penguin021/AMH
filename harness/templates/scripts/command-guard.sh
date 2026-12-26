@@ -642,7 +642,7 @@ filter_text() { # filter_text <text>
 	FILTERED=''
 	[ "$MACHINE_MODE" -eq 0 ] || return 1
 	[ -f "$ROOT/scripts/redact.sh" ] && [ -r "$ROOT/scripts/redact.sh" ] || return 1
-	out=$(printf '%s\n%s' "$1" "$FILTER_CANARY" | "${BASH:-bash}" "$ROOT/scripts/redact.sh" 2>/dev/null |
+	out=$(printf '%s\n%s' "$1" "$FILTER_CANARY" 2>/dev/null | "${BASH:-bash}" "$ROOT/scripts/redact.sh" 2>/dev/null |
 		head -c "$((REASON_TEXT_MAX + 1))" 2>/dev/null) || return 1
 	[ "${#out}" -le "$REASON_TEXT_MAX" ] || return 1
 	case $out in *$'\n[REDACTED:aws_access_key_id].') ;; *) return 1 ;; esac
@@ -9238,8 +9238,11 @@ extract_command() { # fail-open: print nothing if the payload is not what we exp
 	# `Remove-Item -Recurse -Force C:\` (AMH ledger row DD124). A Python without `reconfigure`
 	# keeps this reader on POSIX, where its stdout already writes `\n`, and on Windows exits
 	# non-zero, which takes the fallback's route.
+	#
+	# The writer's stderr is dropped too: an interpreter that exits before it reads breaks the pipe,
+	# and where the caller ignores SIGPIPE, `printf` said so on the hook's stderr.
 	if command -v python3 >/dev/null 2>&1 &&
-		parsed=$(printf '%s' "$payload" | python3 -I -c 'import json,sys
+		parsed=$(printf '%s' "$payload" 2>/dev/null | python3 -I -c 'import json,sys
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(newline="\n")
 elif sys.platform == "win32": sys.exit(3)
 host = None
@@ -9408,8 +9411,9 @@ json_field() { # json_field <path> <command|unread> [<string as written>]
 # took ten seconds on a command with tens of thousands of them, the whole of a hook's time limit.
 json_decode() { # json_decode <string as written, without its quotes>
 	# shellcheck disable=SC2141 # a backslash is what it is split at.
-	local piece plain=1 c IFS=$'\\'
+	local piece plain=1 c cr IFS=$'\\'
 	local -a pieces out
+	printf -v cr '\r'
 	set -f
 	# shellcheck disable=SC2206 # split at the backslashes, with globbing off.
 	pieces=($1)
@@ -9425,7 +9429,7 @@ json_decode() { # json_decode <string as written, without its quotes>
 		'') out+=(\\) plain=1 ;;
 		n*) out+=($'\n' "${piece:1}") ;;
 		t*) out+=($'\t' "${piece:1}") ;;
-		r*) out+=($'\r' "${piece:1}") ;;
+		r*) out+=("$cr" "${piece:1}") ;; # a $'\r' written into the list is lost on Git Bash (AMH ledger row DD225)
 		b*) out+=($'\b' "${piece:1}") ;;
 		f*) out+=($'\f' "${piece:1}") ;;
 		u00[0-7][0-9A-Fa-f]*)
