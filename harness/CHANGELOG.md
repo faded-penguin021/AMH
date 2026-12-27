@@ -122,6 +122,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   `/home/a\ b/.npmrc` is refused like `'/home/a b/.npmrc'`, wherever a command reads, copies or sends it; a project's `.npmrc`
   behind an escaped blank passes as before, unless it sits under a Windows home directory in a folder whose name begins with a
   blank.
+- **A backslashed Windows path no longer hides a private key or an env file,** in machine mode too. `cat
+  C:\Users\dev\.ssh\id_rsa` passed in PowerShell, and so did the same path in quotes in Git Bash, because only the credential
+  stores were compared with `\` read as `/`. Both are refused now, `C:\app\.env` included, except where a program
+  takes a pattern. `grep` and its kin, `rg`, `awk`, `sed`, `diff`, `nl` and `tr` are held to it for an env file only in a word that starts
+  at a drive, `.\`, `..\`, `~\` or a variable such as `$HOME\` or `$env:USERPROFILE\`: `grep -rn 'process\.env' src` passes as before,
+  and so do `grep KEY config\.env` and `grep KEY \\host\share\.env`, both misses. A pattern that starts so, such as `'.\.env'`, is now refused. Text behind `cmd /c` and PowerShell's own `Get-Content` are still not read.
 - **Four spellings of a redirection no longer hide a command.** `>|x rm -rf /`, `>&log rm -rf /`,
   `{fd}>log rm -rf /` and `git &>log push --force` passed every rail, because the guard split the
   command at the `|` or the `&`, or took `{fd}` for its name. They are now read as bash reads them,

@@ -15,7 +15,8 @@
 > **G19 is done (2026-12-26).** It added findings F19 to F21, now unit G25.
 > **G3 is done (2026-12-26).** It added no finding. F2's case (b) stays open in §8.
 > **G15 is done (2026-12-26).** It added no finding.
-> The next unit is G21.
+> **G21 is done (2026-12-26).** It added no finding.
+> The next unit is G5a.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -676,13 +677,17 @@ and a project's `.npmrc` behind an escaped blank.
 becomes `/home/a/ b/.npmrc` and fails the one-component test. The escaped blank is taken out before that step,
 and `C:\Users\John Smith\.npmrc` is a control.
 
-#### G21 — a private key or an env file behind a backslashed Windows path (defect; finding F10)
+#### G21 — a private key or an env file behind a backslashed Windows path (defect; finding F10): done 2026-12-26
 
 **Scope.** `names_private_key_file` and `names_env_file` read `\` as `/` before they compare, as `names_credential_store` does,
 after G15 has settled what an escaped blank is. **Fork:** whether bash reads it so too, where an unquoted
 backslash is an escape, or the PowerShell and `cmd.exe` arms only.
 **Must not change:** the verdict for a name with no backslash, `id_rsa.pub` and `.env.example` behind such a path, and
 G15's fixtures. **Acceptance.** F10's two commands are DENY. No Windows host has run it, and the commit says so.
+
+**The fork, by Carbon (2026-12-26, DD-226).** Every shell. An env file named to a program that takes a pattern is read so only in a
+word that starts as a Windows path (the review narrowed those starts), since `grep 'process\.env' src` is an ordinary search. No secret-file rail reads the text
+behind `cmd /c`, so there was no arm to change.
 
 #### G5a — the forge rail reads the spellings it already denies (defect)
 
@@ -960,8 +965,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: eight with an approved unit
-(F10 G21, F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), eight fixed (F1 by G17, F3 by **DD-175**, F4 by G15, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: seven with an approved unit
+(F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), nine fixed (F1 by G17, F3 by **DD-175**, F4 by G15, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20, F10 by G21), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -1034,7 +1039,7 @@ the owner's adoption on 2026-12-26 approved it.
   version would be a PATCH like S6e's, and no process changes. **Disposition:** fixed on 2026-12-26 by G20 (**DD-217**);
   the same check now gives exit 2.
 - **F10 — a private key or `.env` behind a backslashed Windows path (2026-12-25; found by the cc-safety-net plan's unit
-  N3), unit G21.** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
+  N3): fixed by G21, 2026-12-26 (**DD-226**).** `names_credential_store` turns `\` into `/` before it compares, and `names_private_key_file` and
   `names_env_file` do not, so no program on the list is refused there. Measured with `--powershell` on the guard as it was
   before N3: `cat C:\Users\dev\.netrc` is refused, `cat C:\Users\dev\.ssh\id_rsa` exits 0, and `cat C:\Users\dev\.env`
   exits 0 once its one-time advisory is spent. N3 changed neither function. It is the ordinary spelling of a path on
