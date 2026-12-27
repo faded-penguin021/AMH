@@ -1,0 +1,146 @@
+# The 141 commands of unit N7b (2026-12-25) that hand a shell a string the command guard now reads: from 4,272 distinct lines
+# naming bash, sh, dash, zsh or ksh with -c in 24 public projects, as their default branches stood that day (moby, podman,
+# kubespray, kind, k3s, awx, dokku, nvm, pyenv, acme.sh, the GitHub runner images, docker-library and others). YAML, Dockerfile
+# and prompt prefixes were taken off, and lines whose quotes do not balance on one line were left out, multi-line strings
+# among them. Judge them as text with scripts/command-guard.sh --command, each on new advisory state; never run them.
+$stdout = & bash -c "$Command 2>&1"
+$stdout = & bash -c "${Command} ${redirectOutputArguments}"
+&& docker exec  stepca cat /home/step/certs/root_ca.crt | sudo bash -c "cat - >>/etc/ssl/certs/ca-certificates.crt"
+/bin/bash -c "! awx-manage showmigrations | grep '\[ \]'" &>/dev/null
+/bin/bash -c "$(cat install.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/uninstall.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install.sh)"
+/bin/bash -c "$(lock_script "$BUILD_ID" "acquire_advisory_lock '$LOCK_FILE' exclusive 'waiting' 'lock held'; while [[ ! -f '$LOCK_DIR/release' ]]; do sleep 0.2; done; release_advisory_lock '$LOCK_FILE'")" >/dev/null 2>&1 3>&- &
+/bin/bash -c "$(lock_script "holder-b" "acquire_advisory_lock '$LOCK_FILE' waiting 'waiting' 'lock held'; touch '$LOCK_DIR/b.acquired'; exec sleep 60")" >"$LOCK_DIR/b.log" 2>&1 3>&- &
+/bin/bash -c "/bin/rm -rf /var/lib/containers/*"
+/bin/bash -c "awx-manage check" &>/dev/null
+/bin/bash -c "dbus-monitor --profile --system 'type=signal,sender=org.freedesktop.DBus,path=/org/freedesktop/DBus,interface=org.freedesktop.DBus,member=NameAcquired,arg0=org.fedoraproject.FirewallD1' 'type=signal,path=/org/fedoraproject/FirewallD1,interface=org.fedoraproject.FirewallD1,member=Reloaded' | sed -u '/^#/d' | while read -r type timestamp serial sender destination path interface member _junk; do if [[ $type = '#'* ]]; then continue; elif [[ $interface = org.freedesktop.DBus && $member = NameAcquired ]]; then echo 'firewalld started'; podman network reload --all; elif [[ $interface = org.fedoraproject.FirewallD1 && $member = Reloaded ]]; then echo 'firewalld reloaded'; podman network reload --all; fi; done"
+/bin/bash -c "echo %T >$percent_t_file"
+/bin/bash -c "iptables -t nat -I POSTROUTING -s {{ node_pod_cidr|ansible.utils.ipaddr('net') }} -o {{ node_default_gateway_interface }} -j MASQUERADE"
+/bin/bash -exc "source /etc/docker-entrypoint-cmd"
+/bin/sh -c "/usr/bin/jq -er '.[\"build\"]? + .[\"version\"]? == \"%s\"' /mnt/.coreos-aleph-version.json"
+/bin/sh -c "/usr/bin/mount /dev/disk/by-label/root /mnt"
+/bin/sh -c "/usr/bin/udevadm settle"
+/bin/sh -c "cat /sys/fs/cgroup/\$(sed -e 's/0:://' < /proc/self/cgroup)/io.bfq.weight"
+/bin/sh -c "exec /usr/local/bin/step-ca $STEPCA_ARGS --password-file \$PWDPATH \$CONFIGPATH"
+/bin/sh -c "journalctl -t coreos-installer-service | /usr/bin/awk '/[Dd]ownload/ {exit 1}'"
+/bin/sh -c "sleep 600"`))
+/usr/bin/bash -c "journalctl -q -b -f --no-tail %s"
+bash -c "! bin/bats test/fixtures/bats/failing.bats"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/ilikenwf/apt-fast/master/quick-install.sh)"
+bash -c "curl -fssL -X POST -u \"admin:$PASSWORD\" --cookie \"$COOKIEJAR\" -H \"$CRUMB\" \"$SERVER\"/scriptText -d script=\"$1\" | sed -e 's/Result: //'"
+bash -c "docker info 2>/dev/null | grep -qiE 'driver-type: io.containerd.snapshotter.v1|Storage Driver: overlayfs'"
+bash -c "exec -a argv0-podman ${PODMAN_CMD[@]} run -i --name c_run $IMAGE sh -c '$SLEEPLOOP'" &
+bash -c "for i in \$(seq 1 30); do echo $MARKER; sleep 1; done"
+bash -c "getent passwd $(whoami) | awk -F : '{ print $7 }' | grep '/bin/zsh'"
+bash -c "make validate-openapi-schema"
+bash -c "mkdir -p /sut_data/.ssh && touch /sut_data/.ssh/config && chmod 644 /sut_data/.ssh/config && chown -R 1000:1000 /sut_data"
+bash -c "result=\$(/usr/local/share/desktop-init.sh echo 'passthrough-test-token' 2>/dev/null) && echo \"\$result\" | grep -q 'passthrough-test-token'"
+bash -c "set -ex && . $NVM_DIR/nvm.sh && echo nvm.sh sourced && nvm --version && nvm install"
+bash -c "set -ex && . $NVM_DIR/nvm.sh && echo nvm.sh sourced && nvm --version"
+bash -c "sleep 1 && rm -f ${PYENV_ROOT}/shims/.pyenv-shim" &
+bash -c "source $NVM_DIR/nvm.sh && nvm install $NODE_VERSION"
+bash -c "source nvm.sh && nvm --version"
+bash -c "time bin/bats -T --print-output-on-failure test"
+clt_label="$(chomp "$(/bin/bash -c "${clt_label_command}")")"
+dash -c ". nvm.sh && nvm --version"
+if ! bash -c ". '${NVM_DIR}/nvm.sh' && nvm use ${_ver} && type yarn >/dev/null 2>&1"; then
+if bash -c ". '${NVM_DIR}/nvm.sh' && nvm use ${_ver} && type corepack >/dev/null 2>&1"; then
+if bash -c ". '${NVM_DIR}/nvm.sh' && type npm >/dev/null 2>&1"; then
+ksh -c ". nvm.sh && nvm --version"
+sh -c "! ls /tmp/.dockerignore"
+sh -c "! ls /tmp/Dockerfile"
+sh -c "! ls /tmp/MyDockerfile"
+sh -c "! test -e file"`))
+sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+sh -c "$(fetch -o - https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+sh -c "$(wget -qO- https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+sh -c "(! ls -la /tmp/#2)"
+sh -c "(! ls /tmp/foo) && (! ls /tmp/foo2) && (! ls /tmp/dir1/foo)"`),
+sh -c "(! ls /tmp/foo) && (! ls /tmp/foo2) && (ls /tmp/dir1/foo)"`
+sh -c "(ls -la /tmp/#1)"
+sh -c ". nvm.sh && nvm --version"          # On macOS: mksh -c ". nvm.sh && nvm --version"
+sh -c "[ "$(cat /tmp/passwd)" = "root:testpass" ]"
+sh -c "[ "$(ls -d /var/run/sshd)" = "/var/run/sshd" ]"`))
+sh -c "[ "$PWD" = "C:/foo/bar" ]"
+sh -c "[ "$PWD" = "`+expected1+`" ]"
+sh -c "[ "$PWD" = "`+expected2+`" ]"
+sh -c "[ "$PWD" = "`+expected3+`" ]"
+sh -c "[ "$PWD" = "`+expected4+`" ]"`))
+sh -c "[ "$PWD" = '`+expected+`' ]"
+sh -c "[ $(cat /test1/foo) = 'hello' ]"
+sh -c "[ $(cat /test1/test2/bar/baz) = 'hello' ]"
+sh -c "[ $(cat /test1/test2/bar/baz2) = 'hello' ]"
+sh -c "[ $(cat /test1/test2/foo) = 'hello' ]"
+sh -c "[ $(cat /test3/foo) = 'hello' ]"
+sh -c "[ $(cat /test4/foo) = 'hello' ]"
+sh -c "[ $(cat /test5/foo) = 'hello' ]"
+sh -c "[ $(cat /usr/lib/bla/foo) = "hello" ]"`
+sh -c "[ $(cat c:/wc1/wc1) = 'hellowc1' ]"
+sh -c "[ $(cat c:/wc2/wc2) = 'worldwc2' ]"
+sh -c "[ $(cat c:/wd1/wd1) = 'hellowd1' ]"
+sh -c "[ $(cat c:/wd2/wd2) = 'worldwd2' ]"
+sh -c "[ -f /bar/foo ]"
+sh -c "[ -f /foo/foo ]"`),
+sh -c "[[  -e /bla/dir/dir/foo ]]"
+sh -c "[[ ! -e /.dockerignore ]]"
+sh -c "[[ ! -e /.gitignore ]]"
+sh -c "[[ ! -e /Dockerfile ]]"
+sh -c "[[ ! -e /Makefile ]]"`
+sh -c "[[ ! -e /bla/.git ]]"
+sh -c "[[ ! -e /bla/.gitignore ]]"
+sh -c "[[ ! -e /bla/README.md ]]"
+sh -c "[[ ! -e /bla/dir/foo ]]"
+sh -c "[[ ! -e /bla/dir/foo1 ]]"
+sh -c "[[ ! -e /bla/foo ]]"
+sh -c "[[ ! -e /bla/src/_vendor ]]"
+sh -c "[[ ! -e /dir ]]"`
+sh -c "[[ ! -e /file1 ]]"
+sh -c "[[ ! -e src/_vendor/v.cc ]]"`),
+sh -c "[[ ! -e src/v.cc ]]"
+sh -c "[[ ! -e v.cc ]]"
+sh -c "[[ -e /bla/dir/a.cc ]]"`),
+sh -c "[[ -f /Makefile ]]"`
+sh -c "[[ -f /Makefile ]]"`),
+sh -c "[[ -f /bla/Makefile ]]"
+sh -c "[[ -f /bla/dir/e ]]"
+sh -c "[[ -f /bla/dir/e-dir/foo ]]"
+sh -c "[[ -f /bla/src/x.go ]]"
+sh -c "cd /etc/apk && ln -s ../../testfile"`, ALPINE)
+sh -c "cp /myvol/myfile /myvol/myfile2"
+sh -c "echo $content >$mountpoint/testfile"
+sh -c "echo $f_content > $f_path"
+sh -c "echo $message | nc 127.0.0.1 $port"
+sh -c "echo $rand >/myvol/myfile"
+sh -c "echo hi > /myfile;mkdir -p /mydir/mysubdir; chmod 777 /myfile /mydir /mydir/mysubdir"
+sh -c "exit 23"`)).Assert(c, icmd.Expected{
+sh -c "find /tmp/" # sh -c is needed on Windows to use the correct find`)
+sh -c "kill -${MOCK_KILL} \$PPID"
+sh -c "ln -s $srcdir/hostfile /tmp/\*"
+sh -c "ln -s $srcdir/hostfile /tmp/badlink"
+sh -c "ln -s $srcdir/hostfile file1;ln -s file\* copyme"
+sh -c "mkdir /existing-directory" #sh -c is needed on Windows to use the correct mkdir
+sh -c "mkdir /foo"
+sh -c "n=1;while :; do echo $content--\$n; n=\$((n+1));sleep 0.1; done"
+sh -c "readlink /proc/self/ns/user; echo '---'; cat /proc/self/uid_map"
+sh -c "sleep 1; while :; do echo $content && sleep 1; done"
+sh -c "trap 'echo Received SIGTERM, finishing; exit' SIGTERM; echo WAITING; while :; do sleep 0.1; done"
+sh -c "trap 'exit 42' SIGTERM; echo READY; while :; do sleep 0.2; done"
+sudo -H -u dokku /bin/bash -c "echo 'export global_test=true' > ${DOKKU_LIB_ROOT}/config/--global/ENV"
+sudo -u "$USERNAME" -i bash -c "$COMMAND"
+sudo -u "$user" -i bash -c "$cmd"
+sudo -u "$user" sh -c "$cmd"
+sudo -u dokku -H /bin/bash -c "cd '$REPO_DIR' && echo second >>README && git commit -qam second"
+sudo -u dokku bash -c "exec 200>>'$DEPLOY_LOCK_FILE'; flock -n 200 || exit 1; echo test-lock-holder >'$DEPLOY_LOCK_FILE'; echo \$\$ >'$DEPLOY_LOCK_HOLDER_PID_FILE'; exec sleep 120" >/dev/null 2>&1 3>&- &
+sudo /bin/bash -c "[[ `ping -c1 $(DOKKU_DOMAIN) >/dev/null 2>&1; echo $$?` -eq 0 ]] || echo \"127.0.0.1  $(DOKKU_DOMAIN) *.$(DOKKU_DOMAIN) www.test.app.$(DOKKU_DOMAIN)\" >> /etc/hosts"
+sudo /bin/sh -c "${dockerd_start}"
+sudo sh -c "echo 80 > /proc/sys/net/ipv4/ip_unprivileged_port_start"
+zsh -c "source nvm.sh && nvm --version"
+{`"/bin/sh -c "echo "hello"""`, `/bin/sh -c "echo "hello""`},
+{`/bin/sh -c "echo "hello""`, `/bin/sh -c "echo "hello""`},
+{`/bin/sh -c "echo 'hello world!'"`, `/bin/sh -c "echo 'hello world!'"`},
+| ausu    | `sudo sh -c "aura -Syu --no-confirm && aura -Au --no-confirm"` | Same as `auupg`, but without confirmation                |
+| auupg   | `sudo sh -c "aura -Syu              && aura -Au"` | Sync with repositories before upgrading all packages (from AUR too)   |

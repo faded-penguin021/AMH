@@ -315,7 +315,7 @@ diff --git a/AGENTS.md b/AGENTS.md
 +  sidestep its own text names (**DD-038**). An INLINE interpreter deletion (`python3 -c`
 +  naming `rmtree`, `unlink` and the rest of that list) buys one advisory a rerun clears, on the
 +  evidence of a word in a command line and never a reading of the program (**DD-019**). A path
-   built from a variable the guard cannot expand, the same deletion behind `bash -c`, one inside
+   built from a variable the guard cannot expand, the same deletion behind `eval` or `xargs sh -c`, one inside
    a script file, and a test suite that deletes when it runs are prose-only and bind you, not a
    script (**DD-018**).
 @@ -137,17 +143,38 @@ definition of that scope.

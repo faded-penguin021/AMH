@@ -436,9 +436,10 @@ shipped did nothing (**DD-122**), and on App 2.36.0 on Windows the commands that
   (**DD-122**); on App 2.36.0 an `exit 1` hook kept a file-creating command from running, its file
   absent afterwards (**DD-129**). On App 2.35.1 on Windows the commands then shipped, POSIX shell, ended in
   `cmd.exe` at their own `|| exit 0` with no answer, so the guard allowed every command and no
-  banner arrived (**DD-122**); the guard's own stand-down exits, such as a payload it cannot
-  read, still answer nothing, which this host takes as allow (Owner queue). The `pre-push` rail binds as it
-  does everywhere, invoked by git, and `--no-verify` bypasses it.
+  banner arrived (**DD-122**); a `run_command` payload whose command is missing or no string is
+  denied (**DD-223**), while one that is not JSON, truncated text for one, still gets no answer, which this
+  host takes as allow (an open finding, F2, of the command-guard gap plan; **DD-137**). The `pre-push` rail binds as it does everywhere, invoked
+  by git, and `--no-verify` bypasses it.
 - *What it lacks, and what then binds only as prose.* No output redaction: `PostToolUse` sees no
   tool output and can only answer `{}`, so a credential a command prints reaches the model as
   printed. No repo-local deny rules, since permissions live in user settings only: a

@@ -1,0 +1,7 @@
+Fix this bug report.
+
+"The curve wizard suggested a curve with Form1A 28.7353, Zone1End 17, Form2B 0.6759, Form2C 1 and Zone2End 383. I applied it and it worked. After I saved it as a profile and loaded it again, Form1A was 20. The same happens after the app restarts."
+
+What is known: the limits that cut the curve back were invented in this rebuild; the original Tasker project does not limit these inputs. The owner wants freedom here: any curve that Apply accepts must survive a profile save and load, a cold read of the settings store and a legacy import unchanged, however unusual it is.
+
+Wanted: the settings' `validate()` repairs one of the five curve inputs only where its value would break the curve math or where Apply blocks it. A repaired value goes to the nearest legal value; a value that is not finite goes to that field's default. A curve with an unusually large value must still give a sensible brightness.

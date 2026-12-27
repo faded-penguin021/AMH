@@ -1,0 +1,109 @@
+# From the 1,166 commands unit G9a measured (2026-12-26): the distinct lines that run rm with a recursive flag, or an interpreter
+# with inline code behind a version, pypy or a runner such as uv run, in the scripts, makefiles, Dockerfiles, CI files and
+# documentation of 57 public projects, as their default branches stood that day: tldr-pages, moby, kubernetes, systemd, podman,
+# kubespray, armbian, OpenWrt, CPython, uv, ruff, pip, numpy, airflow, Homebrew, nvm, pyenv, GitHub's docs and others. Picked by a
+# pattern, so some are prose or cut off. Kept here: every line whose verdict changed, and every one that is no rm. Judge them as text
+# with scripts/command-guard.sh --command, each with new advisory state; never run them. First column: exit before and after the unit.
+0>0	npx tsx -e "import { allVersions } from './src/versions/lib/all-versions'; console.log(JSO
+0>0	poetry run python -c "import pandas; print(pandas.__version__)" | tee -a "$GITHUB_STEP_SUMMARY"
+0>0	pypy -c "{{expression}}"`
+0>0	pypy -c "{{표현식}}"`
+0>0	python2.7 -c 'import platform; print(platform.libc_ver())'
+0>0	python3.10 -c
+0>0	python3.10 -c opt --build_only
+0>0	python3.10 -c opt -t -x run_tests/python_linux_opt_native/sponge_log.xml --report_suite_name python_linux_opt_native --report_multi_t
+0>0	python3.12 -c pygraphviz/graphviz_wrap.c -o
+0>0	python3.5 -c 'import platform; print(platform.libc_ver())'
+0>0	python3.9 -c pygraphviz/graphviz_wrap.c -o build/temp.linux-x86_64-cpython-39/pygraphviz/graphviz_wrap.o
+0>0	pythonw -c")
+0>0	pythonw -c")?;
+2>0	rm --all-sandboxes --registry ghcr.io -f
+0>2	rm --recursive --trash $ASDF_DATA_DIR/repository
+2>0	rm --registry ghcr.io -f
+2>0	rm --sandbox my-sandbox --registry ghcr.io -f
+0>2	rm -R /etc/systemd/system/pihole-FTL.service.d
+0>2	rm -r
+0>2	rm -r "$(uv python dir)"
+0>2	rm -r "$(uv tool dir)"
+0>2	rm -r "$CONFIGDIR/optional.feature.d"
+0>2	rm -r "$GNUPGHOME" /usr/local/bin/tini.asc
+0>2	rm -r "$GNUPGHOME" python.tar.xz.asc
+0>2	rm -r "$HOME/.gradle"
+0>2	rm -r "$WORKDIR/xbootldr/EFI/Linux/uki_v5.efi.extra.d"
+0>2	rm -r "$mp/target"
+0>2	rm -r "$trd"
+0>2	rm -r "${1}" >/dev/null 2>
+0>2	rm -r "${BASE_DNS_DIR}"
+0>2	rm -r "${OPENAPI_ROOT_DIR}"/v3/{*,.*}
+0>2	rm -r "${SDCARD}"/tmp/overlay
+0>2	rm -r "${fw_temp_dir}/${fw_dir}/lib/firmware/ath11k/WCN6855/hw2.1/"
+0>2	rm -r "${tmp_dir}"
+0>2	rm -r "/etc/voa/$VOA_OS/manifest"
+0>2	rm -r "/etc/voa/$VOA_OS/manifest" "/run/voa/$VOA_OS/manifest"
+0>2	rm -r "/run/voa/$VOA_OS/manifest"
+0>2	rm -r "/run/voa/$VOA_OS/manifest/default"
+0>2	rm -r "/run/voa/$VOA_OS/manifest/import"
+0>2	rm -r "/tmp/verify.$$"
+0>2	rm -r "{}" +
+0>2	rm -r $@.kernelubifs
+0>2	rm -r $HOME/.cache
+0>2	rm -r $HOME/.docker/desktop
+0>2	rm -r .
+0>2	rm -r ./build-regression
+0>2	rm -r ./docker
+0>2	rm -r /opt/bitnami/spark/jars
+0>2	rm -r /run/sysupdate.test.d
+0>2	rm -r /run/varlink/registry/io.systemd.test.Providers
+0>2	rm -r /tmp/grpc-java
+0>2	rm -r /var/lib/apt/lists/*
+0>2	rm -r /var/tmp/image-tar
+0>2	rm -r Library/Homebrew/vendor
+0>2	rm -r build build-install
+0>2	rm -r pkg
+0>2	rm -r target/formatter-ecosystem
+0>2	rm -r test
+0>2	rm -r tests
+0>2	rm -r third_party/benchmark/*
+0>2	rm -r third_party/bloaty/*
+0>2	rm -r third_party/boringssl-with-bazel/*
+0>2	rm -r third_party/googletest/*
+0>2	rm -r tmp
+0>2	rm -r {{caminho/para/diretorio}}
+0>2	rm -r {{chemin/vers/répertoire}}
+0>2	rm -r {{jalan/menuju/berkas_atau_direktori1 jalan/menuju/berkas_atau_direktori2 ...}}
+0>2	rm -r {{jalan/menuju/direktori}}
+0>2	rm -r {{pad/naar/map}}
+0>2	rm -r {{path/to/directory}}
+0>2	rm -r {{percorso/della/directory}}
+0>2	rm -r {{pfad/zu/verzeichnis}}
+0>2	rm -r {{ruta/al/directorio1 ruta/al/directorio2 ...}}
+0>2	rm -r {{ruta/al/directorio}}
+0>2	rm -r {{sökväg/till/mapp}}
+0>2	rm -r {{yol/dizin}}
+0>2	rm -r {{ścieżka/do/folderu}}
+0>2	rm -r {{கோப்பு_அல்லது_அடைவு1/பாதை கோப்பு_அல்லது_அடைவு2/பாதை ...}}
+0>2	rm -r {{ディレクトリ/サブディレクトリ}}
+0>2	rm -r {{目錄/完整/路徑}}
+0>2	rm -r {{路径/到/目录}}
+0>2	rm -r {{경로/대상/파일_혹은_디렉토리1 파일_혹은_디렉토리2 ...}}
+0>2	rm -r {{경로/대상/폴더}}
+2>2	uv run --env-file .env -- python -c 'import os; print(os.getenv("MY_VAR"))'
+0>0	uv run --group test python -c \
+0>0	uv run --no-project -p python3 -v --with anyio python -c "import debian"
+0>0	uv run --no-project -p python3 -v python -c "import debian"
+0>0	uv run --no-project python -c "from built_by_uv import greet; print(greet())"
+0>0	uv run --no-project python -c "import numpy; print(numpy.__version__)"
+0>0	uv run --no-sync python -c "from json import dumps; from test.utils import EMULATED_ARCHS; print(dumps(EMULATED_ARCHS))")
+0>0	uv run --no-sync python -c 'import sys, test.utils as c; sys.stdout.write(c.DEFAULT_CIBW_ENABLE)')
+0>0	uv run --project providers/fab python -c \
+0>0	uv run --with <PACKAGE> --no-project -- python -c "import <PACKAGE>"
+0>0	uv run --with httpx==0.25.0 python -c "import httpx; print(httpx.__version__)"
+0>0	uv run --with httpx==0.26.0 python -c "import httpx; print(httpx.__version__)"
+0>0	uv run -p 3.13 python -c ""
+0>0	uv run -p 3.13t python -c ""
+0>0	uv run -v python -c "import pydantic"
+0>0	uv run python -c ""
+0>0	uv run python -c "import $IMPORT_NAME; print(dir($IMPORT_NAME))"
+0>0	uv run python -c "import example"
+0>0	uv run python -c "import example_lib; print(example_lib.hello())"
+0>0	uv run python -c '

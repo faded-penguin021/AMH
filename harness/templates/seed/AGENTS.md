@@ -198,7 +198,7 @@ shortlist below is what a session is expected to carry without looking.
   bare `\` — the root of the drive. A leftover git worktree is removed with
   `git worktree remove --force <path>`, which needs no nested quoting.
 - **Which layer holds which half.** `scripts/command-guard.sh` stops a short, literal list: an
-  `rm -r -f`, a `git clean -f -d`, a `cmd /c` `rd /s` or `del /s`, or a PowerShell
+  `rm -r`, a `git clean -f -d`, a `cmd /c` `rd /s` or `del /s`, or a PowerShell
   `Remove-Item -Recurse`, whose operand names the filesystem root, a Windows drive root or a home
   directory is blocked and does not clear on a rerun, and so is a `cmd /c` recursive deletion
   spelled with `\"` nested quotes. Read the size of that claim rather than its shape — it is a
@@ -214,9 +214,9 @@ shortlist below is what a session is expected to carry without looking.
   binds you, not a script. An INLINE interpreter deletion — `python3 -c` and friends naming
   `shutil.rmtree`, `fs.rmSync`, `unlink` — gets one advisory that a rerun clears, and that
   advisory read a word in a command line, never your program. Everything around it is yours: a
-  path built from a variable the guard cannot expand, the same deletion behind a shell string
-  (`bash -c "rm -rf /"` is as invisible as the Python, and a harness that wraps every command in
-  `bash -lc` is behind that wrapper always), a deletion in a SCRIPT FILE or a test suite that
+  path built from a variable the guard cannot expand, the same deletion behind a shell the
+  guard does not read into (`eval`, `xargs sh -c`; it does read a literal `bash -c '…'`, two
+  levels deep), a deletion in a SCRIPT FILE or a test suite that
   deletes when it runs, a language or spelling off the list (`os.system("rm -rf /")`), and a
   script or task whose NAME says nothing about what it does. The most widely reported
   incident of this kind ran none of the shapes a rail can read: an agent asked to add a delete
