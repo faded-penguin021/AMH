@@ -28,7 +28,7 @@ that unit, given for it or in advance when the plan was adopted:
 
 - `2026-11-10-command-guard-gap-review.md`: rev 3, every unit of its §4.1 approved (owner, 2026-12-26, **DD-213**) and run by the
   plan runner in its §4 order; its Status names the next unit. G9a's commands are in
-  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 21 findings listed: seven with an approved unit, five
+  `2026-11-10-command-guard-gap-review-g9a-corpus.txt`. 22 findings listed: eight with an approved unit, five
   parked and nine fixed.
 - `2026-11-22-build-output-secret-scan.md`: a draft, no findings listed, B0 done; only B1, its gpt-6-astra `-e high`
   review, is approved (owner, 2026-11-22), and the plan runner runs it (its Status).
@@ -88,6 +88,8 @@ from.
 One line per shipped change or completed unit (newest first). Details live in the cited ledger
 rows — this section is a pointer index, not a narrative.
 
+- 2026-12-27 — **Command-guard gap plan G5a: a leading slash, a query string or `http://` no longer gets a forge call past
+  the rail that denies its plain spelling; F22 filed as unit G26** (**DD-227**).
 - 2026-12-26 — **Command-guard gap plan G21: a private key or an env file behind a backslashed Windows path no longer passes, and
   a search for `process\.env` still does** (**DD-226**).
 - 2026-12-26 — **Two faults of G3 that only CI showed: the no-Python reader lost a carriage return on Git Bash, and a

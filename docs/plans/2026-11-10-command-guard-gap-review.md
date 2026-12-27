@@ -16,7 +16,8 @@
 > **G3 is done (2026-12-26).** It added no finding. F2's case (b) stays open in §8.
 > **G15 is done (2026-12-26).** It added no finding.
 > **G21 is done (2026-12-26).** It added no finding.
-> The next unit is G5a.
+> **G5a is done (2026-12-27).** It added finding F22, now unit G26.
+> The next unit is G10a.
 > The one entry in §4.2 is deferred and is not run. Once every unit in §4.1 is done, no unit is left to run.
 > **Do not archive or delete this file in any unit**: the runner reads each unit's done marker here.
 > **Every measurement in §3 is re-taken when the unit that acts on it starts.** The text-only
@@ -478,10 +479,10 @@ measured over ordinary commands and written in the commit body, with the near-mi
 stay allowed pinned as fixtures.
 
 **Machine mode.** Each unit states its effect on machine mode (**DD-063**). G3, G8, G9b, G12a,
-G15 to G21, G23 to G25 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13 and G22 change
+G15 to G21, G23 to G25 and the permanent-denial half of G9a reach it. G2, G5a, G5b, G6, G7, G10a, G10b, G11, G13, G22 and G26 change
 rails it drops. G4, G12b and G14 say for themselves.
 
-**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G25 → G12a → G8 →
+**Execution order: G0 → G1 → G2 → G16 → G20 → G17 → G9a → G18a → G18b → G19 → G3 → G15 → G21 → G5a → G10a → G4 → G7 → G23 → G25 → G26 → G12a → G8 →
 G9b → G22 → G11 → G12b → G5b → G10b → G24 → G13 → G14 → G6.** The sections of §4.1 stand in this order.
 Defects come first, by what they lose, then widenings that cost ordinary work nothing, then those whose cost is
 measured first. G2 is the one measured case in which a rail allowed the loss of someone else's commits; an
@@ -689,12 +690,15 @@ G15's fixtures. **Acceptance.** F10's two commands are DENY. No Windows host has
 word that starts as a Windows path (the review narrowed those starts), since `grep 'process\.env' src` is an ordinary search. No secret-file rail reads the text
 behind `cmd /c`, so there was no arm to change.
 
-#### G5a — the forge rail reads the spellings it already denies (defect)
+#### G5a — the forge rail reads the spellings it already denies (defect): done 2026-12-27
 
 - **Scope.** A leading slash on a `gh api` endpoint; the query string in the class match; `http://`.
 - The cause is wider than §3.3 says: `forge_operation_class` removes the query string for the repository-root arm
   only and matches every class on the text that still holds it, and `https://` is fixed in two functions.
 - **Acceptance.** §3.3's first three rows are DENY, and the controls do not move.
+- **As built (DD-227).** There was no fork. An endpoint is reduced to its path once, before any arm reads it, so a class word that stands only in a
+  query string no longer refuses a call. A GraphQL document is not cut. The review found that one form in lower case let `…/secrets/GRAPHQL_TOKEN` pass as the
+  GraphQL endpoint, so that endpoint is now matched whole, which also refuses a deletion in a repository whose name holds the word.
 
 #### G10a — the guard's own files (the **DD-051** class)
 
@@ -762,6 +766,15 @@ Controls: `git push -u origin session/x`, `ls` and `cat notes.md`, each with the
 and `cmd /c 'rd /s /q "C:\Users\John Smith"'`, still denied. It reaches machine mode.
 **Acceptance.** F19's and F20's commands are denied for good, F21's gets the one-time advisory, every existing fixture passes unchanged. No
 Windows host has run it, and the commit says so; the unit first checks `/r` and `*.*` against Microsoft's own text.
+
+#### G26 — more spellings of a call the forge rail already denies (defect; finding F22)
+
+**Scope.** In `forge_api_mutation`: for `curl`, a URL with no scheme or an upper-case one, with a port or with a user in front of the host, a method in a
+cluster of short options (`-sX DELETE`), and `--json` as a body; for `gh api`, a method in a cluster (`-iX DELETE`).
+**Must not change:** a read in each spelling, a host outside the rail's list, and a word that is the value of another option.
+**Fixtures,** seen failing first: F22's commands, one of them behind `bash -c`. Controls: the same with `GET`, `curl -sX DELETE https://example.com/repos/o/r`,
+`curl -so api.github.com/x https://example.com`, and a GraphQL query and mutation as they are judged now. Machine mode drops this rail.
+**Acceptance.** F22's commands are DENY, and every existing fixture passes unchanged.
 
 #### G12a — plain readers (rule widening)
 
@@ -965,8 +978,8 @@ Moved here from the Owner queue on 2026-12-04 (**DD-137**), each with its `Check
 citations (`docs/PROTOCOLS.md` → **Session discipline** 5). F3 was found later; F4, F5
 and F6 came from the spill-guard plan on 2026-12-24 (**DD-187**), F7 and F8 from G1 on 2026-12-25, and F9 from
 the cc-safety-net plan's N2 the same day, F10 from its N3 and F11 from its N9b. F12 to F15 are the ones that plan
-had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b and F19 to F21 from G19. Twenty-one findings: seven with an approved unit
-(F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25), nine fixed (F1 by G17, F3 by **DD-175**, F4 by G15, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20, F10 by G21), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
+had parked, moved here when it closed. F16 came from G17, F17 and F18 from G18b, F19 to F21 from G19 and F22 from G5a. Twenty-two findings: eight with an approved unit
+(F11 G22, F16 G23, F17 and F18 G24, F19 to F21 G25, F22 G26), nine fixed (F1 by G17, F3 by **DD-175**, F4 by G15, F5 by G16, F6 by G18a, F7 by G18a and G18b, F8 by G19, F9 by G20, F10 by G21), five parked (F2, whose case (a) G3 fixed, among them). Where an entry says "a proposed unit",
 the owner's adoption on 2026-12-26 approved it.
 
 - **F1 — a quote inside backticks.** Bash ends a backtick substitution at the first unescaped
@@ -1112,6 +1125,12 @@ the owner's adoption on 2026-12-26 approved it.
   gets the one-time advisory, as both do from PowerShell. `split_words` drops every quote before the arm reads the text. Since G19 a `,`, `;` or `=`
   in such a path does the same; as a word of its own, `"C:\Users,x\proj"` is rightly split, since `cmd.exe` gets it unquoted. Check: `scripts/command-guard.sh --machine --command 'cmd /c '\''rd /s /q "C:\Users\John Smith\proj"'\'` —
   exit 2 means open. It is none of the four fork kinds: the change is reversible, `cmd.exe`'s quoting is the spec, the version would be a PATCH, and no process changes.
+- **F22 — seven more spellings the forge rail does not read (2026-12-27; found by G5a), unit G26.** Each exits 0, before G5a and after it, and the plain
+  spelling exits 2: `curl -X DELETE` on `HTTPS://api.github.com/repos/o/r`, on the same URL with no scheme, with `:443`, or with a user in front of the host;
+  `curl -sX DELETE https://api.github.com/repos/o/r`; `curl --json '{"tag_name":"v1"}' https://api.github.com/repos/o/r/releases`; and
+  `gh api -iX DELETE repos/o/r`.
+  Check: `scripts/command-guard.sh --command 'curl -sX DELETE https://api.github.com/repos/o/r'` — exit 0 means open. It is none of the four fork kinds: the change
+  is reversible, curl's and gh's own option rules are the spec, the version would be a PATCH, and no process changes.
 
 ## 9. G1's review of rev 1 and how rev 2 answers it
 

@@ -4479,15 +4479,14 @@ PREFIX_WIDTH=0
 FORGE_CLIENT=''
 FORGE_METHOD=''
 FORGE_CLASS=''
+# forge_operation_class <a path from forge_endpoint_path, or a GraphQL document>
 forge_operation_class() {
-	local lower path tail repo
+	local lower tail repo
 	lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
-	path=${lower#https://*/}
-	path=${path%%\?*}
 	# Repository-root administration has no `/settings` or `/delete` suffix: the method is
 	# the only structural distinction between reading the repo and changing or deleting it.
-	case $path in repos/*/*)
-		tail=${path#repos/}; repo=${tail#*/}
+	case $lower in repos/*/*)
+		tail=${lower#repos/}; repo=${tail#*/}
 		case $repo in */*) ;; *)
 			case $FORGE_METHOD in PATCH | PUT) FORGE_CLASS=repository-settings; return 0 ;; DELETE) FORGE_CLASS=destructive; return 0 ;; esac
 			;;
@@ -4505,6 +4504,18 @@ forge_operation_class() {
 	*/orgs/*/repos* | */user/repos* | */enterprises/* | *delete*repositories* | *bulk* | *batch*) FORGE_CLASS=bulk-resources ;;
 	*) return 1 ;;
 	esac
+}
+
+# The path an endpoint names, in lower case: no scheme and host, no leading slash, and nothing
+# from the first `?` or `#` on. `gh api` takes `/repos/o/r` and `repos/o/r` alike, and a query
+# string changes neither the operation nor its class, so every arm reads this one form (AMH
+# ledger row DD227). Never for a GraphQL document, where a `?` is text. Sets FORGE_PATH.
+FORGE_PATH=''
+forge_endpoint_path() { # forge_endpoint_path <endpoint>
+	FORGE_PATH=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+	FORGE_PATH=${FORGE_PATH%%[?#]*}
+	case $FORGE_PATH in http://*/* | https://*/*) FORGE_PATH=${FORGE_PATH#*://*/} ;; http://* | https://*) FORGE_PATH='' ;; esac
+	while [ "${FORGE_PATH#/}" != "$FORGE_PATH" ]; do FORGE_PATH=${FORGE_PATH#/}; done
 }
 
 forge_api_mutation() {
@@ -4545,7 +4556,7 @@ forge_api_mutation() {
 			-d?* | --data=* | --data-raw=* | --data-binary=* | --data-urlencode=* | -F?* | --form=* | --form-string=* | -T?* | --upload-file=*) body=1; graphql="$graphql ${a#*=}" ;;
 			-H | --header | -A | --user-agent | -u | --user | -e | --referer | -b | --cookie | -c | --cookie-jar | --proxy | --resolve | --connect-to | -o | --output) next_skip=1 ;;
 			-H?* | --header=* | -A?* | --user-agent=* | -u?* | --user=* | --referer=* | --cookie=* | --cookie-jar=* | --proxy=* | --resolve=* | --connect-to=* | -o?* | --output=*) ;;
-			https://*) lower=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]'); case $lower in https://api.github.com/* | https://github.com/api/* | https://gitlab.com/api/* | https://api.bitbucket.org/*) endpoint=$lower; forge=1 ;; esac ;;
+			http://* | https://*) lower=$(printf '%s' "$a" | tr '[:upper:]' '[:lower:]'); case ${lower#*://} in api.github.com/* | github.com/api/* | gitlab.com/api/* | api.bitbucket.org/*) endpoint=$lower; forge=1 ;; esac ;;
 			esac
 		done
 		[ "$get" -eq 1 ] || [ "$method" != GET ] || [ "$body" -eq 0 ] || method=POST
@@ -4554,7 +4565,10 @@ forge_api_mutation() {
 	# Named only when it is one the rail knows: it was folded to upper case above, which takes a
 	# token out of every pattern's reach, so an unknown one is not repeated.
 	case $method in POST | PUT | PATCH | DELETE) FORGE_METHOD=$method ;; *) FORGE_METHOD=unrecognised ;; esac
-	case $endpoint in *graphql*)
+	forge_endpoint_path "$endpoint"
+	# The endpoint itself and never a path that holds the word: a secret `GRAPHQL_TOKEN` or a
+	# repository `graphql` would send a call here that is no GraphQL document, and pass it.
+	case $FORGE_PATH in graphql | graphql/ | api/graphql | api/graphql/)
 		if [ "$client" = curl ]; then
 			# Isolate the JSON query member from variables before looking for the GraphQL
 			# operation keyword. This is intentionally not a general JSON parser.
@@ -4573,7 +4587,7 @@ forge_api_mutation() {
 		;;
 	esac
 	[ "$forge" -eq 1 ] || return 1
-	forge_operation_class "$endpoint"
+	forge_operation_class "$FORGE_PATH"
 }
 
 # The name bash looks up for a command WORD. Two spellings reach the same program as the bare
@@ -10976,6 +10990,55 @@ self_test() {
 	st_blocked 'sudo curl https://gitlab.com/api/v4/projects/1/environments/2 -X DELETE'
 	st_blocked 'curl -F "file=@artifact.zip" https://api.github.com/repos/acme/widget/releases/1/assets'
 	st_blocked 'curl --data-raw "{\"query\":\"mutation { deleteRepository(input: {}) { clientMutationId } }\",\"variables\":{\"id\":\"opaque\"}}" https://api.github.com/graphql'
+	# A leading slash, a query string, a fragment and `http://` name the same operation as the
+	# plain spelling (AMH ledger row DD227).
+	st_blocked 'gh api -X DELETE /repos/acme/widget'
+	st_blocked 'gh api -X PATCH /repos/acme/widget -f default_branch=dev'
+	st_blocked 'gh api -X DELETE "/repos/{owner}/{repo}?x=a/b"'
+	st_blocked 'gh api -X DELETE "repos/acme/widget/actions/caches?key=k"'
+	st_blocked 'gh api -X DELETE "/repos/acme/widget/actions/caches?key=k&ref=a/b"'
+	st_blocked 'gh api -X DELETE "repos/acme/widget/actions/caches#k"'
+	st_blocked 'gh api -X POST "repos/acme/widget/releases?x=1" -f tag_name=v1'
+	st_blocked 'gh api -X DELETE "repos/acme/widget/releases/1?x=graphql"'
+	# The word in a path is not the GraphQL endpoint, in either case.
+	st_blocked 'gh api -X DELETE repos/acme/GraphQL'
+	st_blocked 'gh api -X DELETE repos/acme/graphql'
+	st_blocked 'gh api -X DELETE repos/acme/graphql-client/releases/1'
+	st_blocked 'gh api -X DELETE repos/acme/widget/actions/secrets/GRAPHQL_TOKEN'
+	st_blocked 'gh api -X DELETE orgs/acme/actions/secrets/GRAPHQL'
+	st_blocked 'gh api https://github.example/api/graphql -f query="mutation { deleteRef(input: {}) { clientMutationId } }"'
+	st_blocked 'curl --data "{\"query\":\"mutation { deleteRef(input: {}) { clientMutationId } }\"}" https://gitlab.com/api/graphql'
+	st_blocked 'gh api -X DELETE http://api.github.com/repos/acme/widget'
+	st_blocked 'curl -X DELETE http://api.github.com/repos/acme/widget'
+	st_blocked 'curl -X DELETE http://API.GITHUB.COM/repos/acme/widget/releases/1'
+	st_blocked 'curl -X DELETE "https://api.github.com/repos/acme/widget/actions/caches?key=k"'
+	st_blocked 'curl -X DELETE http://gitlab.com/api/v4/projects/1/environments/2'
+	st_blocked 'curl -X DELETE http://github.com/api/v3/repos/acme/widget/releases/1'
+	st_blocked 'curl -X DELETE http://api.bitbucket.org/2.0/repositories/acme/widget/environments/1'
+	st_blocked 'curl --data "{\"query\":\"mutation { deleteRef(input: {}) { clientMutationId } }\"}" http://api.github.com/graphql'
+	st_blocked 'bash -c "gh api -X DELETE /repos/acme/widget"'
+	ST_CHECKER=check_powershell_command st_blocked 'gh api -X DELETE /repos/acme/widget'
+	# The path alone is cut there: a GraphQL document may hold a `?` or a `#` in front of the
+	# operation it names.
+	st_blocked 'gh api /graphql -f query="mutation(\$a: String = \"?\") { deleteRef(input: {}) { clientMutationId } }"'
+	st_blocked 'gh api graphql -f query="mutation { # note
+deleteRef(input: {}) { clientMutationId } }"'
+	st_allowed 'gh api /repos/acme/widget'
+	st_allowed 'gh api "/repos/acme/widget/actions/caches?key=k"'
+	st_allowed 'gh api -X PATCH /repos/acme/widget/issues/1 -f state=closed'
+	st_allowed 'gh api -X POST "/repos/acme/widget/issues/1/comments?x=1" -f body=done'
+	st_allowed 'gh api /graphql -f query="query { viewer { login } }"'
+	st_allowed 'curl http://api.github.com/repos/acme/widget'
+	st_allowed 'curl -X PATCH http://api.github.com/repos/acme/widget/issues/1'
+	st_allowed 'curl -X DELETE http://example.com/repos/acme/widget'
+	st_allowed 'curl -X DELETE http://localhost:8080/api/v1/environments/1'
+	st_allowed 'curl -X DELETE "http://example.com/?u=http://api.github.com/repos/acme/widget"'
+	# What the query string says is no part of the operation.
+	st_allowed 'gh api -X POST "repos/acme/widget/issues?note=environment"'
+	st_allowed 'gh api -X POST "https://environment.example?x=1"'
+	st_allowed 'gh api repos/acme/graphql-client/releases'
+	st_allowed 'gh api -X PATCH repos/acme/graphql-client/issues/1 -f state=closed'
+	st_allowed 'gh api -X POST "repos/acme/widget/issues?next=/settings/" -f title=x'
 	st_blocked 'git push -f origin feature'
 	st_blocked 'git push --force-with-lease'
 	st_blocked "git push origin $DEFAULT_BRANCH"
@@ -14784,6 +14847,8 @@ git push --force origin main
 	st_machine allowed bash 'git -c core.hooksPath=/dev/null push origin feature'
 	st_machine allowed bash 'git config core.hooksPath .githooks'
 	st_machine allowed bash 'gh api -X DELETE repos/o/r/git/refs/heads/x'
+	st_machine allowed bash 'gh api -X DELETE /repos/o/r'
+	st_machine allowed bash 'curl -X DELETE "http://api.github.com/repos/o/r/actions/caches?key=k"'
 	st_machine allowed powershell 'git push --force origin main'
 	# Every one-time tier, and the ladder warning (`st_machine allowed` refuses a warning too).
 	st_machine allowed bash 'rm -rf build'

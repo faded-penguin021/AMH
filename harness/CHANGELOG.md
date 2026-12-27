@@ -128,6 +128,12 @@ as hand-applied notes. Full procedure: [`docs/UPGRADING.md`](../docs/UPGRADING.m
   takes a pattern. `grep` and its kin, `rg`, `awk`, `sed`, `diff`, `nl` and `tr` are held to it for an env file only in a word that starts
   at a drive, `.\`, `..\`, `~\` or a variable such as `$HOME\` or `$env:USERPROFILE\`: `grep -rn 'process\.env' src` passes as before,
   and so do `grep KEY config\.env` and `grep KEY \\host\share\.env`, both misses. A pattern that starts so, such as `'.\.env'`, is now refused. Text behind `cmd /c` and PowerShell's own `Get-Content` are still not read.
+- **A leading slash, a query string or `http://` no longer gets a forge call past the command guard.** `gh api -X DELETE
+  repos/o/r` was refused, and `gh api -X DELETE /repos/o/r`, the spelling GitHub's documentation uses, passed, as did
+  `'repos/o/r/actions/caches?key=k'` and `curl -X DELETE http://api.github.com/repos/o/r`. The guard now judges the
+  endpoint's path alone. So a call is no longer refused for a word that only its query string holds, such as
+  `?note=environment`. A call on a repository or a secret whose name holds `graphql` is judged by its path too, where it was
+  taken for a GraphQL request and passed. Machine mode has no forge rail and is unchanged.
 - **Four spellings of a redirection no longer hide a command.** `>|x rm -rf /`, `>&log rm -rf /`,
   `{fd}>log rm -rf /` and `git &>log push --force` passed every rail, because the guard split the
   command at the `|` or the `&`, or took `{fd}` for its name. They are now read as bash reads them,
